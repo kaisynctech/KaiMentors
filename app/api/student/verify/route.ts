@@ -31,6 +31,49 @@ function mismatchResponse(broker: BrokerRow | null) {
   });
 }
 
+const DUPLICATE_BROKER_ID_CODE = "BROKER_ID_ALREADY_VERIFIED";
+
+function duplicateBrokerIdResponse() {
+  return NextResponse.json(
+    {
+      status: "duplicate",
+      code: DUPLICATE_BROKER_ID_CODE,
+      error:
+        "This account number is already verified for another student in this academy. Check the number, or contact your mentor.",
+    },
+    { status: 409 },
+  );
+}
+
+function escapeLikePattern(value: string) {
+  return value.replace(/[\\%_]/g, (character) => `\\${character}`);
+}
+
+// Matches student_applications_verified_broker_id_key
+// (20261125120000_block_broker_id_reuse.sql): trimmed, case-insensitive.
+async function brokerIdVerifiedForAnotherStudent(
+  admin: NonNullable<ReturnType<typeof createAdminClient>>,
+  params: {
+    traderId: string;
+    connectionId: string;
+    studentUserId: string;
+    accountNumber: string;
+  },
+) {
+  const { data, error } = await admin
+    .from("student_applications")
+    .select("id")
+    .eq("trader_id", params.traderId)
+    .eq("trader_broker_account_id", params.connectionId)
+    .neq("student_user_id", params.studentUserId)
+    .neq("status", "rejected")
+    .or("status.eq.verified,broker_verified.is.true")
+    .ilike("broker_account_identifier", escapeLikePattern(params.accountNumber.trim()))
+    .limit(1);
+  if (error) throw error;
+  return (data ?? []).length > 0;
+}
+
 const verifySchema = z.object({
   portalId: z.string().uuid(),
   accountNumber: z.string().trim().min(3).max(120),
@@ -158,6 +201,36 @@ export async function POST(request: Request) {
   // Step 6 — Try API connections via Edge Function
   let mismatchBroker: BrokerRow | null = null;
   for (const connection of apiConnections) {
+    let alreadyVerified: boolean;
+    try {
+      alreadyVerified = await brokerIdVerifiedForAnotherStudent(admin, {
+        traderId: application.trader_id,
+        connectionId: connection.id,
+        studentUserId: user.id,
+        accountNumber,
+      });
+    } catch {
+      return NextResponse.json(
+        { error: "Automatic verification is temporarily unavailable. Please try again in a moment." },
+        { status: 503 },
+      );
+    }
+    if (alreadyVerified) {
+      await admin.from("audit_logs").insert({
+        trader_id: application.trader_id,
+        actor_user_id: user.id,
+        action: "student.verification.duplicate_broker_id",
+        entity_type: "student_applications",
+        entity_id: application.id,
+        metadata: {
+          triggeredFrom: "student_dashboard",
+          brokerConnectionId: connection.id,
+          code: DUPLICATE_BROKER_ID_CODE,
+        },
+      });
+      return duplicateBrokerIdResponse();
+    }
+
     // Pre-set the broker connection on the application — EF reads trader_broker_account_id
     await admin
       .from("student_applications")
@@ -180,6 +253,10 @@ export async function POST(request: Request) {
     if (efError) continue;
 
     const result = (efResult ?? {}) as { status?: string; code?: string };
+    if (result.code === DUPLICATE_BROKER_ID_CODE) {
+      // Another student was verified with this ID between our check and the EF update.
+      return duplicateBrokerIdResponse();
+    }
     if (result.status === "verified") {
       await admin
         .from("student_applications")

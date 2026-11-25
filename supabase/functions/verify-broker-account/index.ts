@@ -1,6 +1,8 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { getBrokerAdapter } from "./adapters/registry.ts";
 
+const DUPLICATE_BROKER_ID_CODE = "BROKER_ID_ALREADY_VERIFIED";
+
 const corsHeaders = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "authorization, x-client-info, apikey, content-type",
@@ -125,17 +127,7 @@ Deno.serve(async (request) => {
           ? "retry"
           : attemptStatus;
 
-    await admin
-      .from("verification_attempts")
-      .update({
-        status: attemptStatus,
-        response_code: result.code,
-        response_summary: result.summary,
-        completed_at: new Date().toISOString(),
-      })
-      .eq("id", attempt?.id);
-
-    await admin
+    const { error: applicationUpdateError } = await admin
       .from("student_applications")
       .update({
         status: applicationStatus,
@@ -145,6 +137,35 @@ Deno.serve(async (request) => {
         broker_verified_at: result.verified ? new Date().toISOString() : null,
       })
       .eq("id", application.id);
+
+    // student_applications_verified_broker_id_key: this ID is already
+    // verified for another student of the same academy and broker.
+    if (applicationUpdateError?.code === "23505") {
+      await admin
+        .from("student_applications")
+        .update({ status: "pending", status_reason: DUPLICATE_BROKER_ID_CODE })
+        .eq("id", application.id);
+      await admin
+        .from("verification_attempts")
+        .update({
+          status: "rejected",
+          response_code: DUPLICATE_BROKER_ID_CODE,
+          response_summary: result.summary,
+          completed_at: new Date().toISOString(),
+        })
+        .eq("id", attempt?.id);
+      return json({ status: "duplicate", code: DUPLICATE_BROKER_ID_CODE, requestId }, 200);
+    }
+
+    await admin
+      .from("verification_attempts")
+      .update({
+        status: attemptStatus,
+        response_code: result.code,
+        response_summary: result.summary,
+        completed_at: new Date().toISOString(),
+      })
+      .eq("id", attempt?.id);
 
     const httpStatus = responseStatus === "retry" ? 503 : 200;
     return json({ status: responseStatus, code: result.code, requestId }, httpStatus);
