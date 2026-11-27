@@ -322,6 +322,109 @@
     setInterval(tickSessions, 1000);
   }
 
+  // ---------- Hero live chart: endless candles that keep pulling back to the gold 50% line ----------
+  (function () {
+    var cv = root.querySelector("[data-live-chart]");
+    if (!cv || !cv.getContext) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var hero = cv.closest(".hx-a");
+    var lineEl = hero && hero.querySelector(".hx-a-line");
+    var ctx = cv.getContext("2d");
+    if (!hero || !ctx) return;
+    var BULL = "#16c784", BEAR = "#ea3943";
+    var W = 0, H = 0, step = 20, lineY = 0.6;
+    var candles = [], price = 0, target = 0, goingUp = true;
+    var offset = 0, last = 0, raf = 0, visible = true, onScreen = true;
+    var SPEED = 9; // px per second, slow drift left
+    var FORM = 0;  // progress of the forming candle 0..1
+
+    function rnd(a, b) { return a + Math.random() * (b - a); }
+    function hi() { return H * rnd(0.12, 0.32); }          // a swing high (smaller y = higher price)
+    function pick() { target = goingUp ? hi() : H * lineY + rnd(-4, 8); }
+    function next(o) {
+      var dist = target - o;
+      var move = dist * rnd(0.18, 0.32) + rnd(-1, 1) * step * 0.55;
+      var c = Math.max(H * 0.06, Math.min(H * lineY + 16, o + move));
+      if (goingUp ? c <= target + 4 : c >= target - 6) { goingUp = !goingUp; pick(); }
+      var lo = Math.max(o, c) + rnd(2, step * 0.7);
+      var top = Math.min(o, c) - rnd(2, step * 0.7);
+      if (!goingUp && Math.max(o, c) > H * lineY - 10) lo = Math.max(lo, H * lineY + rnd(4, 14)); // wick tags the line
+      return { o: o, c: c, h: top, l: Math.min(lo, H - 4) };
+    }
+    function seed() {
+      candles = [];
+      price = H * lineY - 10; goingUp = true; pick();
+      var n = Math.ceil(W / step) + 3;
+      for (var i = 0; i < n; i++) { var k = next(price); candles.push(k); price = k.c; }
+    }
+    function size() {
+      var r = cv.getBoundingClientRect();
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var w = Math.round(r.width), h = Math.round(r.height);
+      if (!w || !h) return false;
+      if (w === W && h === H) return true;
+      W = w; H = h;
+      cv.width = w * dpr; cv.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      step = Math.max(12, Math.min(24, W / 62));
+      var y = lineEl ? parseFloat(getComputedStyle(lineEl).getPropertyValue("--y")) : NaN;
+      lineY = isNaN(y) ? 0.6 : y;
+      seed();
+      return true;
+    }
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      var body = Math.max(4, step * 0.56);
+      var n = candles.length;
+      for (var i = 0; i < n; i++) {
+        var k = candles[i];
+        var c = k.c, h = k.h, l = k.l;
+        if (i === n - 1) { // forming candle grows towards its close
+          var e = 1 - Math.pow(1 - FORM, 3);
+          c = k.o + (k.c - k.o) * e; h = Math.min(k.o, c) + (k.h - Math.min(k.o, k.c)) * e; l = Math.max(k.o, c) + (k.l - Math.max(k.o, k.c)) * e;
+        }
+        var x = i * step - offset + step / 2;
+        var up = c <= k.o;
+        ctx.strokeStyle = ctx.fillStyle = up ? BULL : BEAR;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(x, h); ctx.lineTo(x, l); ctx.stroke();
+        var t = Math.min(k.o, c), bh = Math.max(1.5, Math.abs(c - k.o));
+        ctx.fillRect(x - body / 2, t, body, bh);
+      }
+    }
+    function frame(ts) {
+      raf = 0;
+      if (!visible || !onScreen) return;
+      var dt = last ? Math.min(0.1, (ts - last) / 1000) : 0;
+      if (last && ts - last < 32) { raf = requestAnimationFrame(frame); return; } // ~30fps keeps CPU low
+      last = ts;
+      offset += SPEED * dt;
+      FORM = Math.min(1, FORM + dt / ((step / SPEED) * 0.8));
+      while (offset >= step) {
+        offset -= step;
+        candles.shift();
+        var k = next(price); candles.push(k); price = k.c; FORM = 0;
+      }
+      draw();
+      raf = requestAnimationFrame(frame);
+    }
+    function start() { if (!raf && visible && onScreen && W) { last = 0; raf = requestAnimationFrame(frame); } }
+    function boot() {
+      if (!size()) return false;
+      hero.classList.add("is-live");
+      draw(); start();
+      return true;
+    }
+    hero.classList.add("is-live"); // canvas needs layout before measuring
+    if (!boot()) { hero.classList.remove("is-live"); setTimeout(boot, 300); }
+    document.addEventListener("visibilitychange", function () { visible = !document.hidden; start(); });
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (es) { onScreen = es[0].isIntersecting; start(); }).observe(hero);
+    }
+    var rt;
+    window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { if (size()) draw(); }, 150); });
+  })();
+
   // ---------- Goal track ----------
   root.querySelectorAll("[data-track]").forEach(function (t) {
     if ("IntersectionObserver" in window) {

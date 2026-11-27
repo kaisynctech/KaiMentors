@@ -459,8 +459,8 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 @keyframes pv-fade { to { opacity: 1; } }
 @keyframes pv-draw { to { stroke-dashoffset: 0; } }
 
-.pv2 .h-sec { padding: clamp(72px, 10vw, 128px) 0; }
-.pv2 .h-sec.tight { padding: clamp(48px, 7vw, 88px) 0 clamp(40px, 5vw, 64px); }
+.pv2 .h-sec { padding: clamp(52px, 7vw, 92px) 0; }
+.pv2 .h-sec.tight { padding: clamp(36px, 5vw, 64px) 0 clamp(30px, 4vw, 48px); }
 .pv2 .h-sec.band { background: var(--bg-2); border-block: 1px solid var(--line); }
 .pv2 .h-head { max-width: 640px; margin-bottom: clamp(32px, 4vw, 48px); }
 .pv2 .h-head h2 { font-size: clamp(1.6rem, 2.6vw, 2.1rem); letter-spacing: -0.03em; }
@@ -523,7 +523,7 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 .pv2 .btn-gold { color: #1a1305; background: var(--au-metal); background-size: 180% 100%; border: 0; box-shadow: 0 8px 26px -12px rgba(212, 175, 55, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.45); transition: background-position 0.6s var(--ease), transform 0.2s var(--ease), box-shadow 0.3s; }
 .pv2 .btn-gold:hover { background-position: 100% 50%; box-shadow: 0 12px 30px -12px rgba(212, 175, 55, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.45); }
 
-.pv2 .hx { position: relative; overflow: hidden; min-height: calc(100svh - 64px); display: flex; align-items: center; }
+.pv2 .hx { position: relative; overflow: hidden; min-height: clamp(500px, 70svh, 700px); display: flex; align-items: center; }
 .pv2 .hx h1 { font-size: clamp(2.1rem, 4.2vw, 3.5rem); line-height: 1.07; letter-spacing: -0.035em; }
 .pv2 .hx-label { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 22px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(212, 175, 55, 0.3); background: rgba(212, 175, 55, 0.06); font-size: 0.82rem; font-weight: 500; color: #e9dcb0; }
 .pv2 .hx-lede { font-size: clamp(1rem, 1.3vw, 1.125rem); line-height: 1.65; color: var(--muted); max-width: 50ch; margin: 18px 0 30px; }
@@ -541,7 +541,7 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 .pv2 .hx-a-line { position: absolute; left: 0; right: 0; bottom: calc(78% * (1 - var(--y))); height: 0; z-index: 1; border-top: 1.5px dashed var(--au); opacity: 0; filter: drop-shadow(0 0 6px rgba(212, 175, 55, 0.7)); animation: pv-line-in 1.6s var(--ease) forwards 1.2s; transform-origin: left; }
 .pv2 .hx-a-line span { position: absolute; right: clamp(12px, 3vw, 40px); top: -22px; font: 600 12px/1 var(--mono); color: var(--au); }
 @keyframes pv-line-in { from { opacity: 0; transform: scaleX(0); } to { opacity: 0.9; transform: none; } }
-.pv2 .hx-a-copy { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; padding: clamp(48px, 9vh, 110px) 0 clamp(120px, 22vh, 220px); }
+.pv2 .hx-a-copy { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; padding: clamp(32px, 5.5vh, 64px) 0 clamp(80px, 13vh, 132px); }
 .pv2 .hx-a h1 { max-width: 18ch; }
 .pv2 .hx-a .hx-lede { margin-inline: auto; }
 .pv2 .hx-a .hx-ctas { justify-content: center; }
@@ -598,7 +598,7 @@ body { margin: 0; background: var(--bg); color: var(--text); }
   .pv2 .hx { min-height: 0; }
   .pv2 .hx-a-chart { height: 60%; }
   .pv2 .hx-a-line { bottom: calc(60% * (1 - var(--y))); }
-  .pv2 .hx-a-copy { padding: 56px 0 150px; }
+  .pv2 .hx-a-copy { padding: 36px 0 104px; }
   .pv2 .hx-tiles { grid-template-columns: 1fr 1fr; gap: 8px; }
   .pv2 .hx-tile { aspect-ratio: 3 / 4; }
   .pv2 .hx-tile figcaption b { font-size: 0.78rem; }
@@ -621,3 +621,8 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 .pv2 .h-code { border-color: rgba(212, 175, 55, 0.6); background: rgba(212, 175, 55, 0.06); }
 .pv2 .h-code b { color: var(--au-hi); }
 .pv2 .h-final { background: radial-gradient(60% 120% at 50% 0%, rgba(212, 175, 55, 0.12), transparent 70%), var(--panel); }
+
+/* Hero A: continuous live chart (canvas). The SVG stays as the static frame for reduced motion / no JS. */
+.pv2 .hx-a-canvas { display: none; }
+.pv2 .hx-a.is-live .hx-a-canvas { display: block; }
+.pv2 .hx-a.is-live svg.hx-a-chart { display: none; }
