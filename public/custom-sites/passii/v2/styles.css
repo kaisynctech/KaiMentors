@@ -613,3 +613,11 @@ body { margin: 0; background: var(--bg); color: var(--text); }
   .pv2 .hx-a-line, .pv2 .hx-c-line { opacity: 0.9; animation: none; }
   .pv2 .hx-stage::before, .pv2 .hx-speaking i, .pv2 .gold-txt { animation: none; }
 }
+
+/* Gold accents carried from the hero into the header and the homepage sections */
+.pv2 .nav .nav-actions .btn-gold, .pv2 .nav .nav-actions .btn-gold:hover { color: #1a1305; }
+.pv2 .h-head .kicker::before { background: var(--au); }
+.pv2 .h-num { border-color: rgba(212, 175, 55, 0.5); color: var(--au); }
+.pv2 .h-code { border-color: rgba(212, 175, 55, 0.6); background: rgba(212, 175, 55, 0.06); }
+.pv2 .h-code b { color: var(--au-hi); }
+.pv2 .h-final { background: radial-gradient(60% 120% at 50% 0%, rgba(212, 175, 55, 0.12), transparent 70%), var(--panel); }
