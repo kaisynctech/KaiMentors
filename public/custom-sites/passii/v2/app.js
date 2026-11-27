@@ -193,6 +193,12 @@
         }
       };
     },
+    ta: function () {
+      return {
+        src: "embed-widget-technical-analysis.js",
+        cfg: { interval: "1h", width: "100%", height: "100%", isTransparent: true, symbol: GOLD, showIntervalTabs: true, displayMode: "single", locale: "en", colorTheme: "dark" }
+      };
+    },
     chart: function () {
       return {
         src: "embed-widget-advanced-chart.js",
@@ -240,9 +246,91 @@
       });
     }, { rootMargin: "300px" });
     tvEls.forEach(function (el) { tio.observe(el); });
+    // Widgets on screen at load mount straight away; the rest follow shortly after even if
+    // the observer is slow to report (background tabs, embedded previews).
+    tvEls.forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight + 300) mount(el);
+    });
+    setTimeout(function () { tvEls.forEach(mount); }, 2500);
   } else {
     tvEls.forEach(mount);
   }
+
+  // ---------- Market sessions (shown in the visitor's own time zone) ----------
+  var SESS = {
+    sydney: { tz: "Australia/Sydney", open: 7, close: 16 },
+    tokyo: { tz: "Asia/Tokyo", open: 9, close: 18 },
+    london: { tz: "Europe/London", open: 8, close: 17 },
+    newyork: { tz: "America/New_York", open: 8, close: 17 }
+  };
+  var DAYS = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  function cityNow(tz) {
+    var p = {};
+    new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false })
+      .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+    return { day: DAYS[p.weekday], min: (parseInt(p.hour, 10) % 24) * 60 + parseInt(p.minute, 10), label: (p.hour === "24" ? "00" : p.hour) + ":" + p.minute };
+  }
+  function fmtDur(m) { var h = Math.floor(m / 60); return (h ? h + "h " : "") + (m % 60) + "m"; }
+  function fmtLocal(minsFromNow) {
+    var d = new Date(Date.now() + minsFromNow * 60000);
+    var t = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return d.toDateString() === new Date().toDateString() ? t : d.toLocaleDateString([], { weekday: "short" }) + " " + t;
+  }
+  function tickSessions() {
+    root.querySelectorAll("[data-clock]").forEach(function (el) {
+      el.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    });
+    root.querySelectorAll("[data-tz]").forEach(function (el) {
+      try { el.textContent = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { el.textContent = "local"; }
+    });
+    root.querySelectorAll("[data-session]").forEach(function (li) {
+      var s = SESS[li.getAttribute("data-session")];
+      if (!s) return;
+      var now = cityNow(s.tz);
+      var weekday = now.day >= 1 && now.day <= 5;
+      var isOpen = weekday && now.min >= s.open * 60 && now.min < s.close * 60;
+      var status = li.querySelector("[data-status]");
+      var hours = li.querySelector("[data-hours]");
+      var count = li.querySelector("[data-countdown]");
+      var bar = li.querySelector(".bar i");
+      if (!status || !hours || !count) return;
+      var local = li.querySelector("[data-local]");
+      if (local) local.textContent = now.label + " local";
+      if (isOpen) {
+        var left = s.close * 60 - now.min;
+        status.textContent = "Open"; status.className = "chip bull";
+        hours.textContent = "Closes " + fmtLocal(left);
+        count.textContent = "in " + fmtDur(left);
+        if (bar) bar.style.width = Math.round(((now.min - s.open * 60) / ((s.close - s.open) * 60)) * 100) + "%";
+      } else {
+        var wait = null;
+        for (var d = 0; d < 8 && wait === null; d++) {
+          var day = (now.day + d) % 7;
+          var m = d * 1440 + s.open * 60 - now.min;
+          if (day >= 1 && day <= 5 && m > 0) wait = m;
+        }
+        status.textContent = "Closed"; status.className = "chip bear";
+        hours.textContent = "Opens " + fmtLocal(wait || 0);
+        count.textContent = "in " + fmtDur(wait || 0);
+        if (bar) bar.style.width = "0%";
+      }
+    });
+  }
+  if (root.querySelector("[data-sessions], [data-clock]")) {
+    tickSessions();
+    setInterval(tickSessions, 1000);
+  }
+
+  // ---------- Goal track ----------
+  root.querySelectorAll("[data-track]").forEach(function (t) {
+    if ("IntersectionObserver" in window) {
+      var gio = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) { t.classList.add("is-on"); gio.disconnect(); } });
+      });
+      gio.observe(t);
+    } else { t.classList.add("is-on"); }
+  });
 
   // ---------- Footer year ----------
   root.querySelectorAll("[data-year]").forEach(function (el) { el.textContent = String(new Date().getFullYear()); });

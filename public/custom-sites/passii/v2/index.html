@@ -3,218 +3,171 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>PASSII | Gold Trading · 714 Method · Live Rooms</title>
-    <meta name="description" content="PASSII teaches gold (XAU) trading for free — the 714 method, live rooms on Google Meet, seminars and XM copy trading. Official XM Global partner." />
-    <meta name="theme-color" content="#050506" />
-    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <title>PASSII | Live Gold Trading Rooms · XAU/USD</title>
+    <meta name="description" content="Learn to trade gold live. 14 free live rooms on Google Meet, a live XAU/USD chart, market sessions and hosts who trade in front of you. Official XM Global partner." />
+    <meta name="theme-color" content="#07080a" />
+    <link rel="canonical" href="https://www.passii714.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://www.passii714.com/" />
+    <meta property="og:title" content="PASSII | Live Gold Trading Rooms · XAU/USD" />
+    <meta property="og:description" content="Learn to trade gold live. 14 free live rooms on Google Meet, a live XAU/USD chart, market sessions and hosts who trade in front of you. Official XM Global partner." />
+    <meta property="og:image" content="https://www.passii714.com/custom-sites/passii/v2/assets/true-reversal-logo.webp" />
+    <link rel="icon" href="assets/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
   <div class="pv2">
     <a class="skip" href="#main">Skip to content</a>
-    <header class="pv-header" data-header>
+    <header class="hdr" data-header>
       <div class="wrap">
         <a class="brand" href="index.html" aria-label="PASSII home">
-          <svg class="mark-draw" viewBox="0 0 64 64" aria-hidden="true">
-  <defs>
-    <linearGradient id="hm-g" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7a4f12"/><stop offset=".3" stop-color="#e9c66f"/><stop offset=".5" stop-color="#fff4cf"/><stop offset=".7" stop-color="#d9a640"/><stop offset="1" stop-color="#8b5c18"/></linearGradient>
-    <linearGradient id="hm-f" x1="32" y1="3" x2="32" y2="61" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2a2010"/><stop offset="1" stop-color="#0b0906"/></linearGradient>
-  </defs>
-  <path d="M32 3 57 17.5v29L32 61 7 46.5v-29Z" fill="url(#hm-f)" stroke="url(#hm-g)" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M24 12.5v39" stroke="url(#hm-g)" stroke-width="2" stroke-linecap="round"/>
-  <rect x="20" y="19" width="8" height="25" rx="1.6" fill="url(#hm-g)" stroke="url(#hm-g)" stroke-width=".5"/>
-  <path d="M28 20.5h7.2a9.3 9.3 0 0 1 0 18.6H28" fill="none" stroke="url(#hm-g)" stroke-width="4" stroke-linejoin="round"/>
-  <circle cx="46.5" cy="15.5" r="1.6" fill="#fff4cf"/>
-</svg>
-          <span class="brand-word"><b>PASSII</b><small>GOLD · 714 METHOD</small></span>
+          <img src="assets/tr-mark.webp" alt="True Reversal Entries logo" width="48" height="38" />
+          <span class="brand-txt"><b>PASSII</b><small>TRUE REVERSAL ENTRIES</small></span>
         </a>
-        <button class="nav-toggle" type="button" data-nav-toggle aria-label="Open menu" aria-expanded="false" aria-controls="pv-nav">
-          <span></span><span></span><span></span>
-        </button>
-        <nav class="pv-nav" id="pv-nav" data-nav aria-label="Main">
+        <button class="nav-toggle" type="button" data-nav-toggle aria-label="Open menu" aria-expanded="false" aria-controls="pv-nav"><span></span><span></span><span></span></button>
+        <nav class="nav" id="pv-nav" data-nav aria-label="Main">
           <a href="index.html" aria-current="page">Home</a>
+          <a class="live" href="live-rooms.html"><span class="dot pulse" aria-hidden="true"></span>Live Rooms</a>
           <a href="about.html">About</a>
-          <a href="method.html">714 Method</a>
-          <a class="nav-live" href="live-rooms.html"><span class="live-dot" aria-hidden="true"></span>Live Rooms</a>
           <a href="mission.html">Mission</a>
-          <a href="xm.html">XM</a>
+          <a href="xm.html">XM Partner</a>
           <span class="nav-actions">
-            <a class="btn btn-glass" href="login.html">Log in</a>
-            <a class="btn btn-gold" href="signup.html">Join free</a>
+            <a class="btn btn-line" href="login.html">Log in</a>
+            <a class="btn btn-bull" href="signup.html">Join free</a>
           </span>
         </nav>
       </div>
     </header>
+    <div class="ticker" data-tv="ticker" aria-label="Live market prices"></div>
     <main id="main">
       <section class="hero">
-        <div class="liquid-bg" aria-hidden="true">
-          <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
-          <span class="gridlines"></span><span class="grain"></span>
-        </div>
+        <div class="hero-candles"><svg class="candles" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><g class="b" style="--i:0"><line x1="10.0" y1="79.0" x2="10.0" y2="91.0" stroke-width="1.2"/><rect x="4.5" y="81.6" width="11.0" height="4.8" rx="1" stroke="none"/></g><g class="b" style="--i:1"><line x1="30.0" y1="68.8" x2="30.0" y2="85.1" stroke-width="1.2"/><rect x="24.5" y="72.9" width="11.0" height="8.7" rx="1" stroke="none"/></g><g class="b" style="--i:2"><line x1="50.0" y1="59.9" x2="50.0" y2="75.1" stroke-width="1.2"/><rect x="44.5" y="64.0" width="11.0" height="8.9" rx="1" stroke="none"/></g><g class="b" style="--i:3"><line x1="70.0" y1="58.6" x2="70.0" y2="66.3" stroke-width="1.2"/><rect x="64.5" y="60.9" width="11.0" height="3.1" rx="1" stroke="none"/></g><g class="b" style="--i:4"><line x1="90.0" y1="52.4" x2="90.0" y2="63.4" stroke-width="1.2"/><rect x="84.5" y="57.7" width="11.0" height="3.2" rx="1" stroke="none"/></g><g class="b" style="--i:5"><line x1="110.0" y1="46.8" x2="110.0" y2="63.5" stroke-width="1.2"/><rect x="104.5" y="51.3" width="11.0" height="6.4" rx="1" stroke="none"/></g><g class="b" style="--i:6"><line x1="130.0" y1="46.9" x2="130.0" y2="57.2" stroke-width="1.2"/><rect x="124.5" y="50.5" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="b" style="--i:7"><line x1="150.0" y1="35.9" x2="150.0" y2="53.6" stroke-width="1.2"/><rect x="144.5" y="41.4" width="11.0" height="9.1" rx="1" stroke="none"/></g><g class="b" style="--i:8"><line x1="170.0" y1="31.3" x2="170.0" y2="44.6" stroke-width="1.2"/><rect x="164.5" y="33.8" width="11.0" height="7.6" rx="1" stroke="none"/></g><g class="s" style="--i:9"><line x1="190.0" y1="31.1" x2="190.0" y2="41.0" stroke-width="1.2"/><rect x="184.5" y="33.8" width="11.0" height="2.9" rx="1" stroke="none"/></g><g class="s" style="--i:10"><line x1="210.0" y1="33.2" x2="210.0" y2="41.0" stroke-width="1.2"/><rect x="204.5" y="36.7" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="b" style="--i:11"><line x1="230.0" y1="25.7" x2="230.0" y2="39.6" stroke-width="1.2"/><rect x="224.5" y="27.9" width="11.0" height="8.9" rx="1" stroke="none"/></g><g class="s" style="--i:12"><line x1="250.0" y1="24.2" x2="250.0" y2="32.0" stroke-width="1.2"/><rect x="244.5" y="27.9" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="b" style="--i:13"><line x1="270.0" y1="24.2" x2="270.0" y2="31.9" stroke-width="1.2"/><rect x="264.5" y="28.0" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:14"><line x1="290.0" y1="23.2" x2="290.0" y2="33.5" stroke-width="1.2"/><rect x="284.5" y="28.0" width="11.0" height="2.6" rx="1" stroke="none"/></g><g class="b" style="--i:15"><line x1="310.0" y1="25.6" x2="310.0" y2="36.1" stroke-width="1.2"/><rect x="304.5" y="29.7" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:16"><line x1="330.0" y1="26.5" x2="330.0" y2="37.1" stroke-width="1.2"/><rect x="324.5" y="29.7" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="b" style="--i:17"><line x1="350.0" y1="19.5" x2="350.0" y2="36.2" stroke-width="1.2"/><rect x="344.5" y="23.2" width="11.0" height="8.0" rx="1" stroke="none"/></g><g class="b" style="--i:18"><line x1="370.0" y1="11.8" x2="370.0" y2="25.4" stroke-width="1.2"/><rect x="364.5" y="15.7" width="11.0" height="7.5" rx="1" stroke="none"/></g><g class="s" style="--i:19"><line x1="390.0" y1="10.7" x2="390.0" y2="20.6" stroke-width="1.2"/><rect x="384.5" y="15.7" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:20"><line x1="410.0" y1="13.1" x2="410.0" y2="24.9" stroke-width="1.2"/><rect x="404.5" y="16.3" width="11.0" height="3.8" rx="1" stroke="none"/></g><g class="b" style="--i:21"><line x1="430.0" y1="15.3" x2="430.0" y2="24.0" stroke-width="1.2"/><rect x="424.5" y="19.6" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:22"><line x1="450.0" y1="13.8" x2="450.0" y2="26.7" stroke-width="1.2"/><rect x="444.5" y="19.6" width="11.0" height="3.3" rx="1" stroke="none"/></g><g class="s" style="--i:23"><line x1="470.0" y1="20.6" x2="470.0" y2="28.2" stroke-width="1.2"/><rect x="464.5" y="22.8" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:24"><line x1="490.0" y1="17.4" x2="490.0" y2="28.9" stroke-width="1.2"/><rect x="484.5" y="23.4" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="b" style="--i:25"><line x1="510.0" y1="14.7" x2="510.0" y2="28.3" stroke-width="1.2"/><rect x="504.5" y="18.2" width="11.0" height="5.4" rx="1" stroke="none"/></g><g class="b" style="--i:26"><line x1="530.0" y1="10.6" x2="530.0" y2="20.9" stroke-width="1.2"/><rect x="524.5" y="14.4" width="11.0" height="3.8" rx="1" stroke="none"/></g><g class="s" style="--i:27"><line x1="550.0" y1="12.2" x2="550.0" y2="19.5" stroke-width="1.2"/><rect x="544.5" y="14.4" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:28"><line x1="570.0" y1="11.4" x2="570.0" y2="18.0" stroke-width="1.2"/><rect x="564.5" y="14.4" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:29"><line x1="590.0" y1="12.1" x2="590.0" y2="22.0" stroke-width="1.2"/><rect x="584.5" y="14.4" width="11.0" height="3.8" rx="1" stroke="none"/></g><g class="b" style="--i:30"><line x1="610.0" y1="11.4" x2="610.0" y2="23.4" stroke-width="1.2"/><rect x="604.5" y="16.9" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:31"><line x1="630.0" y1="13.8" x2="630.0" y2="24.2" stroke-width="1.2"/><rect x="624.5" y="16.9" width="11.0" height="3.6" rx="1" stroke="none"/></g><g class="b" style="--i:32"><line x1="650.0" y1="10.7" x2="650.0" y2="26.4" stroke-width="1.2"/><rect x="644.5" y="16.3" width="11.0" height="4.2" rx="1" stroke="none"/></g><g class="b" style="--i:33"><line x1="670.0" y1="11.7" x2="670.0" y2="19.2" stroke-width="1.2"/><rect x="664.5" y="14.4" width="11.0" height="1.9" rx="1" stroke="none"/></g><g class="s" style="--i:34"><line x1="690.0" y1="10.5" x2="690.0" y2="18.8" stroke-width="1.2"/><rect x="684.5" y="14.4" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:35"><line x1="710.0" y1="12.4" x2="710.0" y2="18.1" stroke-width="1.2"/><rect x="704.5" y="14.4" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:36"><line x1="730.0" y1="10.1" x2="730.0" y2="20.2" stroke-width="1.2"/><rect x="724.5" y="14.4" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:37"><line x1="750.0" y1="10.3" x2="750.0" y2="19.8" stroke-width="1.2"/><rect x="744.5" y="14.4" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:38"><line x1="770.0" y1="13.1" x2="770.0" y2="21.6" stroke-width="1.2"/><rect x="764.5" y="15.3" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:39"><line x1="790.0" y1="10.5" x2="790.0" y2="23.6" stroke-width="1.2"/><rect x="784.5" y="16.0" width="11.0" height="2.3" rx="1" stroke="none"/></g><g class="b" style="--i:40"><line x1="810.0" y1="11.1" x2="810.0" y2="20.8" stroke-width="1.2"/><rect x="804.5" y="14.6" width="11.0" height="3.7" rx="1" stroke="none"/></g><g class="s" style="--i:41"><line x1="830.0" y1="12.4" x2="830.0" y2="17.0" stroke-width="1.2"/><rect x="824.5" y="14.6" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="b" style="--i:42"><line x1="850.0" y1="11.8" x2="850.0" y2="18.1" stroke-width="1.2"/><rect x="844.5" y="14.4" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:43"><line x1="870.0" y1="12.4" x2="870.0" y2="17.0" stroke-width="1.2"/><rect x="864.5" y="14.4" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:44"><line x1="890.0" y1="10.9" x2="890.0" y2="16.5" stroke-width="1.2"/><rect x="884.5" y="14.4" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:45"><line x1="910.0" y1="9.9" x2="910.0" y2="20.8" stroke-width="1.2"/><rect x="904.5" y="14.4" width="11.0" height="3.8" rx="1" stroke="none"/></g><g class="b" style="--i:46"><line x1="930.0" y1="11.0" x2="930.0" y2="21.7" stroke-width="1.2"/><rect x="924.5" y="14.4" width="11.0" height="3.8" rx="1" stroke="none"/></g><g class="s" style="--i:47"><line x1="950.0" y1="9.0" x2="950.0" y2="20.4" stroke-width="1.2"/><rect x="944.5" y="14.4" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:48"><line x1="970.0" y1="10.5" x2="970.0" y2="16.7" stroke-width="1.2"/><rect x="964.5" y="14.4" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:49"><line x1="990.0" y1="11.0" x2="990.0" y2="17.5" stroke-width="1.2"/><rect x="984.5" y="14.4" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:50"><line x1="1010.0" y1="11.8" x2="1010.0" y2="19.6" stroke-width="1.2"/><rect x="1004.5" y="14.4" width="11.0" height="3.1" rx="1" stroke="none"/></g><g class="s" style="--i:51"><line x1="1030.0" y1="13.4" x2="1030.0" y2="25.1" stroke-width="1.2"/><rect x="1024.5" y="17.5" width="11.0" height="5.0" rx="1" stroke="none"/></g><g class="b" style="--i:52"><line x1="1050.0" y1="19.0" x2="1050.0" y2="26.6" stroke-width="1.2"/><rect x="1044.5" y="21.1" width="11.0" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:53"><line x1="1070.0" y1="15.7" x2="1070.0" y2="31.3" stroke-width="1.2"/><rect x="1064.5" y="21.1" width="11.0" height="5.4" rx="1" stroke="none"/></g><g class="b" style="--i:54"><line x1="1090.0" y1="17.3" x2="1090.0" y2="29.2" stroke-width="1.2"/><rect x="1084.5" y="20.8" width="11.0" height="5.8" rx="1" stroke="none"/></g><g class="s" style="--i:55"><line x1="1110.0" y1="16.6" x2="1110.0" y2="28.1" stroke-width="1.2"/><rect x="1104.5" y="20.8" width="11.0" height="2.2" rx="1" stroke="none"/></g><g class="b" style="--i:56"><line x1="1130.0" y1="15.4" x2="1130.0" y2="28.2" stroke-width="1.2"/><rect x="1124.5" y="18.3" width="11.0" height="4.7" rx="1" stroke="none"/></g><g class="s" style="--i:57"><line x1="1150.0" y1="12.9" x2="1150.0" y2="29.0" stroke-width="1.2"/><rect x="1144.5" y="18.3" width="11.0" height="5.5" rx="1" stroke="none"/></g><g class="s" style="--i:58"><line x1="1170.0" y1="18.8" x2="1170.0" y2="29.6" stroke-width="1.2"/><rect x="1164.5" y="23.8" width="11.0" height="2.9" rx="1" stroke="none"/></g><g class="b" style="--i:59"><line x1="1190.0" y1="21.5" x2="1190.0" y2="28.8" stroke-width="1.2"/><rect x="1184.5" y="25.0" width="11.0" height="1.8" rx="1" stroke="none"/></g></svg></div>
         <div class="wrap">
-          <div>
-            <p class="partner-pill reveal"><img src="assets/xm-logo.webp" alt="XM" width="54" height="37" /> XM Global · <b>Official partner</b></p>
-            <h1 data-split>We teach <em class="liquid">gold.</em><br />We trade <em class="liquid">structure.</em></h1>
-            <p class="lead reveal d2">A free gold community — the <b>714 method</b>, live rooms on Google Meet, seminars and copy trading through <b>XM</b>. No hype. No paywall. Just XAU.</p>
-            <div class="btn-row reveal d3">
-              <a class="btn btn-gold" href="signup.html">Join free <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-              <a class="btn btn-glass" href="live-rooms.html"><span class="live-dot" aria-hidden="true"></span> Live Rooms</a>
-            </div>
-            <div class="reveal d4">
-            <div class="code-chip">
-              <span><strong>XM partner code</strong>Local · South Africa</span>
-              <b class="liquid" data-partner-code-local>PASSII</b>
-              <button class="copy-btn" type="button" data-copy="PASSII"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Copy</span></button>
-            </div>
-            </div>
-          </div>
-          <div class="reveal d2" style="position:relative;">
-            <span class="float-714 liquid" aria-hidden="true">714</span>
-            <div class="live-panel">
-              <div class="live-panel__top">
-                <div class="live-panel__sym">
-                  <img src="assets/passii-mark.svg" alt="" width="40" height="40" />
-                  <div><b>XAU/USD</b><small>Gold spot · live</small></div>
-                </div>
-                <span class="live-tag"><span class="live-dot" aria-hidden="true"></span>LIVE</span>
+          <div class="hero-grid">
+            <div>
+              <p class="kicker reveal">Gold trading education · XAU/USD</p>
+              <h1 class="reveal d1">Learn to trade gold <span class="chrome">live, with structure.</span></h1>
+              <p class="lead reveal d2">Free live rooms on Google Meet, a live XAU/USD chart and hosts who trade the market in front of you. Official <b>XM Global</b> partner.</p>
+              <div class="btn-row reveal d3">
+                <a class="btn btn-bull btn-lg" href="signup.html">Join free <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+                <a class="btn btn-line btn-lg" href="live-rooms.html"><span class="dot pulse up" aria-hidden="true"></span> Live Rooms</a>
               </div>
-              <div class="tv-box mini" data-tv="mini">
-                <div class="tv-fallback" aria-hidden="true"><svg viewBox="0 0 400 160" preserveAspectRatio="none" fill="none">
-  <defs><linearGradient id="fb-hero" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3b552" stop-opacity=".35"/><stop offset="1" stop-color="#e3b552" stop-opacity="0"/></linearGradient></defs>
-  <path d="M0 120 30 112 55 118 80 96 105 102 130 84 160 90 185 70 210 78 240 56 265 64 290 44 320 52 345 34 372 40 400 22V160H0Z" fill="url(#fb-hero)"/>
-  <path class="draw-line" d="M0 120 30 112 55 118 80 96 105 102 130 84 160 90 185 70 210 78 240 56 265 64 290 44 320 52 345 34 372 40 400 22" stroke="#f2cd73" stroke-width="2"/>
-</svg></div>
+              <div class="hero-facts reveal d3">
+                <div><b data-count="14">14</b><span>Live rooms</span></div>
+                <div><b>2</b><span>Live hosts</span></div>
+                <div><b data-count="10000">10,000</b><span>2026 goal</span></div>
               </div>
-              <div class="live-panel__stats">
-                <div><b>Gold</b><span>One market</span></div>
-                <div><b>714</b><span>One method</span></div>
-                <div><b>Free</b><span>Always</span></div>
-              </div>
-              <p class="tv-credit">Live price by <a href="https://www.tradingview.com/symbols/XAUUSD/" target="_blank" rel="noopener noreferrer">TradingView</a></p>
             </div>
+            <section class="panel reveal d2" aria-labelledby="xau-h">
+              <div class="panel-hd"><h3 id="xau-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="m7 15 4-4 3 3 5-6"/></svg> XAU/USD · Gold spot</h3><span class="chip bull"><span class="dot pulse"></span>Live</span></div>
+              <div class="tv-box mini" data-tv="mini"><div class="tv-fallback" aria-hidden="true"><svg class="candles" viewBox="0 0 800 240" preserveAspectRatio="none" aria-hidden="true"><g class="b" style="--i:0"><line x1="9.5" y1="153.1" x2="9.5" y2="178.5" stroke-width="1.2"/><rect x="4.3" y="160.5" width="10.5" height="12.3" rx="1" stroke="none"/></g><g class="b" style="--i:1"><line x1="28.6" y1="151.4" x2="28.6" y2="163.2" stroke-width="1.2"/><rect x="23.3" y="159.7" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="b" style="--i:2"><line x1="47.6" y1="130.1" x2="47.6" y2="164.3" stroke-width="1.2"/><rect x="42.4" y="140.4" width="10.5" height="19.3" rx="1" stroke="none"/></g><g class="b" style="--i:3"><line x1="66.7" y1="116.1" x2="66.7" y2="147.1" stroke-width="1.2"/><rect x="61.4" y="128.1" width="10.5" height="12.4" rx="1" stroke="none"/></g><g class="s" style="--i:4"><line x1="85.7" y1="121.3" x2="85.7" y2="142.9" stroke-width="1.2"/><rect x="80.5" y="128.1" width="10.5" height="6.4" rx="1" stroke="none"/></g><g class="b" style="--i:5"><line x1="104.8" y1="111.2" x2="104.8" y2="145.2" stroke-width="1.2"/><rect x="99.5" y="119.5" width="10.5" height="15.0" rx="1" stroke="none"/></g><g class="b" style="--i:6"><line x1="123.8" y1="106.7" x2="123.8" y2="128.2" stroke-width="1.2"/><rect x="118.6" y="116.1" width="10.5" height="3.4" rx="1" stroke="none"/></g><g class="b" style="--i:7"><line x1="142.9" y1="88.9" x2="142.9" y2="124.1" stroke-width="1.2"/><rect x="137.6" y="98.5" width="10.5" height="17.7" rx="1" stroke="none"/></g><g class="b" style="--i:8"><line x1="161.9" y1="85.9" x2="161.9" y2="109.1" stroke-width="1.2"/><rect x="156.7" y="88.2" width="10.5" height="10.3" rx="1" stroke="none"/></g><g class="b" style="--i:9"><line x1="181.0" y1="74.1" x2="181.0" y2="99.0" stroke-width="1.2"/><rect x="175.7" y="83.3" width="10.5" height="4.9" rx="1" stroke="none"/></g><g class="s" style="--i:10"><line x1="200.0" y1="72.0" x2="200.0" y2="91.8" stroke-width="1.2"/><rect x="194.8" y="83.3" width="10.5" height="2.6" rx="1" stroke="none"/></g><g class="s" style="--i:11"><line x1="219.0" y1="79.4" x2="219.0" y2="102.5" stroke-width="1.2"/><rect x="213.8" y="85.9" width="10.5" height="5.3" rx="1" stroke="none"/></g><g class="s" style="--i:12"><line x1="238.1" y1="88.2" x2="238.1" y2="102.3" stroke-width="1.2"/><rect x="232.9" y="91.2" width="10.5" height="7.7" rx="1" stroke="none"/></g><g class="b" style="--i:13"><line x1="257.1" y1="74.3" x2="257.1" y2="105.3" stroke-width="1.2"/><rect x="251.9" y="86.0" width="10.5" height="12.9" rx="1" stroke="none"/></g><g class="b" style="--i:14"><line x1="276.2" y1="80.9" x2="276.2" y2="93.1" stroke-width="1.2"/><rect x="271.0" y="85.9" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="b" style="--i:15"><line x1="295.2" y1="72.7" x2="295.2" y2="93.7" stroke-width="1.2"/><rect x="290.0" y="78.2" width="10.5" height="7.6" rx="1" stroke="none"/></g><g class="b" style="--i:16"><line x1="314.3" y1="65.7" x2="314.3" y2="87.0" stroke-width="1.2"/><rect x="309.0" y="76.8" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:17"><line x1="333.3" y1="66.2" x2="333.3" y2="98.0" stroke-width="1.2"/><rect x="328.1" y="76.8" width="10.5" height="9.3" rx="1" stroke="none"/></g><g class="s" style="--i:18"><line x1="352.4" y1="82.4" x2="352.4" y2="97.9" stroke-width="1.2"/><rect x="347.1" y="86.1" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:19"><line x1="371.4" y1="76.3" x2="371.4" y2="105.4" stroke-width="1.2"/><rect x="366.2" y="87.3" width="10.5" height="10.4" rx="1" stroke="none"/></g><g class="s" style="--i:20"><line x1="390.5" y1="93.6" x2="390.5" y2="110.7" stroke-width="1.2"/><rect x="385.2" y="97.8" width="10.5" height="2.6" rx="1" stroke="none"/></g><g class="b" style="--i:21"><line x1="409.5" y1="93.7" x2="409.5" y2="103.0" stroke-width="1.2"/><rect x="404.3" y="98.6" width="10.5" height="1.8" rx="1" stroke="none"/></g><g class="s" style="--i:22"><line x1="428.6" y1="86.7" x2="428.6" y2="108.4" stroke-width="1.2"/><rect x="423.3" y="98.6" width="10.5" height="7.0" rx="1" stroke="none"/></g><g class="s" style="--i:23"><line x1="447.6" y1="99.4" x2="447.6" y2="114.3" stroke-width="1.2"/><rect x="442.4" y="105.5" width="10.5" height="5.3" rx="1" stroke="none"/></g><g class="b" style="--i:24"><line x1="466.7" y1="90.6" x2="466.7" y2="121.6" stroke-width="1.2"/><rect x="461.4" y="100.3" width="10.5" height="10.5" rx="1" stroke="none"/></g><g class="b" style="--i:25"><line x1="485.7" y1="73.9" x2="485.7" y2="102.8" stroke-width="1.2"/><rect x="480.5" y="82.0" width="10.5" height="18.3" rx="1" stroke="none"/></g><g class="s" style="--i:26"><line x1="504.8" y1="76.7" x2="504.8" y2="95.6" stroke-width="1.2"/><rect x="499.5" y="82.0" width="10.5" height="2.7" rx="1" stroke="none"/></g><g class="s" style="--i:27"><line x1="523.8" y1="77.7" x2="523.8" y2="107.6" stroke-width="1.2"/><rect x="518.6" y="84.7" width="10.5" height="10.9" rx="1" stroke="none"/></g><g class="b" style="--i:28"><line x1="542.9" y1="82.9" x2="542.9" y2="103.7" stroke-width="1.2"/><rect x="537.6" y="85.6" width="10.5" height="10.0" rx="1" stroke="none"/></g><g class="b" style="--i:29"><line x1="561.9" y1="63.0" x2="561.9" y2="91.7" stroke-width="1.2"/><rect x="556.7" y="66.9" width="10.5" height="18.7" rx="1" stroke="none"/></g><g class="b" style="--i:30"><line x1="581.0" y1="62.7" x2="581.0" y2="69.4" stroke-width="1.2"/><rect x="575.7" y="66.3" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:31"><line x1="600.0" y1="61.2" x2="600.0" y2="85.3" stroke-width="1.2"/><rect x="594.8" y="66.3" width="10.5" height="7.4" rx="1" stroke="none"/></g><g class="s" style="--i:32"><line x1="619.0" y1="67.9" x2="619.0" y2="88.6" stroke-width="1.2"/><rect x="613.8" y="73.7" width="10.5" height="8.3" rx="1" stroke="none"/></g><g class="b" style="--i:33"><line x1="638.1" y1="70.1" x2="638.1" y2="90.0" stroke-width="1.2"/><rect x="632.9" y="78.5" width="10.5" height="3.5" rx="1" stroke="none"/></g><g class="b" style="--i:34"><line x1="657.1" y1="68.1" x2="657.1" y2="90.0" stroke-width="1.2"/><rect x="651.9" y="76.3" width="10.5" height="2.2" rx="1" stroke="none"/></g><g class="b" style="--i:35"><line x1="676.2" y1="66.1" x2="676.2" y2="85.5" stroke-width="1.2"/><rect x="671.0" y="72.5" width="10.5" height="3.9" rx="1" stroke="none"/></g><g class="b" style="--i:36"><line x1="695.2" y1="55.2" x2="695.2" y2="84.2" stroke-width="1.2"/><rect x="690.0" y="60.2" width="10.5" height="12.3" rx="1" stroke="none"/></g><g class="b" style="--i:37"><line x1="714.3" y1="49.3" x2="714.3" y2="62.3" stroke-width="1.2"/><rect x="709.0" y="56.8" width="10.5" height="3.4" rx="1" stroke="none"/></g><g class="b" style="--i:38"><line x1="733.3" y1="42.2" x2="733.3" y2="59.0" stroke-width="1.2"/><rect x="728.1" y="50.0" width="10.5" height="6.7" rx="1" stroke="none"/></g><g class="b" style="--i:39"><line x1="752.4" y1="41.3" x2="752.4" y2="52.6" stroke-width="1.2"/><rect x="747.1" y="49.6" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="b" style="--i:40"><line x1="771.4" y1="42.8" x2="771.4" y2="58.4" stroke-width="1.2"/><rect x="766.2" y="49.5" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="b" style="--i:41"><line x1="790.5" y1="31.7" x2="790.5" y2="58.9" stroke-width="1.2"/><rect x="785.2" y="40.8" width="10.5" height="8.7" rx="1" stroke="none"/></g></svg></div></div>
+              <div class="panel-ft"><span>Price by <a href="https://www.tradingview.com/symbols/XAUUSD/" target="_blank" rel="noopener noreferrer">TradingView</a></span><a class="link" href="#market">Full chart <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+            </section>
           </div>
         </div>
       </section>
-
-      <div class="ticker" data-tv="ticker" aria-label="Live market prices"></div>
 
       <section class="section tight">
-        <div class="wrap">
-          <div class="grid-4">
-            <article class="card reveal"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg></span><h3>Precision entries</h3><p>714 method setups on gold — structure first, entry second.</p></article>
-            <article class="card reveal d1"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6.5v5.6c0 4.6 3.2 8 7.5 9.4 4.3-1.4 7.5-4.8 7.5-9.4V6.5L12 3Z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg></span><h3>Risk management</h3><p>Capital protection before profit. Always.</p></article>
-            <article class="card reveal d2"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19V9M10 19V5M15 19v-7M20 19V8"/><path d="M5 9V6M10 5V3M15 12v-2M20 8V6"/></svg></span><h3>Market structure</h3><p>Read XAU across timeframes — pullbacks that repeat.</p></article>
-            <article class="card reveal d3"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17 9 11l4 4 7-8"/><path d="M15 7h5v5"/></svg></span><h3>Copy trading</h3><p>Follow through XM with partner code <b>PASSII</b>.</p></article>
-          </div>
-        </div>
-      </section>
-
-      <section class="section alt" id="live-chart">
-        <div class="wrap">
-          <div class="section-head center">
-            <p class="eyebrow">Live chart · XAU/USD</p>
-            <h2 class="reveal">Watch gold the way <em class="liquid">we read it.</em></h2>
-            <p class="lead reveal d1">The same chart we break down in the live rooms. Find the structure, mark the pullback, wait for the entry.</p>
-          </div>
-          <div class="tv-box big reveal d2" data-tv="chart">
-            <div class="tv-fallback" aria-hidden="true"><svg viewBox="0 0 400 160" preserveAspectRatio="none" fill="none">
-  <defs><linearGradient id="fb-chart" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3b552" stop-opacity=".35"/><stop offset="1" stop-color="#e3b552" stop-opacity="0"/></linearGradient></defs>
-  <path d="M0 120 30 112 55 118 80 96 105 102 130 84 160 90 185 70 210 78 240 56 265 64 290 44 320 52 345 34 372 40 400 22V160H0Z" fill="url(#fb-chart)"/>
-  <path class="draw-line" d="M0 120 30 112 55 118 80 96 105 102 130 84 160 90 185 70 210 78 240 56 265 64 290 44 320 52 345 34 372 40 400 22" stroke="#f2cd73" stroke-width="2"/>
-</svg></div>
-          </div>
-          <p class="tv-credit">Chart by <a href="https://www.tradingview.com/symbols/XAUUSD/" target="_blank" rel="noopener noreferrer">TradingView</a> · for education, not a trade signal</p>
-        </div>
-      </section>
-
-      <section class="section" id="live-rooms">
-        <div class="wrap">
-          <div class="split wide-left">
-            <div>
-              <p class="eyebrow">Live Rooms · Google Meet</p>
-              <h2 class="reveal">Fourteen rooms. <em class="liquid">One community.</em></h2>
+        <div class="wrap terminal">
+          <section class="panel reveal" id="sessions" aria-labelledby="sess-h">
+            <div class="panel-hd"><h3 id="sess-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg> Market sessions</h3><span class="clock" data-clock>--:--</span></div>
+            <ul class="sessions" data-sessions>
+              <li data-session="sydney"><span class="city"><b>Sydney</b><span data-local>--:--</span></span><span class="chip" data-status>—</span><span class="when"><span data-hours>Opens 07:00 local</span><span data-countdown></span></span><span class="bar"><i></i></span></li>
+              <li data-session="tokyo"><span class="city"><b>Tokyo</b><span data-local>--:--</span></span><span class="chip" data-status>—</span><span class="when"><span data-hours>Opens 09:00 local</span><span data-countdown></span></span><span class="bar"><i></i></span></li>
+              <li data-session="london"><span class="city"><b>London</b><span data-local>--:--</span></span><span class="chip" data-status>—</span><span class="when"><span data-hours>Opens 08:00 local</span><span data-countdown></span></span><span class="bar"><i></i></span></li>
+              <li data-session="newyork"><span class="city"><b>New York</b><span data-local>--:--</span></span><span class="chip" data-status>—</span><span class="when"><span data-hours>Opens 08:00 local</span><span data-countdown></span></span><span class="bar"><i></i></span></li>
+            </ul>
+            <div class="panel-ft"><span>Times in your time zone · <span data-tz></span></span><span>Approximate FX session hours</span></div>
+          </section>
+          <section class="panel reveal d1" aria-labelledby="rooms-h">
+            <div class="panel-hd"><h3 id="rooms-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="12.5" height="12" rx="2.5"/><path d="m15.5 10.5 5-3v9l-5-3"/></svg> Live rooms</h3><span class="chip">14 rooms</span></div>
+            <div class="live-now"><span class="chip">Live now</span><p><b>No room is live right now.</b> Times are being set.</p></div>
+            <p class="sub-hd">Up next</p>
+            <ul class="room-list"><li><span class="idx">01</span><b>The Daily Desk</b><span class="chip">Schedule TBA</span></li><li><span class="idx">02</span><b>Market Room</b><span class="chip">Schedule TBA</span></li><li><span class="idx">03</span><b>The Trading Table</b><span class="chip">Schedule TBA</span></li><li><span class="idx">04</span><b>The Market Circle</b><span class="chip">Schedule TBA</span></li><li><span class="idx">05</span><b>The Candle Club</b><span class="chip">Schedule TBA</span></li></ul>
+            <div class="panel-ft"><span>Rooms meet on Google Meet</span><a class="link" href="live-rooms.html">All rooms <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+          </section>
+          <section class="panel code-panel reveal d2" aria-labelledby="code-h">
+            <div class="panel-hd"><h3 id="code-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6.5v5.6c0 4.6 3.2 8 7.5 9.4 4.3-1.4 7.5-4.8 7.5-9.4V6.5L12 3Z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg> XM partner code</h3><span class="chip gold">Official partner</span></div>
+            <div class="panel-bd">
+              <div class="code-val"><b data-partner-code-local>PASSII</b><button class="copy-btn" type="button" data-copy="PASSII"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Copy</span></button></div>
+              <p class="small">Local · South Africa. Enter it when you open your real XM account to link it to PASSII.</p>
+              <div class="xm-line"><img src="assets/xm-logo.webp" alt="XM" width="42" height="29" /> XM Global partner</div>
+              <a class="btn btn-line btn-sm" href="xm.html">How to open your XM account</a>
             </div>
-            <div class="reveal d1">
-              <p class="lead">From the morning desk to the Golden Bull Room — every room meets live on Google Meet. Members join from their PASSII portal.</p>
-              <div class="btn-row" style="margin-top:22px;">
-                <a class="btn btn-gold" href="live-rooms.html">See all rooms <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-              </div>
-            </div>
-          </div>
+          </section>
         </div>
       </section>
-      <div class="marquee" aria-hidden="true">
-        <div class="marquee__track"><span>The Daily Desk</span><span>Market Room</span><span>The Trading Table</span><span>The Market Circle</span><span>The Candle Club</span><span>The Market Meet</span><span>The Risk Room</span><span>The Liquidity Lounge</span><span>Hold and Scalp Room</span><span>Hold and Grind</span><span>Market Riders</span><span>The Golden Bull Room</span><span>Friends Niche</span><span>African Niche</span><span>The Daily Desk</span><span>Market Room</span><span>The Trading Table</span><span>The Market Circle</span><span>The Candle Club</span><span>The Market Meet</span><span>The Risk Room</span><span>The Liquidity Lounge</span><span>Hold and Scalp Room</span><span>Hold and Grind</span><span>Market Riders</span><span>The Golden Bull Room</span><span>Friends Niche</span><span>African Niche</span></div>
-      </div>
 
-      <section class="section">
+      <section class="section" id="hosts">
         <div class="wrap">
-          <div class="section-head">
-            <p class="eyebrow">Meet the hosts</p>
-            <h2 class="reveal">Live, on the chart, <em class="liquid">with you.</em></h2>
+          <div class="sec-head">
+            <div><p class="kicker">Live hosts</p><h2>Learn from traders who go live.</h2></div>
+            <a class="link" href="live-rooms.html">See the rooms <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
           </div>
           <div class="hosts">
             <article class="host reveal">
-              <div class="host__photo">
-                <img src="assets/tawanda.webp" alt="Tawanda Madanhi, Mr True Reversal" width="800" height="1000" loading="lazy" />
-              </div>
-              <div class="host__body">
-                <span class="host__alias">Mr True Reversal</span>
+              <div class="host-photo top"><img src="assets/tawanda.webp" alt="Tawanda Madanhi" width="640" height="800" loading="lazy" /></div>
+              <div class="host-bd">
+                <div class="host-role"><span class="chip bull"><span class="dot"></span>Live host</span><span class="chip">Reversal entries</span></div>
                 <h3>Tawanda Madanhi</h3>
-                <p>Live host and the trader behind <b>True Reversal Entries</b> — reading where gold is likely to turn, and waiting for the entry to confirm it.</p>
-                <div class="host__brand">
-                  <img src="assets/true-reversal-logo.webp" alt="True Reversal Entries logo" width="56" height="56" loading="lazy" />
-                  <span><b>True Reversal Entries</b>Reversals, retracements and the 50% line</span>
-                </div>
-                <div class="chips"><span>Reversal entries</span><span>50% retracement</span><span>XAU/USD</span></div>
-                <a class="btn btn-meet btn-sm" href="live-classes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="12.5" height="12" rx="2.5"/><path d="m15.5 10.5 5-3v9l-5-3"/></svg> Join on Google Meet</a>
+                <p class="host-alias chrome">“Mr True Reversal”</p>
+                <p>Reads where gold is likely to turn, marks the retracement, and waits for the entry to confirm — the approach behind True Reversal Entries.</p>
+                <div class="host-brand"><img src="assets/tr-mark.webp" alt="" width="44" height="44" loading="lazy" /><span><b>True Reversal Entries</b>Reversals · 50% retracement · XAU/USD</span></div>
+                <a class="btn btn-meet btn-sm" href="live-classes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="12.5" height="12" rx="2.5"/><path d="m15.5 10.5 5-3v9l-5-3"/></svg> Join on Google Meet</a>
               </div>
             </article>
             <article class="host reveal d1">
-              <div class="host__photo">
-                <img src="assets/chinonso.webp" alt="Chinonso Martina Ofoegbu" width="800" height="1000" loading="lazy" />
-              </div>
-              <div class="host__body">
-                <span class="host__alias">Opening sessions</span>
+              <div class="host-photo"><img src="assets/chinonso.webp" alt="Chinonso Martina Ofoegbu" width="760" height="780" loading="lazy" /></div>
+              <div class="host-bd">
+                <div class="host-role"><span class="chip bull"><span class="dot"></span>Live host</span><span class="chip">Session opens</span></div>
                 <h3>Chinonso Martina Ofoegbu</h3>
-                <p>Live host who specialises in <b>opening sessions</b> — how gold behaves as the market opens, and how to plan the first move instead of chasing it.</p>
-                <div class="chips"><span>Session opens</span><span>Planning the day</span><span>XAU/USD</span></div>
-                <a class="btn btn-meet btn-sm" href="live-classes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="12.5" height="12" rx="2.5"/><path d="m15.5 10.5 5-3v9l-5-3"/></svg> Join on Google Meet</a>
+                <p class="host-alias chrome">Opening sessions specialist</p>
+                <p>Specialises in opening sessions — how gold behaves as the London and New York sessions open, and how to plan the first move instead of chasing it.</p>
+                <a class="btn btn-meet btn-sm" href="live-classes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="12.5" height="12" rx="2.5"/><path d="m15.5 10.5 5-3v9l-5-3"/></svg> Join on Google Meet</a>
               </div>
             </article>
           </div>
         </div>
       </section>
 
-      <section class="section alt">
+      <section class="section band" id="market">
         <div class="wrap">
-          <div class="section-head center">
-            <p class="eyebrow">The 714 method</p>
-            <h2 class="reveal">One market. <em class="liquid">One framework.</em></h2>
-            <p class="lead reveal d1">Not tips — understanding. A structured way to read gold, taught free in the community.</p>
+          <div class="sec-head">
+            <div><p class="kicker">Market</p><h2>XAU/USD live chart</h2><p class="lead">The same chart the hosts break down in the rooms — read the structure, mark the retracement, wait for confirmation.</p></div>
           </div>
-          <div class="digits">
-            <article class="digit reveal"><span class="d liquid">7</span><h3>Read the move</h3><p>Understand how gold is moving on your timeframe before you think about an entry.</p></article>
-            <article class="digit reveal d1"><span class="d liquid">1</span><h3>One focus</h3><p>Gold only. No distraction across pairs — one market, mastered.</p></article>
-            <article class="digit reveal d2"><span class="d liquid">4</span><h3>Four pillars</h3><p>Pullbacks, entries, alignment with structure, and patience when there is no setup.</p></article>
+          <div class="market">
+            <div class="panel reveal">
+              <div class="tv-box big" data-tv="chart"><div class="tv-fallback" aria-hidden="true"><svg class="candles" viewBox="0 0 800 240" preserveAspectRatio="none" aria-hidden="true"><g class="b" style="--i:0"><line x1="9.5" y1="159.6" x2="9.5" y2="184.0" stroke-width="1.2"/><rect x="4.3" y="167.2" width="10.5" height="5.6" rx="1" stroke="none"/></g><g class="b" style="--i:1"><line x1="28.6" y1="155.0" x2="28.6" y2="175.1" stroke-width="1.2"/><rect x="23.3" y="162.1" width="10.5" height="5.2" rx="1" stroke="none"/></g><g class="b" style="--i:2"><line x1="47.6" y1="141.0" x2="47.6" y2="170.4" stroke-width="1.2"/><rect x="42.4" y="148.2" width="10.5" height="13.9" rx="1" stroke="none"/></g><g class="s" style="--i:3"><line x1="66.7" y1="145.2" x2="66.7" y2="158.3" stroke-width="1.2"/><rect x="61.4" y="148.2" width="10.5" height="5.1" rx="1" stroke="none"/></g><g class="b" style="--i:4"><line x1="85.7" y1="126.3" x2="85.7" y2="162.2" stroke-width="1.2"/><rect x="80.5" y="136.4" width="10.5" height="16.9" rx="1" stroke="none"/></g><g class="b" style="--i:5"><line x1="104.8" y1="106.2" x2="104.8" y2="148.0" stroke-width="1.2"/><rect x="99.5" y="118.0" width="10.5" height="18.4" rx="1" stroke="none"/></g><g class="s" style="--i:6"><line x1="123.8" y1="109.8" x2="123.8" y2="122.3" stroke-width="1.2"/><rect x="118.6" y="118.0" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="b" style="--i:7"><line x1="142.9" y1="92.2" x2="142.9" y2="121.3" stroke-width="1.2"/><rect x="137.6" y="99.5" width="10.5" height="19.2" rx="1" stroke="none"/></g><g class="b" style="--i:8"><line x1="161.9" y1="81.3" x2="161.9" y2="101.8" stroke-width="1.2"/><rect x="156.7" y="85.8" width="10.5" height="13.7" rx="1" stroke="none"/></g><g class="b" style="--i:9"><line x1="181.0" y1="74.2" x2="181.0" y2="96.2" stroke-width="1.2"/><rect x="175.7" y="80.6" width="10.5" height="5.2" rx="1" stroke="none"/></g><g class="b" style="--i:10"><line x1="200.0" y1="68.7" x2="200.0" y2="87.6" stroke-width="1.2"/><rect x="194.8" y="77.1" width="10.5" height="3.5" rx="1" stroke="none"/></g><g class="s" style="--i:11"><line x1="219.0" y1="70.5" x2="219.0" y2="82.8" stroke-width="1.2"/><rect x="213.8" y="77.1" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:12"><line x1="238.1" y1="66.1" x2="238.1" y2="99.9" stroke-width="1.2"/><rect x="232.9" y="78.1" width="10.5" height="11.4" rx="1" stroke="none"/></g><g class="s" style="--i:13"><line x1="257.1" y1="84.4" x2="257.1" y2="96.2" stroke-width="1.2"/><rect x="251.9" y="89.5" width="10.5" height="2.4" rx="1" stroke="none"/></g><g class="b" style="--i:14"><line x1="276.2" y1="78.6" x2="276.2" y2="101.6" stroke-width="1.2"/><rect x="271.0" y="81.3" width="10.5" height="10.7" rx="1" stroke="none"/></g><g class="b" style="--i:15"><line x1="295.2" y1="63.6" x2="295.2" y2="87.1" stroke-width="1.2"/><rect x="290.0" y="74.1" width="10.5" height="7.2" rx="1" stroke="none"/></g><g class="s" style="--i:16"><line x1="314.3" y1="63.6" x2="314.3" y2="86.3" stroke-width="1.2"/><rect x="309.0" y="74.1" width="10.5" height="10.2" rx="1" stroke="none"/></g><g class="b" style="--i:17"><line x1="333.3" y1="60.0" x2="333.3" y2="91.0" stroke-width="1.2"/><rect x="328.1" y="71.1" width="10.5" height="13.1" rx="1" stroke="none"/></g><g class="s" style="--i:18"><line x1="352.4" y1="65.2" x2="352.4" y2="84.8" stroke-width="1.2"/><rect x="347.1" y="71.1" width="10.5" height="10.9" rx="1" stroke="none"/></g><g class="b" style="--i:19"><line x1="371.4" y1="72.2" x2="371.4" y2="86.7" stroke-width="1.2"/><rect x="366.2" y="82.0" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="b" style="--i:20"><line x1="390.5" y1="59.7" x2="390.5" y2="93.6" stroke-width="1.2"/><rect x="385.2" y="65.0" width="10.5" height="17.0" rx="1" stroke="none"/></g><g class="s" style="--i:21"><line x1="409.5" y1="61.9" x2="409.5" y2="73.5" stroke-width="1.2"/><rect x="404.3" y="65.0" width="10.5" height="4.0" rx="1" stroke="none"/></g><g class="b" style="--i:22"><line x1="428.6" y1="49.9" x2="428.6" y2="79.0" stroke-width="1.2"/><rect x="423.3" y="52.5" width="10.5" height="16.5" rx="1" stroke="none"/></g><g class="b" style="--i:23"><line x1="447.6" y1="30.8" x2="447.6" y2="59.0" stroke-width="1.2"/><rect x="442.4" y="38.4" width="10.5" height="14.1" rx="1" stroke="none"/></g><g class="b" style="--i:24"><line x1="466.7" y1="19.5" x2="466.7" y2="41.7" stroke-width="1.2"/><rect x="461.4" y="28.8" width="10.5" height="9.6" rx="1" stroke="none"/></g><g class="s" style="--i:25"><line x1="485.7" y1="25.6" x2="485.7" y2="35.4" stroke-width="1.2"/><rect x="480.5" y="28.8" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="b" style="--i:26"><line x1="504.8" y1="24.1" x2="504.8" y2="40.9" stroke-width="1.2"/><rect x="499.5" y="28.8" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:27"><line x1="523.8" y1="23.8" x2="523.8" y2="45.0" stroke-width="1.2"/><rect x="518.6" y="28.8" width="10.5" height="5.4" rx="1" stroke="none"/></g><g class="b" style="--i:28"><line x1="542.9" y1="22.9" x2="542.9" y2="44.7" stroke-width="1.2"/><rect x="537.6" y="28.8" width="10.5" height="5.4" rx="1" stroke="none"/></g><g class="s" style="--i:29"><line x1="561.9" y1="25.8" x2="561.9" y2="41.0" stroke-width="1.2"/><rect x="556.7" y="28.8" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="b" style="--i:30"><line x1="581.0" y1="24.2" x2="581.0" y2="38.9" stroke-width="1.2"/><rect x="575.7" y="28.8" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:31"><line x1="600.0" y1="23.8" x2="600.0" y2="31.5" stroke-width="1.2"/><rect x="594.8" y="28.8" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:32"><line x1="619.0" y1="21.0" x2="619.0" y2="33.2" stroke-width="1.2"/><rect x="613.8" y="28.8" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:33"><line x1="638.1" y1="23.1" x2="638.1" y2="35.3" stroke-width="1.2"/><rect x="632.9" y="28.8" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:34"><line x1="657.1" y1="22.0" x2="657.1" y2="46.8" stroke-width="1.2"/><rect x="651.9" y="28.8" width="10.5" height="10.2" rx="1" stroke="none"/></g><g class="s" style="--i:35"><line x1="676.2" y1="35.2" x2="676.2" y2="49.9" stroke-width="1.2"/><rect x="671.0" y="39.0" width="10.5" height="7.4" rx="1" stroke="none"/></g><g class="s" style="--i:36"><line x1="695.2" y1="36.2" x2="695.2" y2="59.6" stroke-width="1.2"/><rect x="690.0" y="46.4" width="10.5" height="8.7" rx="1" stroke="none"/></g><g class="b" style="--i:37"><line x1="714.3" y1="31.9" x2="714.3" y2="66.5" stroke-width="1.2"/><rect x="709.0" y="41.3" width="10.5" height="13.8" rx="1" stroke="none"/></g><g class="b" style="--i:38"><line x1="733.3" y1="17.3" x2="733.3" y2="52.1" stroke-width="1.2"/><rect x="728.1" y="28.8" width="10.5" height="12.5" rx="1" stroke="none"/></g><g class="s" style="--i:39"><line x1="752.4" y1="22.6" x2="752.4" y2="31.8" stroke-width="1.2"/><rect x="747.1" y="28.8" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:40"><line x1="771.4" y1="17.2" x2="771.4" y2="33.2" stroke-width="1.2"/><rect x="766.2" y="28.8" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:41"><line x1="790.5" y1="24.2" x2="790.5" y2="41.3" stroke-width="1.2"/><rect x="785.2" y="28.8" width="10.5" height="2.3" rx="1" stroke="none"/></g></svg></div></div>
+            </div>
+            <div class="panel reveal d1">
+              <div class="panel-hd"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg> Technical summary · XAU/USD</h3></div>
+              <div class="tv-box ta" data-tv="ta"><div class="tv-fallback" aria-hidden="true"><svg class="candles" viewBox="0 0 800 240" preserveAspectRatio="none" aria-hidden="true"><g class="b" style="--i:0"><line x1="9.5" y1="163.1" x2="9.5" y2="182.8" stroke-width="1.2"/><rect x="4.3" y="172.6" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:1"><line x1="28.6" y1="163.2" x2="28.6" y2="193.5" stroke-width="1.2"/><rect x="23.3" y="172.6" width="10.5" height="9.7" rx="1" stroke="none"/></g><g class="b" style="--i:2"><line x1="47.6" y1="156.8" x2="47.6" y2="193.7" stroke-width="1.2"/><rect x="42.4" y="163.5" width="10.5" height="18.8" rx="1" stroke="none"/></g><g class="s" style="--i:3"><line x1="66.7" y1="152.5" x2="66.7" y2="167.2" stroke-width="1.2"/><rect x="61.4" y="163.5" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="b" style="--i:4"><line x1="85.7" y1="154.6" x2="85.7" y2="171.5" stroke-width="1.2"/><rect x="80.5" y="159.0" width="10.5" height="5.0" rx="1" stroke="none"/></g><g class="b" style="--i:5"><line x1="104.8" y1="155.1" x2="104.8" y2="163.2" stroke-width="1.2"/><rect x="99.5" y="157.3" width="10.5" height="1.8" rx="1" stroke="none"/></g><g class="b" style="--i:6"><line x1="123.8" y1="135.1" x2="123.8" y2="166.9" stroke-width="1.2"/><rect x="118.6" y="146.3" width="10.5" height="11.0" rx="1" stroke="none"/></g><g class="b" style="--i:7"><line x1="142.9" y1="121.6" x2="142.9" y2="149.7" stroke-width="1.2"/><rect x="137.6" y="131.6" width="10.5" height="14.7" rx="1" stroke="none"/></g><g class="b" style="--i:8"><line x1="161.9" y1="127.9" x2="161.9" y2="133.6" stroke-width="1.2"/><rect x="156.7" y="131.2" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:9"><line x1="181.0" y1="127.1" x2="181.0" y2="142.8" stroke-width="1.2"/><rect x="175.7" y="131.2" width="10.5" height="7.5" rx="1" stroke="none"/></g><g class="s" style="--i:10"><line x1="200.0" y1="128.0" x2="200.0" y2="154.6" stroke-width="1.2"/><rect x="194.8" y="138.7" width="10.5" height="11.0" rx="1" stroke="none"/></g><g class="s" style="--i:11"><line x1="219.0" y1="142.3" x2="219.0" y2="168.8" stroke-width="1.2"/><rect x="213.8" y="149.7" width="10.5" height="10.3" rx="1" stroke="none"/></g><g class="b" style="--i:12"><line x1="238.1" y1="135.3" x2="238.1" y2="168.9" stroke-width="1.2"/><rect x="232.9" y="146.7" width="10.5" height="13.3" rx="1" stroke="none"/></g><g class="s" style="--i:13"><line x1="257.1" y1="135.7" x2="257.1" y2="162.1" stroke-width="1.2"/><rect x="251.9" y="146.7" width="10.5" height="10.5" rx="1" stroke="none"/></g><g class="b" style="--i:14"><line x1="276.2" y1="145.1" x2="276.2" y2="160.6" stroke-width="1.2"/><rect x="271.0" y="148.8" width="10.5" height="8.4" rx="1" stroke="none"/></g><g class="b" style="--i:15"><line x1="295.2" y1="126.1" x2="295.2" y2="156.8" stroke-width="1.2"/><rect x="290.0" y="131.1" width="10.5" height="17.6" rx="1" stroke="none"/></g><g class="b" style="--i:16"><line x1="314.3" y1="102.7" x2="314.3" y2="136.5" stroke-width="1.2"/><rect x="309.0" y="111.5" width="10.5" height="19.6" rx="1" stroke="none"/></g><g class="b" style="--i:17"><line x1="333.3" y1="91.3" x2="333.3" y2="118.3" stroke-width="1.2"/><rect x="328.1" y="101.5" width="10.5" height="10.0" rx="1" stroke="none"/></g><g class="b" style="--i:18"><line x1="352.4" y1="84.9" x2="352.4" y2="110.6" stroke-width="1.2"/><rect x="347.1" y="91.7" width="10.5" height="9.8" rx="1" stroke="none"/></g><g class="b" style="--i:19"><line x1="371.4" y1="62.0" x2="371.4" y2="93.9" stroke-width="1.2"/><rect x="366.2" y="73.8" width="10.5" height="17.9" rx="1" stroke="none"/></g><g class="s" style="--i:20"><line x1="390.5" y1="63.3" x2="390.5" y2="79.7" stroke-width="1.2"/><rect x="385.2" y="73.8" width="10.5" height="3.7" rx="1" stroke="none"/></g><g class="s" style="--i:21"><line x1="409.5" y1="71.8" x2="409.5" y2="90.2" stroke-width="1.2"/><rect x="404.3" y="77.5" width="10.5" height="4.9" rx="1" stroke="none"/></g><g class="b" style="--i:22"><line x1="428.6" y1="60.5" x2="428.6" y2="86.2" stroke-width="1.2"/><rect x="423.3" y="63.0" width="10.5" height="19.4" rx="1" stroke="none"/></g><g class="s" style="--i:23"><line x1="447.6" y1="59.0" x2="447.6" y2="82.7" stroke-width="1.2"/><rect x="442.4" y="63.0" width="10.5" height="10.1" rx="1" stroke="none"/></g><g class="s" style="--i:24"><line x1="466.7" y1="61.7" x2="466.7" y2="87.9" stroke-width="1.2"/><rect x="461.4" y="73.1" width="10.5" height="9.3" rx="1" stroke="none"/></g><g class="b" style="--i:25"><line x1="485.7" y1="66.6" x2="485.7" y2="92.2" stroke-width="1.2"/><rect x="480.5" y="73.8" width="10.5" height="8.6" rx="1" stroke="none"/></g><g class="b" style="--i:26"><line x1="504.8" y1="48.0" x2="504.8" y2="83.8" stroke-width="1.2"/><rect x="499.5" y="57.5" width="10.5" height="16.3" rx="1" stroke="none"/></g><g class="s" style="--i:27"><line x1="523.8" y1="55.2" x2="523.8" y2="76.1" stroke-width="1.2"/><rect x="518.6" y="57.5" width="10.5" height="7.1" rx="1" stroke="none"/></g><g class="b" style="--i:28"><line x1="542.9" y1="42.4" x2="542.9" y2="72.8" stroke-width="1.2"/><rect x="537.6" y="47.8" width="10.5" height="16.8" rx="1" stroke="none"/></g><g class="s" style="--i:29"><line x1="561.9" y1="42.4" x2="561.9" y2="68.0" stroke-width="1.2"/><rect x="556.7" y="47.8" width="10.5" height="9.0" rx="1" stroke="none"/></g><g class="b" style="--i:30"><line x1="581.0" y1="49.0" x2="581.0" y2="62.0" stroke-width="1.2"/><rect x="575.7" y="54.1" width="10.5" height="2.7" rx="1" stroke="none"/></g><g class="b" style="--i:31"><line x1="600.0" y1="37.2" x2="600.0" y2="57.6" stroke-width="1.2"/><rect x="594.8" y="40.0" width="10.5" height="14.1" rx="1" stroke="none"/></g><g class="s" style="--i:32"><line x1="619.0" y1="28.0" x2="619.0" y2="45.4" stroke-width="1.2"/><rect x="613.8" y="40.0" width="10.5" height="1.8" rx="1" stroke="none"/></g><g class="b" style="--i:33"><line x1="638.1" y1="16.9" x2="638.1" y2="49.1" stroke-width="1.2"/><rect x="632.9" y="28.8" width="10.5" height="13.0" rx="1" stroke="none"/></g><g class="s" style="--i:34"><line x1="657.1" y1="24.4" x2="657.1" y2="36.7" stroke-width="1.2"/><rect x="651.9" y="28.8" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:35"><line x1="676.2" y1="22.2" x2="676.2" y2="41.1" stroke-width="1.2"/><rect x="671.0" y="28.8" width="10.5" height="6.1" rx="1" stroke="none"/></g><g class="b" style="--i:36"><line x1="695.2" y1="17.6" x2="695.2" y2="37.2" stroke-width="1.2"/><rect x="690.0" y="28.8" width="10.5" height="6.1" rx="1" stroke="none"/></g><g class="s" style="--i:37"><line x1="714.3" y1="18.4" x2="714.3" y2="32.1" stroke-width="1.2"/><rect x="709.0" y="28.8" width="10.5" height="1.5" rx="1" stroke="none"/></g><g class="s" style="--i:38"><line x1="733.3" y1="17.3" x2="733.3" y2="40.3" stroke-width="1.2"/><rect x="728.1" y="28.8" width="10.5" height="3.1" rx="1" stroke="none"/></g><g class="s" style="--i:39"><line x1="752.4" y1="28.9" x2="752.4" y2="43.2" stroke-width="1.2"/><rect x="747.1" y="31.9" width="10.5" height="4.9" rx="1" stroke="none"/></g><g class="b" style="--i:40"><line x1="771.4" y1="18.4" x2="771.4" y2="41.8" stroke-width="1.2"/><rect x="766.2" y="28.8" width="10.5" height="8.1" rx="1" stroke="none"/></g><g class="s" style="--i:41"><line x1="790.5" y1="16.8" x2="790.5" y2="39.3" stroke-width="1.2"/><rect x="785.2" y="28.8" width="10.5" height="1.5" rx="1" stroke="none"/></g></svg></div></div>
+            </div>
           </div>
-          <div class="btn-row center" style="margin-top:36px;">
-            <a class="btn btn-glass" href="method.html">The full 714 method <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-          </div>
+          <p class="small" style="margin-top:10px;">Market data and indicators by TradingView. For education — not a trade signal.</p>
         </div>
       </section>
 
-      <section class="mission-band">
-        <div class="liquid-bg" aria-hidden="true">
-          <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
-          <span class="gridlines"></span><span class="grain"></span>
+      <section class="section">
+        <div class="wrap">
+          <div class="sec-head"><div><p class="kicker">How it works</p><h2>From sign-up to the live room.</h2></div></div>
+          <ol class="steps four">
+            <li class="reveal"><b>Join PASSII free</b><p>Create your member account in a minute.</p></li>
+            <li class="reveal d1"><b>Open XM with code PASSII</b><p>Optional — link a real XM account to the community.</p></li>
+            <li class="reveal d2"><b>Pick a live room</b><p>14 rooms across sessions and styles, all on Google Meet.</p></li>
+            <li class="reveal d3"><b>Learn on the chart</b><p>Structure, retracements, entries and risk — live.</p></li>
+          </ol>
         </div>
-        <div class="wrap" style="position:relative;z-index:1;">
-          <span class="tag eyebrow center">The 2026 mission</span>
-          <span class="big-num liquid" data-count="10000">10,000</span>
-          <p class="lead">people helped through honest gold education and community. Not a sales target — a real goal.</p>
-          <div class="btn-row center" style="margin-top:28px;">
-            <a class="btn btn-glass" href="mission.html">Read the mission</a>
+      </section>
+
+      <section class="section band">
+        <div class="wrap">
+          <div class="grid-4">
+            <article class="card reveal"><span class="icon bull"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span><h3>Precise entries</h3><p>Structure first, entry second — confirmed reversals, not guesses.</p></article>
+            <article class="card reveal d1"><span class="icon bear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6.5v5.6c0 4.6 3.2 8 7.5 9.4 4.3-1.4 7.5-4.8 7.5-9.4V6.5L12 3Z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg></span><h3>Risk first</h3><p>Position size and stop placement before profit. Every time.</p></article>
+            <article class="card reveal d2"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="m7 15 4-4 3 3 5-6"/></svg></span><h3>Market structure</h3><p>Read XAU across timeframes and sessions.</p></article>
+            <article class="card reveal d3"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 4.5a3.2 3.2 0 0 1 0 6.3M21 20a6 6 0 0 0-3.5-5.5"/></svg></span><h3>Community</h3><p>Live rooms, seminars and accountability — free.</p></article>
           </div>
         </div>
       </section>
@@ -222,130 +175,95 @@
       <section class="section">
         <div class="wrap">
           <div class="split">
-            <figure class="frame portrait reveal">
-              <img src="assets/founder.webp" alt="PASSII, community lead" width="768" height="1024" loading="lazy" />
-              <figcaption>PASSII · Community lead</figcaption>
-            </figure>
-            <div class="reveal d1">
-              <p class="eyebrow">Who we are</p>
-              <h2>PASSII <em class="liquid">leads the room.</em></h2>
-              <p class="lead">PASSII<span data-founder-name="paren" hidden></span> runs a free gold community built on structure, live teaching and XM copy trading.</p>
-              <ul class="check">
-                <li><b>Gold only</b> — entries, pullbacks and structure</li>
-                <li><b>Free teaching</b> — live rooms, seminars and portal access</li>
-                <li><b>XM partner</b> — copy trading with code <b>PASSII</b></li>
-              </ul>
-              <p class="muted" style="margin-top:22px;">In partnership with <b>Mashaya Albert Mutetwa</b> — teaching the 714 method and gold together, on XM, at events and in the community.</p>
-              <div class="btn-row" style="margin-top:26px;">
-                <a class="btn btn-glass" href="about.html">Our story</a>
-              </div>
+            <div class="reveal">
+              <p class="kicker">2026 Mission</p>
+              <h2>Help 10,000 people through honest gold education.</h2>
+              <p class="lead">Not a sales target — a real goal. Free teaching, live rooms and a community that refuses hype.</p>
+              <div class="btn-row" style="margin-top:20px;"><a class="btn btn-line" href="mission.html">Read the mission</a></div>
+            </div>
+            <div class="goal reveal d1">
+              <div class="goal-top"><span class="small">2026 goal</span><b data-count="10000">10,000</b></div>
+              <div class="track" data-track><i></i></div>
+              <div class="marks"><span>Phase 1 · 1,000</span><span>Phase 2 · 10,000</span></div>
             </div>
           </div>
         </div>
       </section>
 
-      <section class="section alt">
-        <div class="wrap">
-          <div class="section-head">
-            <p class="eyebrow">Community &amp; events</p>
-            <h2 class="reveal">We show up. <em class="liquid">We teach live.</em></h2>
-            <p class="lead reveal d1">Seminars, workshops, studio sessions and XM events — free gold education in the room and online.</p>
-          </div>
-          <div class="gallery reveal">
-            <figure class="frame"><img src="assets/seminar-1.webp" alt="PASSII gold trading seminar" width="1024" height="768" loading="lazy" /><figcaption>Seminar</figcaption></figure>
-            <figure class="frame"><img src="assets/seminar-2.webp" alt="PASSII community workshop" width="1024" height="768" loading="lazy" /></figure>
-            <figure class="frame"><img src="assets/studio.webp" alt="PASSII live studio teaching session" width="1024" height="768" loading="lazy" /></figure>
-            <figure class="frame"><img src="assets/podcast.webp" alt="PASSII podcast recording" width="768" height="1024" loading="lazy" /></figure>
-            <figure class="frame"><img src="assets/xm-south-africa.webp" alt="PASSII at an XM Global partner event in South Africa" width="768" height="1024" loading="lazy" /></figure>
-          </div>
-        </div>
-      </section>
-
-      <section class="section">
-        <div class="wrap">
-          <div class="split">
-            <div>
-              <p class="eyebrow">XM Global partner</p>
-              <h2 class="reveal">Why we chose <em class="liquid">XM.</em></h2>
-              <p class="lead reveal d1">We teach gold for free — but you still need a serious platform to practise and copy trade. XM gives the community regulated infrastructure, mobile access and fair execution.</p>
-              <div class="xm-metrics reveal d2">
-                <div><b>13.5B+</b><span>Trades executed</span></div>
-                <div><b>Zero</b><span>Requotes</span></div>
-                <div><b>92.9%</b><span>Withdrawals auto-approved</span></div>
-              </div>
-              <p class="small" style="margin-top:12px;">Figures published by XM Global. Terms vary by region and account type.</p>
+      <section class="section band">
+        <div class="wrap xm-band">
+          <div class="reveal">
+            <p class="kicker gold">XM Global partner</p>
+            <h2>Trade on a platform built for scale.</h2>
+            <p class="lead">PASSII is an official XM Global partner. Open your real account with code <b>PASSII</b> to link it to the community and copy trading.</p>
+            <div class="xm-metrics">
+              <div><b>13.5B+</b><span>Trades executed</span></div>
+              <div><b>0</b><span>Requotes</span></div>
+              <div><b>92.9%</b><span>Withdrawals auto-approved</span></div>
             </div>
-            <div class="code-card reveal d1">
-              <span class="label">XM partner code · Local · South Africa</span>
-              <b class="code liquid" data-partner-code-local>PASSII</b>
-              <p>Enter it when you open your real XM account to link it to the PASSII community and copy trading.</p>
-              <div class="btn-row center">
-                <a class="btn btn-gold" href="xm.html">XM benefits &amp; setup</a>
-                <a class="btn btn-glass" href="https://www.xm.com/app" target="_blank" rel="noopener noreferrer">Get the XM App ↗</a>
-              </div>
-            </div>
+            <p class="small" style="margin-top:10px;">Figures published by XM Global. Terms vary by region and account type.</p>
           </div>
+          <section class="panel code-panel reveal d2" aria-labelledby="code-h">
+            <div class="panel-hd"><h3 id="code-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6.5v5.6c0 4.6 3.2 8 7.5 9.4 4.3-1.4 7.5-4.8 7.5-9.4V6.5L12 3Z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg> XM partner code</h3><span class="chip gold">Official partner</span></div>
+            <div class="panel-bd">
+              <div class="code-val"><b data-partner-code-local>PASSII</b><button class="copy-btn" type="button" data-copy="PASSII"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Copy</span></button></div>
+              <p class="small">Local · South Africa. Enter it when you open your real XM account to link it to PASSII.</p>
+              <div class="xm-line"><img src="assets/xm-logo.webp" alt="XM" width="42" height="29" /> XM Global partner</div>
+              <a class="btn btn-line btn-sm" href="xm.html">How to open your XM account</a>
+            </div>
+          </section>
         </div>
       </section>
 
       <section class="section tight">
         <div class="wrap">
           <div class="cta reveal">
-            <p class="eyebrow center">Join free</p>
-            <h2>No paywall. No hype. <em class='liquid'>Just gold.</em></h2>
-            <p>Sign up, open XM with our partner code and learn with a community built on structure — not empty promises.</p>
-            <div class="btn-row center">
-              <a class="btn btn-gold" href="signup.html">Join free <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-              <a class="btn btn-glass" href="mission.html">The 2026 mission</a>
-            </div>
+            <div><h2>Your seat in the room is free.</h2><p>Join PASSII, open XM with code PASSII and find your live room.</p></div>
+            <div class="btn-row"><a class="btn btn-bull btn-lg" href="signup.html">Join free <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn btn-line btn-lg" href="live-rooms.html">View live rooms</a></div>
           </div>
         </div>
       </section>
       <section class="section tight">
         <div class="wrap">
           <div class="risk reveal" role="note">
-            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4.5M12 17.4v.1"/></svg></span>
-            <div>
-              <h4>Risk warning &amp; disclaimer</h4>
-              <p><b>Trading involves significant risk.</b> Gold and CFD trading can result in the loss of some or all of your capital — never trade with money you cannot afford to lose. All content from PASSII is strictly educational and does <b>not</b> constitute financial, investment or trading advice. Copy trading carries additional risk. Past performance is never a guarantee of future results.</p>
-            </div>
+            <span class="icon bear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4.5M12 17.4v.1"/></svg></span>
+            <div><h4>Risk warning</h4><p><b>Trading involves significant risk.</b> Gold and CFD trading can result in the loss of some or all of your capital — never trade with money you cannot afford to lose. All PASSII content and live rooms are strictly educational and are <b>not</b> financial, investment or trading advice. Copy trading carries additional risk. Past performance is no guarantee of future results.</p></div>
           </div>
         </div>
       </section>
     </main>
-    <footer class="pv-footer">
-      <span class="giant liquid" aria-hidden="true">PASSII</span>
+    <footer class="ftr">
       <div class="wrap">
-        <div class="foot-grid">
-          <div class="foot-brand">
+        <div class="ftr-grid">
+          <div class="ftr-brand">
             <a class="brand" href="index.html" aria-label="PASSII home">
-              <img src="assets/passii-mark.svg" alt="" width="42" height="42" />
-              <span class="brand-word"><b>PASSII</b><small>GOLD · 714 METHOD</small></span>
-            </a>
-            <p>Free gold education, live rooms and the 714 method. Structure over hype.</p>
-            <span class="foot-partner">In partnership with <img src="assets/xm-logo.webp" alt="XM" width="64" height="44" loading="lazy" /></span>
+          <img src="assets/tr-mark.webp" alt="True Reversal Entries logo" width="48" height="38" />
+          <span class="brand-txt"><b>PASSII</b><small>TRUE REVERSAL ENTRIES</small></span>
+        </a>
+            <p>Free gold trading education, live rooms on Google Meet and an official XM Global partnership.</p>
           </div>
           <div>
-            <h4>Explore</h4>
-            <a href="about.html">About</a>
-            <a href="method.html">714 Method</a>
-            <a href="mission.html">2026 Mission</a>
-          </div>
-          <div>
-            <h4>Community</h4>
+            <h4>Platform</h4>
             <a href="live-rooms.html">Live Rooms</a>
+            <a href="index.html#market">Live XAU/USD chart</a>
+            <a href="index.html#sessions">Market sessions</a>
+          </div>
+          <div>
+            <h4>Company</h4>
+            <a href="about.html">About</a>
+            <a href="mission.html">2026 Mission</a>
+            <a href="xm.html">XM Partner</a>
             <a href="signup.html">Join free</a>
             <a href="login.html">Member log in</a>
-            <a href="xm.html">XM &amp; copy trading</a>
           </div>
           <div>
             <h4>XM partner code</h4>
-            <div class="foot-code"><span>Local · South Africa</span><b data-partner-code-local>PASSII</b></div>
+            <div class="ftr-code"><span>Local · South Africa</span><b data-partner-code-local>PASSII</b></div>
           </div>
         </div>
-        <div class="foot-bar">
-          <span>© <span data-year>2026</span> PASSII · 714 Method · XM Global partner</span>
-          <span>Trading involves significant risk. Educational content only — not financial advice.</span>
+        <div class="ftr-bar">
+          <span>© <span data-year>2026</span> PASSII · Official XM Global partner</span>
+          <span>Educational content only — not financial advice. Market data by TradingView.</span>
         </div>
       </div>
     </footer>

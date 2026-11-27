@@ -1,13 +1,12 @@
--- PASSII v2 website ("liquid gold"): register package version 2 and switch the PASSII
+-- PASSII v2 website (trading desk, True Reversal Entries branding): register package version 2 and switch the PASSII
 -- portal to it. PASSII only; v1 stays registered so the switch can be rolled back by
 -- pointing the assignment at version 1 again.
 --
 -- Changes from v1:
 --   * new Live Rooms page (/live-rooms); its "Join on Google Meet" buttons link to
 --     live-classes.html, which reservedLinks sends to the portal's live classes area
---   * /gold forwards to /method#why-gold (gold.html; app.js follows its rewritten link,
---     because the app drops <head> redirects). It is not a file alias of method.html, so
---     links to method.html keep resolving to /method.
+--   * /gold forwards to the live XAU/USD chart on the home page (gold.html; app.js follows its
+--     rewritten link, because the app drops <head> redirects). The 714 Method page is removed.
 --   * the international copy code CP714 is gone; PASSII is the only partner code
 
 insert into public.custom_site_packages (
@@ -25,7 +24,7 @@ values (
   'passii',
   2,
   'PASSII',
-  'Liquid gold site for PASSII — 714 method, live rooms on Google Meet, live XAU/USD chart, XM partner code PASSII.',
+  'Trading-desk site for PASSII — True Reversal Entries branding, 14 live rooms on Google Meet, live XAU/USD chart, XM partner code PASSII.',
   'Forex academy',
   '/custom-sites/passii/v2',
   'index',
@@ -33,10 +32,9 @@ values (
     "pages": [
       {"slug": "home", "file": "index.html", "label": "Home", "path": "/"},
       {"slug": "about", "file": "about.html", "label": "About", "path": "/about"},
-      {"slug": "method", "file": "method.html", "label": "714 Method", "path": "/method"},
       {"slug": "live-rooms", "file": "live-rooms.html", "label": "Live Rooms", "path": "/live-rooms"},
       {"slug": "mission", "file": "mission.html", "label": "Mission", "path": "/mission"},
-      {"slug": "xm", "file": "xm.html", "label": "XM & Copy", "path": "/xm"},
+      {"slug": "xm", "file": "xm.html", "label": "XM Partner", "path": "/xm"},
       {"slug": "gold", "file": "gold.html", "label": "Gold", "path": "/gold"}
     ],
     "reservedLinks": {
