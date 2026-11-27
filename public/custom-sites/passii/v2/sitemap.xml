@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- PASSII v2 page list. Replace https://PASSII-DOMAIN with the live domain if this file is ever served directly;
-     on a custom domain the app builds /sitemap.xml from the package manifest instead. -->
+<!-- PASSII v2 page list for https://www.passii714.com. On the live custom domain the app also builds
+     /sitemap.xml from the package manifest (app/sitemap.ts). -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://PASSII-DOMAIN</loc><lastmod>2026-11-27</lastmod></url>
-  <url><loc>https://PASSII-DOMAIN/about</loc><lastmod>2026-11-27</lastmod></url>
-  <url><loc>https://PASSII-DOMAIN/method</loc><lastmod>2026-11-27</lastmod></url>
-  <url><loc>https://PASSII-DOMAIN/live-rooms</loc><lastmod>2026-11-27</lastmod></url>
-  <url><loc>https://PASSII-DOMAIN/mission</loc><lastmod>2026-11-27</lastmod></url>
-  <url><loc>https://PASSII-DOMAIN/xm</loc><lastmod>2026-11-27</lastmod></url>
-  <url><loc>https://PASSII-DOMAIN/join-academy</loc><lastmod>2026-11-27</lastmod></url>
-  <url><loc>https://PASSII-DOMAIN/login</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://www.passii714.com/</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://www.passii714.com/about</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://www.passii714.com/method</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://www.passii714.com/live-rooms</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://www.passii714.com/mission</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://www.passii714.com/xm</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://www.passii714.com/join-academy</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://www.passii714.com/login</loc><lastmod>2026-11-27</lastmod></url>
 </urlset>

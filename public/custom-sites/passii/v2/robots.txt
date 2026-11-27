@@ -4,4 +4,4 @@ User-agent: *
 Allow: /
 Disallow: /academy
 Disallow: /student
-Sitemap: /sitemap.xml
+Sitemap: https://www.passii714.com/sitemap.xml
