@@ -841,6 +841,7 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 .pv2 .h-host p.h-desc { color: var(--muted); font-size: 0.94rem; }
 .pv2 .h-host-code { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
 .pv2 .h-host-code p { font-size: 0.86rem; color: var(--text-2); }
+.pv2 .h-host-code p.h-host-note { flex-basis: 100%; font-size: 0.8rem; color: var(--muted); }
 .pv2 .h-code.sm { margin-top: 0; gap: 10px; padding: 5px 5px 5px 10px; }
 .pv2 .h-code.sm b { font-size: 0.86rem; }
 .pv2 .h-code.sm span { padding: 5px 8px; font-size: 0.72rem; }
