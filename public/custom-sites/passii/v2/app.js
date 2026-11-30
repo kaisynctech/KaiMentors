@@ -410,19 +410,20 @@
     }
     function start() { if (!raf && visible && onScreen && W) { last = 0; raf = requestAnimationFrame(frame); } }
     function boot() {
-      if (!size()) return false;
+      hero.classList.add("is-live");
+      if (!size()) { hero.classList.remove("is-live"); return false; }
       hero.classList.add("is-live");
       draw(); start();
       return true;
     }
     hero.classList.add("is-live"); // canvas needs layout before measuring
-    if (!boot()) { hero.classList.remove("is-live"); setTimeout(boot, 300); }
+    if (!boot()) { hero.classList.remove("is-live"); setTimeout(function () { hero.classList.add("is-live"); if (!boot()) hero.classList.remove("is-live"); }, 300); }
     document.addEventListener("visibilitychange", function () { visible = !document.hidden; start(); });
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(function (es) { onScreen = es[0].isIntersecting; start(); }).observe(hero);
     }
     var rt;
-    window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { if (size()) draw(); }, 150); });
+    window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { if (!hero.classList.contains("is-live")) { boot(); return; } if (size()) { draw(); start(); } }, 150); });
   })();
 
   // ---------- Goal track ----------
