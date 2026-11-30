@@ -777,3 +777,61 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 .pv2 .xm-hero-logo { display: inline-flex; align-items: center; gap: 16px; margin-top: 26px; padding: 10px 18px 10px 14px; border-radius: 14px; background: #000; border: 1px solid var(--line-2); }
 .pv2 .xm-hero-logo span { font: 600 0.68rem/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted-2); }
 .pv2 .xm-hero-logo img { width: auto; height: 44px; }
+
+/* ---------------------------------------------------------------- How we help: animated scenes */
+.pv2 .s-help .h-card { position: relative; overflow: hidden; display: flex; flex-direction: column; transition: transform 0.4s var(--ease), border-color 0.4s, box-shadow 0.4s, opacity 0.6s var(--ease); }
+.pv2 .s-help .h-card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; background: linear-gradient(135deg, rgba(212, 175, 55, 0.7), transparent 40%, transparent 60%, rgba(22, 199, 132, 0.7)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0; transition: opacity 0.4s; }
+.pv2 .s-help .h-card:hover { transform: translateY(-6px); box-shadow: 0 24px 50px -30px rgba(212, 175, 55, 0.45); }
+.pv2 .s-help .h-card:hover::before { opacity: 1; }
+.pv2 .s-help .h-card h3 { margin-top: 18px; }
+.pv2 .h-scene { height: 96px; margin: -6px -6px 0; border-radius: 12px; background: radial-gradient(70% 90% at 50% 100%, rgba(212, 175, 55, 0.07), transparent 70%), rgba(255, 255, 255, 0.015); border: 1px solid rgba(255, 255, 255, 0.04); overflow: hidden; }
+.pv2 .h-scene svg { display: block; width: 100%; height: 100%; }
+.pv2 .h-scene * { transform-box: fill-box; }
+.pv2 .s-help .h-card:not(.is-visible) .h-scene * { animation-play-state: paused !important; }
+
+/* 1 live */
+.pv2 .sc-live .lv-ring { animation: sc-ring 1.8s ease-in-out infinite; }
+.pv2 .sc-live .lv-dot { animation: sc-blink 1.2s steps(2, jump-none) infinite; }
+.pv2 .sc-live .lv-eq { transform-origin: 50% 100%; animation: sc-eq 0.9s ease-in-out infinite; animation-delay: calc(var(--i) * -0.3s); }
+.pv2 .sc-live .lv-nod { transform-origin: 50% 100%; animation: sc-nod 3.2s ease-in-out infinite; animation-delay: calc(var(--i) * 0.7s); }
+@keyframes sc-ring { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+@keyframes sc-blink { 0% { opacity: 1; } 100% { opacity: 0.2; } }
+@keyframes sc-eq { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+@keyframes sc-nod { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(-2px); } 90% { transform: translateY(1px); } }
+
+/* 2 mentor: cursor clicks the entry, line extends, price runs */
+.pv2 .sc-mentor .mn-cursor { animation: sc-cursor 5s var(--ease) infinite; }
+.pv2 .sc-mentor .mn-click { transform-origin: 50% 50%; opacity: 0; animation: sc-click 5s ease-out infinite; }
+.pv2 .sc-mentor .mn-entry { stroke-dashoffset: 0; clip-path: inset(0 100% 0 0); animation: sc-reveal-x 5s var(--ease) infinite; }
+.pv2 .sc-mentor .mn-tag { opacity: 0; animation: sc-tag 5s ease infinite; }
+.pv2 .sc-mentor .mn-run { stroke-dasharray: 180; stroke-dashoffset: 180; animation: sc-run 5s var(--ease) infinite; }
+@keyframes sc-cursor { 0% { transform: translate(170px, 20px); } 25% { transform: translate(98px, 72px); } 30% { transform: translate(98px, 74px); } 34%, 70% { transform: translate(98px, 72px); } 100% { transform: translate(170px, 20px); } }
+@keyframes sc-click { 0%, 28% { opacity: 0; transform: scale(0.3); } 32% { opacity: 1; } 45%, 100% { opacity: 0; transform: scale(2.2); } }
+@keyframes sc-reveal-x { 0%, 30% { clip-path: inset(0 100% 0 0); } 45%, 88% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 0 0 100%); } }
+@keyframes sc-tag { 0%, 40% { opacity: 0; } 50%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes sc-run { 0%, 42% { stroke-dashoffset: 180; } 80%, 90% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+
+/* 3 steps: bars build up one by one, flag lands */
+.pv2 .sc-steps .st-bar { transform-origin: 50% 100%; animation: sc-build 4.5s var(--ease) infinite; animation-delay: calc(var(--i) * 0.18s); }
+.pv2 .sc-steps .st-flag { animation: sc-flag 4.5s var(--ease) infinite; }
+.pv2 .sc-steps .st-path { stroke-dashoffset: 0; animation: sc-march 1.2s linear infinite; }
+@keyframes sc-build { 0% { transform: scaleY(0); } 22%, 82% { transform: scaleY(1); } 100% { transform: scaleY(0); } }
+@keyframes sc-flag { 0%, 35% { opacity: 0; transform: translateY(-10px); } 48%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes sc-march { to { stroke-dashoffset: -14; } }
+
+/* 4 community: chat bubbles pop in turn, typing dots */
+.pv2 .sc-comm .cm-bub { transform-origin: 50% 100%; opacity: 0; animation: sc-bub 5s var(--ease) infinite; animation-delay: calc(var(--i) * 0.8s); }
+.pv2 .sc-comm .cm-dot { animation: sc-type 0.9s ease-in-out infinite; animation-delay: calc(var(--j) * 0.15s); }
+@keyframes sc-bub { 0% { opacity: 0; transform: scale(0.4) translateY(6px); } 6%, 30% { opacity: 1; transform: none; } 38%, 100% { opacity: 0; transform: translateY(-6px); } }
+@keyframes sc-type { 0%, 100% { transform: translateY(0); opacity: 0.5; } 50% { transform: translateY(-2px); opacity: 1; } }
+
+/* 5 seminar: chart draws on the screen, heads bob */
+.pv2 .sc-sem .sm-line { stroke-dasharray: 140; stroke-dashoffset: 140; animation: sc-draw 4s var(--ease) infinite; }
+.pv2 .sc-sem .sm-head { animation: sc-bob 3s ease-in-out infinite; animation-delay: calc(var(--i) * 0.23s); }
+@keyframes sc-draw { 0% { stroke-dashoffset: 140; } 55%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes sc-bob { 0%, 100% { transform: none; } 50% { transform: translateY(-1.5px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pv2 .h-scene * { animation: none !important; opacity: 1 !important; clip-path: none !important; stroke-dashoffset: 0 !important; transform: none !important; }
+  .pv2 .sc-mentor .mn-click { opacity: 0 !important; }
+}
