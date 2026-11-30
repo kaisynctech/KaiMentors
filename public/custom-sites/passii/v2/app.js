@@ -4,9 +4,8 @@
 (function () {
   "use strict";
 
-  // Founder's personal name is held back pending confirmation.
-  // To restore it, put the name here; every [data-founder-name] slot fills in and un-hides.
-  var FOUNDER_NAME = "";
+  // The founder's name, shown in every [data-founder-name] slot. Leave it empty to hide the slots.
+  var FOUNDER_NAME = "Percy";
 
   var root = document.querySelector(".pv2");
   if (!root) return;
