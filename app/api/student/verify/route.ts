@@ -50,7 +50,7 @@ function escapeLikePattern(value: string) {
 }
 
 // Matches student_applications_verified_broker_id_key
-// (20261125160000_block_broker_id_reuse.sql): trimmed, case-insensitive.
+// (20261130120000_block_broker_id_reuse.sql): trimmed, case-insensitive.
 async function brokerIdVerifiedForAnotherStudent(
   admin: NonNullable<ReturnType<typeof createAdminClient>>,
   params: {
