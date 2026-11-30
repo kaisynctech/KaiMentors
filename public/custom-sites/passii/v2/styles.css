@@ -889,3 +889,8 @@ body { margin: 0; background: var(--bg); color: var(--text); }
   .pv2 .h-hosts.four, .pv2 .hosts.four { grid-template-columns: 1fr; }
   .pv2 .h-hosts.four .h-host-photo, .pv2 .hosts.four .host-photo { aspect-ratio: 4 / 3; }
 }
+
+/* ---------- Partner code under each mentor's name ---------- */
+.pv2 .h-host-code { margin: 2px 0 8px; padding-top: 0; border-top: 0; }
+.pv2 .host .h-host-code { margin: 0; }
+.pv2 .host .h-host-code p { color: var(--text-2); font-size: 0.84rem; }
