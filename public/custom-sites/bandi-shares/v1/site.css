@@ -791,6 +791,16 @@ section.q .faq{margin:0 auto}
 .ec4+.disc-note,.disc-note+.ec4{margin-top:20px}
 section.q .disc-note:first-child{margin:0 auto 24px}
 .xtk-page .xtk-r .more{display:none}
+.bfacts{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 4px}.bfacts span{font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid hsl(43 70% 50% / .45);color:var(--ink);background:hsl(43 80% 50% / .08)}
+.boot .ctas{margin-top:22px}
+.facts3.f4{grid-template-columns:repeat(4,1fr)}@media(max-width:800px){.facts3.f4{grid-template-columns:1fr 1fr}.facts3.f4 div{border-bottom:1px solid var(--line)}}
+.disc-note small{display:block;margin-top:6px;color:var(--dim);font-size:13px}
+.bookwa{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}.bookwa .sub{margin:14px 0 24px}
+.bookwa .vform textarea,.bookwa .vform select{font:inherit;font-size:14.5px;color:var(--ink);background:var(--bg);border:1px solid var(--line2);border-radius:10px;padding:11px 12px;width:100%;margin-top:6px;box-sizing:border-box}
+.btn.wa{border-color:hsl(142 60% 40% / .6)}
+@media(max-width:860px){.bookwa{grid-template-columns:1fr}}
+.ann{z-index:1;border-bottom:1px solid hsl(43 70% 50% / .3);background:linear-gradient(90deg,hsl(43 70% 45% / .10),hsl(222 50% 8%) 30%,hsl(222 50% 8%) 70%,hsl(43 70% 45% / .10))}
+:root[data-theme=light] .ann{background:hsl(43 70% 94%)}
 /* ---- live site additions ---- */
 .tvgrid{display:grid;grid-template-columns:1fr 1fr}
 .tvmini{height:118px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);overflow:hidden}
