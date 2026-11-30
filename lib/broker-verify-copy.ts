@@ -30,3 +30,23 @@ export function requiredAccountNumberMessage(isXm: boolean) {
 export function isAffiliateMismatchReason(reason: string | null | undefined) {
   return reason === "AFFILIATE_MISMATCH";
 }
+
+// Set by /api/student/verify and verify-broker-account when the number is
+// already verified for another student in the same academy.
+export const DUPLICATE_BROKER_ID_REASON = "BROKER_ID_ALREADY_VERIFIED";
+
+export function isDuplicateBrokerIdReason(reason: string | null | undefined) {
+  return reason === DUPLICATE_BROKER_ID_REASON;
+}
+
+export function duplicateBrokerIdTitle(isXm: boolean) {
+  return isXm
+    ? "This XM account number belongs to another student."
+    : "This account number belongs to another student.";
+}
+
+export function duplicateBrokerIdMessage(isXm: boolean) {
+  return isXm
+    ? "This XM account number is already linked to another student in this academy. Please enter your own XM account number below to regain access."
+    : "This account number is already linked to another student in this academy. Please enter your own account number below to regain access.";
+}

@@ -29,7 +29,14 @@ import { loadStudentSessionContext } from "@/lib/student-access-server";
 import { isOpenWithOptionalBrokerVerify } from "@/lib/student-access";
 import { isPortalFeatureEnabled } from "@/lib/portal-features";
 import { formatWatchPosition } from "@/lib/courses";
-import { affiliateMismatchMessage, isAffiliateMismatchReason, isXmBrokerName } from "@/lib/broker-verify-copy";
+import {
+  affiliateMismatchMessage,
+  duplicateBrokerIdMessage,
+  duplicateBrokerIdTitle,
+  isAffiliateMismatchReason,
+  isDuplicateBrokerIdReason,
+  isXmBrokerName,
+} from "@/lib/broker-verify-copy";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getStudentAcademyContext, getStudentLoginHref } from "@/lib/student-routing";
@@ -247,6 +254,7 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
 
   const isXmAcademy = brokerGuides.some((guide) => isXmBrokerName(guide.broker_name));
   const isAffiliateMismatch = isAffiliateMismatchReason(application.status_reason);
+  const isDuplicateBrokerId = isDuplicateBrokerIdReason(application.status_reason);
   const savedAccountNumber = (
     application.trading_account_number ??
     application.broker_account_identifier ??
@@ -256,6 +264,7 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
     savedAccountNumber.length >= 3 &&
     showBrokerVerification &&
     !isAffiliateMismatch &&
+    !isDuplicateBrokerId &&
     (status === "pending" || status === "manual_review");
   const awaitingXmId =
     showBrokerVerification &&
@@ -267,7 +276,9 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
     pending: {
       icon: <Clock3 size={22} />,
       iconClass: styles.statusIconPending,
-      title: isAffiliateMismatch
+      title: isDuplicateBrokerId
+        ? duplicateBrokerIdTitle(isXmAcademy)
+        : isAffiliateMismatch
         ? isXmAcademy
           ? "This XM ID is not under this academy."
           : "This account is not under this academy."
@@ -276,7 +287,9 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
           : isXmAcademy
             ? "We're checking your XM ID."
             : "We're checking your trading account.",
-      body: isAffiliateMismatch
+      body: isDuplicateBrokerId
+        ? duplicateBrokerIdMessage(isXmAcademy)
+        : isAffiliateMismatch
         ? affiliateMismatchMessage(isXmAcademy)
         : awaitingXmId
           ? isXmAcademy
