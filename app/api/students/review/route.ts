@@ -66,6 +66,16 @@ export async function POST(request: Request) {
     target_reason: parsed.data.reason,
   });
   if (error) {
+    // student_applications_verified_broker_id_key (20261130120000)
+    if (error.code === "23505") {
+      return NextResponse.json(
+        {
+          error:
+            "Another student in this academy is already verified with the same broker account number. Check the number before verifying.",
+        },
+        { status: 409 },
+      );
+    }
     const isStale = error.message
       .toLowerCase()
       .includes("changed; refresh");
