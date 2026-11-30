@@ -616,13 +616,24 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 
 /* Gold accents carried from the hero into the header and the homepage sections */
 .pv2 .nav .nav-actions .btn-gold, .pv2 .nav .nav-actions .btn-gold:hover { color: #1a1305; }
-.pv2 .h-head .kicker::before { background: var(--au); }
-.pv2 .h-num { border-color: rgba(212, 175, 55, 0.5); color: var(--au); }
 .pv2 .h-code { border-color: rgba(212, 175, 55, 0.6); background: rgba(212, 175, 55, 0.06); }
 .pv2 .h-code b { color: var(--au-hi); }
-.pv2 .h-final { background: radial-gradient(60% 120% at 50% 0%, rgba(212, 175, 55, 0.12), transparent 70%), var(--panel); }
 
 /* Hero A: continuous live chart (canvas). The SVG stays as the static frame for reduced motion / no JS. */
 .pv2 .hx-a-canvas { display: none; }
 .pv2 .hx-a.is-live .hx-a-canvas { display: block; }
 .pv2 .hx-a.is-live svg.hx-a-chart { display: none; }
+
+/* Gold + green balance (homepage) */
+.pv2 .hx-a-canvas { opacity: 1; }
+.pv2 .hx-a .gold-txt { background: linear-gradient(100deg, #f6e27a 0%, #d4af37 35%, #7fd9a8 70%, #16c784 100%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; }
+.pv2 .hx-a .hx-label .gold-dot { background: var(--bull); box-shadow: 0 0 0 3px rgba(22, 199, 132, 0.2); animation: pv-pulse 1.8s ease-out infinite; }
+.pv2 .hx-a .hx-label { border-color: rgba(22, 199, 132, 0.3); background: linear-gradient(90deg, rgba(22, 199, 132, 0.08), rgba(212, 175, 55, 0.06)); }
+.pv2 .hx-ctas .link, .pv2 .h-steps .link { color: var(--bull); }
+.pv2 .hx-ctas .link:hover, .pv2 .h-steps .link:hover { color: #3fe0a5; }
+.pv2 .nav .nav-actions .btn-line { border-color: rgba(22, 199, 132, 0.45); color: #c9f5e2; }
+.pv2 .nav .nav-actions .btn-line:hover { border-color: var(--bull); background: rgba(22, 199, 132, 0.08); }
+.pv2 .h-card .icon { color: var(--bull); background: rgba(22, 199, 132, 0.1); border-color: rgba(22, 199, 132, 0.25); }
+.pv2 .h-sec.band .h-head .kicker::before { background: var(--au); }
+.pv2 .h-sec.band .h-head .kicker { color: #e9dcb0; }
+.pv2 .h-final { border: 1px solid transparent; background: radial-gradient(50% 120% at 25% 0%, rgba(212, 175, 55, 0.12), transparent 70%) padding-box, radial-gradient(50% 120% at 75% 0%, rgba(22, 199, 132, 0.12), transparent 70%) padding-box, linear-gradient(var(--panel), var(--panel)) padding-box, linear-gradient(110deg, rgba(212, 175, 55, 0.8), rgba(22, 199, 132, 0.8)) border-box; }
