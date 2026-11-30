@@ -366,7 +366,7 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 /* ---------- Reveal ---------- */
 .pv2 .reveal { opacity: 0; transform: translateY(12px); transition: opacity 0.6s var(--ease), transform 0.6s var(--ease); transition-delay: var(--d, 0s); }
 .pv2 .reveal.is-visible { opacity: 1; transform: none; }
-.pv2 .d1 { --d: 0.06s; } .pv2 .d2 { --d: 0.12s; } .pv2 .d3 { --d: 0.18s; }
+.pv2 .d1 { --d: 0.06s; } .pv2 .d2 { --d: 0.12s; } .pv2 .d3 { --d: 0.18s; } .pv2 .d4 { --d: 0.24s; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1080px) {
@@ -834,4 +834,39 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 @media (prefers-reduced-motion: reduce) {
   .pv2 .h-scene * { animation: none !important; opacity: 1 !important; clip-path: none !important; stroke-dashoffset: 0 !important; transform: none !important; }
   .pv2 .sc-mentor .mn-click { opacity: 0 !important; }
+}
+
+/* ---------- Three mentors (Elevis, US30) ---------- */
+.pv2 .s-pair-and { display: block; margin-top: 6px; font-size: 0.62em; }
+.pv2 .h-host p.h-desc { color: var(--muted); font-size: 0.94rem; }
+.pv2 .h-host-code { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.pv2 .h-host-code p { font-size: 0.86rem; color: var(--text-2); }
+.pv2 .h-code.sm { margin-top: 0; gap: 10px; padding: 5px 5px 5px 10px; }
+.pv2 .h-code.sm b { font-size: 0.86rem; }
+.pv2 .h-code.sm span { padding: 5px 8px; font-size: 0.72rem; }
+.pv2 .h-hosts.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pv2 .h-hosts.three .h-host { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+.pv2 .h-hosts.three .h-host-photo { min-height: 0; height: auto; aspect-ratio: 4 / 5; }
+.pv2 .h-hosts.three .h-host-bd { justify-content: flex-start; padding: 22px 24px 24px; }
+.pv2 .hosts.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pv2 .hosts.three .host { grid-template-columns: 1fr; }
+.pv2 .hosts.three .host-photo { min-height: 0; aspect-ratio: 4 / 5; }
+@media (max-width: 900px) {
+  .pv2 .h-hosts.three, .pv2 .hosts.three { grid-template-columns: 1fr; }
+  .pv2 .h-hosts.three .h-host { grid-template-columns: 0.8fr 1fr; grid-template-rows: none; }
+  .pv2 .h-hosts.three .h-host-photo { height: 100%; aspect-ratio: auto; min-height: 300px; }
+  .pv2 .hosts.three .host { grid-template-columns: 160px 1fr; }
+  .pv2 .hosts.three .host-photo { aspect-ratio: auto; min-height: 280px; }
+}
+@media (max-width: 700px) {
+  .pv2 .hosts.three .host { grid-template-columns: 116px 1fr; }
+  .pv2 .hosts.three .host-photo { min-height: 0; }
+}
+@media (max-width: 560px) {
+  .pv2 .h-hosts.three .h-host { grid-template-columns: 1fr; }
+  .pv2 .h-hosts.three .h-host-photo { min-height: 0; height: auto; aspect-ratio: 4 / 3; }
+}
+@media (max-width: 520px) {
+  .pv2 .hosts.three .host { grid-template-columns: 1fr; }
+  .pv2 .hosts.three .host-photo { aspect-ratio: 4 / 3; }
 }
