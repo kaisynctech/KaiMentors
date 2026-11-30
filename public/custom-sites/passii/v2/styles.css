@@ -725,3 +725,51 @@ body { margin: 0; background: var(--bg); color: var(--text); }
   .pv2 .s-gallery { grid-template-rows: 170px 220px 170px; }
   .pv2 .s-more .link { margin-left: 0; }
 }
+
+/* ---------------------------------------------------------------- What we trade, and how */
+.pv2 .s-trade { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 20px; align-items: stretch; }
+.pv2 .s-what { display: flex; flex-direction: column; gap: 10px; padding: 28px; border-radius: var(--r); border: 1px solid rgba(212, 175, 55, 0.4); background: radial-gradient(80% 60% at 0% 0%, rgba(212, 175, 55, 0.12), transparent 70%), var(--panel); }
+.pv2 .s-pair { font: 700 clamp(2.4rem, 5vw, 3.6rem)/1 var(--mono); letter-spacing: -0.02em; margin: 6px 0 4px; background: linear-gradient(100deg, #f6e27a, #d4af37 45%, #16c784); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+.pv2 .s-what > p:not(.s-choice-tag):not(.s-pair) { color: var(--muted); font-size: 0.95rem; line-height: 1.65; }
+.pv2 .s-meta { list-style: none; margin: auto 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.pv2 .s-meta li { display: flex; justify-content: space-between; gap: 12px; font-size: 0.88rem; }
+.pv2 .s-meta li b { color: var(--muted); font-weight: 500; }
+.pv2 .s-meta li span { color: var(--text); font-weight: 600; text-align: right; }
+.pv2 .s-how { display: grid; gap: 12px; }
+.pv2 .s-how-i { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: start; padding: 18px 20px; border-radius: var(--r); border: 1px solid var(--line); background: var(--panel); transition: border-color 0.3s, transform 0.3s var(--ease); }
+.pv2 .s-how-i:hover { border-color: rgba(22, 199, 132, 0.4); transform: translateX(4px); }
+.pv2 .s-how-n { font: 600 0.8rem/1.6 var(--mono); color: var(--bull); }
+.pv2 .s-how-i:nth-child(odd) .s-how-n { color: var(--au); }
+.pv2 .s-how-i h3 { font-size: 1.02rem; margin-bottom: 4px; }
+.pv2 .s-how-i p { color: var(--muted); font-size: 0.92rem; line-height: 1.6; }
+.pv2 .s-how-i p b { color: var(--au-hi); font-weight: 600; }
+.pv2 .s-how-i img { width: 44px; height: 34px; object-fit: cover; border-radius: 6px; }
+.pv2 .s-gallery.two { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: clamp(220px, 28vw, 360px); grid-template-areas: none; }
+
+/* XM partnership band (every page) */
+.pv2 .xm-partner { border-top: 1px solid var(--line); background: linear-gradient(90deg, rgba(212, 175, 55, 0.05), rgba(22, 199, 132, 0.05)); }
+.pv2 .xm-partner .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 22px; padding-block: 22px; text-align: center; }
+.pv2 .xm-partner-k { font: 600 0.7rem/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted-2); }
+.pv2 .xm-partner-logo { display: inline-flex; padding: 8px 14px; border-radius: 10px; background: #000; border: 1px solid var(--line-2); }
+.pv2 .xm-partner-logo img { width: auto; height: 34px; object-fit: contain; }
+.pv2 .xm-partner-t { color: var(--muted); font-size: 0.9rem; }
+.pv2 .xm-partner-t b { color: var(--text); font-weight: 600; }
+
+/* Inner pages */
+.pv2 .terminal.two { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); }
+.pv2 .sched .where-c { font-size: 0.84rem; color: var(--bull); text-align: right; }
+.pv2 .xm-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 22px; }
+.pv2 .xm-q { display: grid; gap: 4px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); transition: border-color 0.25s; }
+.pv2 .xm-q:hover { border-color: rgba(22, 199, 132, 0.45); }
+.pv2 .xm-q b { font-size: 0.9rem; }
+.pv2 .xm-q span { color: var(--bull); font-size: 0.84rem; font-weight: 600; }
+.pv2 .about-points { margin: 0; padding: 24px; border-radius: var(--r); border: 1px solid var(--line); background: var(--panel); }
+@media (max-width: 900px) {
+  .pv2 .s-trade, .pv2 .terminal.two { grid-template-columns: 1fr; }
+  .pv2 .xm-quick { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .pv2 .s-gallery.two { grid-template-columns: 1fr; grid-template-rows: repeat(2, 220px); }
+  .pv2 .s-how-i { grid-template-columns: auto minmax(0, 1fr); }
+  .pv2 .s-how-i img { display: none; }
+}
