@@ -322,221 +322,67 @@
     setInterval(tickSessions, 1000);
   }
 
-  // ---------- Hero live chart ----------
-  // A living market behind the headline: candles form tick by tick, volatility comes in bursts,
-  // price keeps pulling back to the gold 50% line and every touch plays a "true reversal".
+  // ---------- Hero candles: the same chart, but every candle keeps moving in place ----------
+  // Nothing slides. Each candle breathes like a live tick: the close moves, the body grows and
+  // shrinks, the wicks stretch, and small candles flip between green and red.
   (function () {
-    var cv = root.querySelector("[data-live-chart]");
-    if (!cv || !cv.getContext) return;
+    var svg = root.querySelector("[data-live-candles]");
+    if (!svg) return;
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    var hero = cv.closest(".hx-a");
-    var lineEl = hero && hero.querySelector(".hx-a-line");
-    var ctx = cv.getContext("2d");
-    if (!hero || !ctx) return;
-
-    var GREEN = "22,199,132", RED = "234,57,67", GOLD = "212,175,55";
-    var W = 0, H = 0, Ly = 0, lineY = 0.6, step = 18, SPEED = 10;
-    var front = [], back = [], cur = null, offset = 0, backOff = 0, backStep = 40;
-    var p = 0, phase = "up", target = 0, burst = 0, rej = 0, rejAnchor = 0, engulf = 0;
-    var tickIn = 0, hits = [], sparks = [], mouse = null;
-    var last = 0, raf = 0, visible = true, onScreen = true, t0 = 0;
-
-    function rnd(a, b) { return a + Math.random() * (b - a); }
-    function clampP(v) { return Math.max(H * 0.07, Math.min(Ly + 12, v)); }
-    function newHigh() { return H * rnd(0.1, 0.3); }
-
-    function open(o) {
-      cur = { o: o, h: o, l: o, c: o, v: 0, big: engulf > 0 };
-      front.push(cur);
-      if (!engulf && Math.random() < 0.09) { rej = 4; rejAnchor = o; } // long-wick rejection candle
-      if (Math.random() < 0.12) burst = Math.round(rnd(2, 5));          // volatility burst for a few candles
+    var groups = svg.querySelectorAll(".hx-candles > g");
+    var n = groups.length;
+    if (!n) return;
+    var cs = [];
+    for (var i = 0; i < n; i++) {
+      var g = groups[i], ln = g.querySelector("line"), rc = g.querySelector("rect");
+      if (!ln || !rc) continue;
+      var y = parseFloat(rc.getAttribute("y")), h = parseFloat(rc.getAttribute("height"));
+      var up = g.classList.contains("b");
+      var o = up ? y + h : y, c = up ? y : y + h; // y grows downwards: a green candle opens at the bottom
+      var recent = i / n;
+      cs.push({
+        g: g, ln: ln, rc: rc, o: o, c: c, up: up,
+        wt: parseFloat(ln.getAttribute("y1")), wb: parseFloat(ln.getAttribute("y2")),
+        amp: Math.max(3, Math.min(h * 0.3, 14)) * (0.8 + recent * 0.5), x: recent, // small next to the candle; newer ones a little livelier
+        f1: 0.6 + Math.random() * 0.9, f2: 1.3 + Math.random() * 1.6,
+        ph: i * 0.42 + Math.random() * 2, pw: Math.random() * 6.28
+      });
     }
-    function close() {
-      if (burst) burst--;
-      if (engulf) { engulf--; if (!engulf) { phase = "up"; target = newHigh(); } }
-    }
-    function tick() {
-      var vol = step * (burst ? 0.75 : 0.32);
-      var noise = (Math.random() - 0.5) * vol;
-      var k = engulf ? 0.22 : 0.05;
-      if (engulf) noise *= 0.3;
-      p += (target - p) * k + noise;
-      if (rej === 4) { p += (Math.random() < 0.5 ? -1 : 1) * rnd(1.6, 2.8) * step; }
-      if (rej && rej < 4) p += (rejAnchor - p) * 0.55;
-      if (rej) rej--;
-      p = clampP(p);
-      if (phase === "up" && p <= target + 3) { phase = "down"; target = Ly + 3; }
-      if (phase === "down" && p >= Ly - 1.5) reversal();
-      cur.c = p; cur.h = Math.min(cur.h, p); cur.l = Math.max(cur.l, p);
-      cur.v += Math.abs(noise) + (engulf ? step * 0.5 : step * 0.08);
-    }
-    function reversal() {
-      p = Ly + rnd(1, 5); cur.l = Math.max(cur.l, p + rnd(3, 9)); // the wick pierces the line, then rejects
-      phase = "rev"; engulf = 2; target = Ly - rnd(2.6, 3.6) * step * 1.6;
-      var x = (front.length - 1) * step - offset + step / 2;
-      hits.push({ x: x, t: 0 });
-      for (var i = 0; i < 14; i++) sparks.push({ x: x, y: Ly, vx: rnd(-60, 60), vy: rnd(-50, 5), t: 0, life: rnd(0.6, 1.2) });
-    }
-
-    function seedBack() {
-      back = []; var b = H * 0.35;
-      for (var i = 0; i < Math.ceil(W / backStep) + 3; i++) back.push(nextBack(b)), b = back[back.length - 1].c;
-    }
-    function nextBack(o) {
-      var c = o + (H * 0.35 - o) * 0.15 + rnd(-1, 1) * backStep * 0.7;
-      c = Math.max(H * 0.08, Math.min(H * 0.7, c));
-      return { o: o, c: c, h: Math.min(o, c) - rnd(2, backStep * 0.5), l: Math.max(o, c) + rnd(2, backStep * 0.5) };
-    }
-    function seed() {
-      front = []; hits = []; sparks = []; offset = 0; backOff = 0;
-      p = Ly - step * 2; phase = "up"; target = newHigh(); engulf = 0; burst = 0; rej = 0;
-      var n = Math.ceil(W / step) + 2;
-      for (var i = 0; i < n; i++) {
-        open(p);
-        for (var j = 0; j < 14; j++) tick();
-        if (i < n - 1) close();
-      }
-      hits = []; sparks = [];
-      seedBack();
-    }
-    function size() {
-      var r = cv.getBoundingClientRect();
-      var w = Math.round(r.width), h = Math.round(r.height);
-      if (!w || !h) return false;
-      if (w === W && h === H) return true;
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = w; H = h; cv.width = w * dpr; cv.height = h * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      step = Math.max(11, Math.min(20, W / 58)); backStep = step * 2.3;
-      var y = lineEl ? parseFloat(getComputedStyle(lineEl).getPropertyValue("--y")) : NaN;
-      lineY = isNaN(y) ? 0.6 : y; Ly = H * lineY;
-      seed();
-      return true;
-    }
-
-    function candle(x, k, bw, a, glow) {
-      var up = k.c <= k.o, col = up ? GREEN : RED;
-      ctx.strokeStyle = ctx.fillStyle = "rgba(" + col + "," + a + ")";
-      ctx.lineWidth = 1.3;
-      ctx.beginPath(); ctx.moveTo(x, k.h); ctx.lineTo(x, k.l); ctx.stroke();
-      var top = Math.min(k.o, k.c), bh = Math.max(1.5, Math.abs(k.c - k.o));
-      if (glow) { ctx.shadowColor = "rgba(" + col + ",0.9)"; ctx.shadowBlur = 14; }
-      ctx.fillRect(x - bw / 2, top, bw, bh);
-      ctx.shadowBlur = 0;
-    }
-    function draw(dt, now) {
-      ctx.clearRect(0, 0, W, H);
-      var i, x, k, n = front.length;
-
-      // back layer: big, faint, slow
-      for (i = 0; i < back.length; i++) candle(i * backStep - backOff + backStep / 2, back[i], backStep * 0.5, 0.07);
-
-      // volume bars along the bottom
-      var vmax = 1; for (i = 0; i < n; i++) vmax = Math.max(vmax, front[i].v);
-      var vh = H * 0.13;
-      for (i = 0; i < n; i++) {
-        k = front[i]; x = i * step - offset + step / 2;
-        var h = (k.v / vmax) * vh;
-        ctx.fillStyle = "rgba(" + (k.c <= k.o ? GREEN : RED) + ",0.16)";
-        ctx.fillRect(x - step * 0.3, H - h, step * 0.6, h);
-      }
-
-      // glowing price line through the closes
-      ctx.beginPath();
-      for (i = 0; i < n; i++) { x = i * step - offset + step / 2; i ? ctx.lineTo(x, front[i].c) : ctx.moveTo(x, front[i].c); }
-      ctx.lineJoin = "round";
-      ctx.strokeStyle = "rgba(" + GREEN + ",0.10)"; ctx.lineWidth = 7; ctx.stroke();
-      ctx.strokeStyle = "rgba(" + GREEN + ",0.35)"; ctx.lineWidth = 1.2; ctx.stroke();
-
-      // candles
-      var bw = Math.max(4, step * 0.56);
-      for (i = 0; i < n; i++) candle(i * step - offset + step / 2, front[i], bw, i === n - 1 ? 0.9 : 0.45, front[i].big || i === n - 1);
-
-      // true reversal moments on the 50% line
-      for (i = hits.length - 1; i >= 0; i--) {
-        var hit = hits[i]; hit.t += dt; hit.x -= SPEED * dt;
-        if (hit.t > 3.2) { hits.splice(i, 1); continue; }
-        var r = hit.t * 260, fade = Math.max(0, 1 - hit.t / 3.2);
-        var g = ctx.createLinearGradient(hit.x - r, 0, hit.x + r, 0);
-        g.addColorStop(0, "rgba(" + GOLD + ",0)");
-        g.addColorStop(0.5, "rgba(" + GOLD + "," + 0.9 * fade + ")");
-        g.addColorStop(1, "rgba(" + GOLD + ",0)");
-        ctx.fillStyle = g; ctx.fillRect(hit.x - r, Ly - 1.5, r * 2, 3);
-        var rg = ctx.createRadialGradient(hit.x, Ly, 0, hit.x, Ly, 70);
-        rg.addColorStop(0, "rgba(" + GOLD + "," + 0.35 * fade + ")"); rg.addColorStop(1, "rgba(" + GOLD + ",0)");
-        ctx.fillStyle = rg; ctx.fillRect(hit.x - 70, Ly - 70, 140, 140);
-        var ta = Math.min(1, hit.t * 2) * fade;
-        ctx.font = "600 10px 'JetBrains Mono', ui-monospace, monospace"; ctx.textAlign = "center";
-        ctx.fillStyle = "rgba(" + GOLD + "," + ta + ")";
-        ctx.fillText("TRUE REVERSAL", Math.min(W - 52, Math.max(52, hit.x)), Ly + 22 + (1 - Math.min(1, hit.t * 2)) * 6);
-      }
-      for (i = sparks.length - 1; i >= 0; i--) {
-        var s = sparks[i]; s.t += dt;
-        if (s.t > s.life) { sparks.splice(i, 1); continue; }
-        s.x += (s.vx - SPEED) * dt; s.y += s.vy * dt; s.vy += 60 * dt;
-        ctx.fillStyle = "rgba(246,226,122," + (1 - s.t / s.life) + ")";
-        ctx.fillRect(s.x - 1, s.y - 1, 2, 2);
-      }
-
-      // live price tag on the forming candle
-      x = (n - 1) * step - offset + step / 2;
-      var up = cur.c <= cur.o, pc = up ? GREEN : RED;
-      ctx.setLineDash([2, 4]); ctx.strokeStyle = "rgba(" + pc + ",0.45)"; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(x + bw, cur.c); ctx.lineTo(W, cur.c); ctx.stroke(); ctx.setLineDash([]);
-      ctx.beginPath(); ctx.arc(x, cur.c, 2.6 + Math.sin(now / 180) * 0.8, 0, 6.29);
-      ctx.fillStyle = "rgba(" + pc + ",0.95)"; ctx.fill();
-
-      // crosshair under the cursor (desktop)
-      if (mouse) {
-        ctx.setLineDash([3, 5]); ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(mouse.x, 0); ctx.lineTo(mouse.x, H); ctx.moveTo(0, mouse.y); ctx.lineTo(W, mouse.y); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = "rgba(" + GOLD + ",0.8)"; ctx.beginPath(); ctx.arc(mouse.x, mouse.y, 2.5, 0, 6.29); ctx.fill();
-      }
-    }
-
+    var raf = 0, last = 0, visible = true, onScreen = true, ready = false;
     function frame(ts) {
       raf = 0;
       if (!visible || !onScreen) return;
-      if (last && ts - last < 30) { raf = requestAnimationFrame(frame); return; } // ~30fps keeps CPU low
-      var dt = last ? Math.min(0.1, (ts - last) / 1000) : 0;
+      if (last && ts - last < 32) { raf = requestAnimationFrame(frame); return; } // ~30fps keeps CPU low
       last = ts;
-      offset += SPEED * dt; backOff += SPEED * 0.4 * dt;
-      tickIn -= dt;
-      while (tickIn <= 0) { tick(); tickIn += rnd(0.08, 0.16); }
-      if (offset >= step) {
-        offset -= step; front.shift();
-        close(); open(p);
+      var t = ts / 1000;
+      var wave = ((t / 9) % 1.4) - 0.2; // a band of activity ripples across the chart every ~9s
+      for (var i = 0; i < cs.length; i++) {
+        var k = cs[i];
+        // the close ticks around its resting level: a slow swell plus a quicker jitter
+        var d = (k.x - wave) / 0.09, act = 0.45 + 1.1 * Math.exp(-d * d);
+        var a = k.amp * act;
+        var move = Math.sin(t * k.f1 + k.ph) * a + Math.sin(t * k.f2 * 2.3 + k.pw) * a * 0.3;
+        var c = k.c + move;
+        var top = Math.min(k.o, c), bot = Math.max(k.o, c);
+        var up = c < k.o;
+        if (up !== k.up) { k.up = up; k.g.setAttribute("class", up ? "b" : "s"); }
+        k.rc.setAttribute("y", top.toFixed(1));
+        k.rc.setAttribute("height", Math.max(1.5, bot - top).toFixed(1));
+        // wicks stretch and recoil, and always reach past the body
+        var s1 = (Math.sin(t * k.f2 + k.pw) + 1) * a * 0.35;
+        var s2 = (Math.sin(t * k.f1 * 1.7 + k.ph) + 1) * a * 0.35;
+        k.ln.setAttribute("y1", Math.min(k.wt - s1, top - 2).toFixed(1));
+        k.ln.setAttribute("y2", Math.max(k.wb + s2, bot + 2).toFixed(1));
       }
-      if (backOff >= backStep) { backOff -= backStep; back.shift(); back.push(nextBack(back[back.length - 1].c)); }
-      draw(dt, ts);
       raf = requestAnimationFrame(frame);
     }
-    function start() { if (!raf && visible && onScreen && W) { last = 0; raf = requestAnimationFrame(frame); } }
-    function boot() {
-      hero.classList.add("is-live");
-      if (!size()) { hero.classList.remove("is-live"); return false; }
-      draw(0, 0); start();
-      return true;
-    }
-    if (!boot()) setTimeout(boot, 300);
+    function start() { if (ready && !raf && visible && onScreen) { last = 0; raf = requestAnimationFrame(frame); } }
+    // let the candles finish printing in first, then bring them to life
+    setTimeout(function () { ready = true; start(); }, 200 + n * 55 + 700);
     document.addEventListener("visibilitychange", function () { visible = !document.hidden; start(); });
     if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (es) { onScreen = es[0].isIntersecting; start(); }).observe(hero);
+      new IntersectionObserver(function (es) { onScreen = es[0].isIntersecting; start(); }).observe(svg);
     }
-    if (window.matchMedia && window.matchMedia("(pointer: fine)").matches) {
-      hero.addEventListener("pointermove", function (e) {
-        var r = cv.getBoundingClientRect();
-        var y = e.clientY - r.top;
-        mouse = y >= 0 ? { x: e.clientX - r.left, y: y } : null;
-      });
-      hero.addEventListener("pointerleave", function () { mouse = null; });
-    }
-    var rt;
-    window.addEventListener("resize", function () {
-      clearTimeout(rt);
-      rt = setTimeout(function () { if (!hero.classList.contains("is-live")) { boot(); return; } if (size()) { draw(0, 0); start(); } }, 150);
-    });
   })();
 
   // ---------- Goal track ----------

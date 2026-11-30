@@ -538,8 +538,9 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 .pv2 .hx-a { justify-content: center; text-align: center; }
 .pv2 .hx-a::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(50% 45% at 50% 42%, rgba(7, 8, 10, 0.92), rgba(7, 8, 10, 0.55) 60%, transparent 100%); }
 .pv2 .hx-a-chart { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 78%; opacity: 0.38; }
-.pv2 .hx-a-line { position: absolute; left: 0; right: 0; bottom: calc(78% * (1 - var(--y))); height: 0; z-index: 1; border-top: 1.5px dashed var(--au); opacity: 0; filter: drop-shadow(0 0 6px rgba(212, 175, 55, 0.7)); animation: pv-line-in 1.6s var(--ease) forwards 1.2s; transform-origin: left; }
+.pv2 .hx-a-line { position: absolute; left: 0; right: 0; bottom: calc(78% * (1 - var(--y))); height: 0; z-index: 1; border-top: 1.5px dashed var(--au); opacity: 0; filter: drop-shadow(0 0 6px rgba(212, 175, 55, 0.7)); animation: pv-line-in 1.6s var(--ease) forwards 1.2s, pv-line-breathe 4.5s ease-in-out 2.8s infinite; transform-origin: left; }
 .pv2 .hx-a-line span { position: absolute; right: clamp(12px, 3vw, 40px); top: -22px; font: 600 12px/1 var(--mono); color: var(--au); }
+@keyframes pv-line-breathe { 0%, 100% { opacity: 0.9; transform: none; } 50% { opacity: 0.5; transform: none; } }
 @keyframes pv-line-in { from { opacity: 0; transform: scaleX(0); } to { opacity: 0.9; transform: none; } }
 .pv2 .hx-a-copy { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; padding: clamp(32px, 5.5vh, 64px) 0 clamp(80px, 13vh, 132px); }
 .pv2 .hx-a h1 { max-width: 18ch; }
@@ -619,13 +620,7 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 .pv2 .h-code { border-color: rgba(212, 175, 55, 0.6); background: rgba(212, 175, 55, 0.06); }
 .pv2 .h-code b { color: var(--au-hi); }
 
-/* Hero A: continuous live chart (canvas). The SVG stays as the static frame for reduced motion / no JS. */
-.pv2 .hx-a-canvas { display: none; }
-.pv2 .hx-a.is-live .hx-a-canvas { display: block; }
-.pv2 .hx-a.is-live svg.hx-a-chart { display: none; }
-
 /* Gold + green balance (homepage) */
-.pv2 .hx-a-canvas { opacity: 1; }
 .pv2 .hx-a .gold-txt { background: linear-gradient(100deg, #f6e27a 0%, #d4af37 35%, #7fd9a8 70%, #16c784 100%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; }
 .pv2 .hx-a .hx-label .gold-dot { background: var(--bull); box-shadow: 0 0 0 3px rgba(22, 199, 132, 0.2); animation: pv-pulse 1.8s ease-out infinite; }
 .pv2 .hx-a .hx-label { border-color: rgba(22, 199, 132, 0.3); background: linear-gradient(90deg, rgba(22, 199, 132, 0.08), rgba(212, 175, 55, 0.06)); }
