@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- PASSII v2 page list for https://www.passii714.com. On the live custom domain the app also builds
+<!-- Market Room v2 page list for https://www.passii714.com. On the live custom domain the app also builds
      /sitemap.xml from the package manifest (app/sitemap.ts). -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://www.passii714.com/</loc><lastmod>2026-11-27</lastmod></url>

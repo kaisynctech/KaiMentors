@@ -1,4 +1,4 @@
-/* PASSII hero animation concepts (preview only).
+/* Market Room hero animation concepts (preview only).
    The hero keeps its exact chart: the same candles in the same places. After the candles print in,
    a canvas takes over drawing them so they can recoil, flip, glow and burst.
    1 = Reversal Ignition, 2 = Domino Flip, 3 = Candle Fireworks. */
