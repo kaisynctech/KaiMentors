@@ -1,4 +1,4 @@
-// PASSII v2 — liquid gold site.
+// Market Room v2 — liquid gold site.
 // In the app this file is loaded once after the page body is inlined (inline <script> tags are
 // stripped), so everything that needs JavaScript — nav, reveals, TradingView — mounts from here.
 (function () {
@@ -322,7 +322,7 @@
   }
 
   // ---------- Hero chart animation: Domino Flip (data-hero-anim="2") ----------
-  /* PASSII hero animation concepts (preview only).
+  /* Market Room hero animation concepts (preview only).
      The hero keeps its exact chart: the same candles in the same places. After the candles print in,
      a canvas takes over drawing them so they can recoil, flip, glow and burst.
      1 = Reversal Ignition, 2 = Domino Flip, 3 = Candle Fireworks. */

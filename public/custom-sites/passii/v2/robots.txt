@@ -1,4 +1,4 @@
-# PASSII v2 — reference copy. On a live custom domain the app serves /robots.txt and
+# Market Room v2 — reference copy. On a live custom domain the app serves /robots.txt and
 # /sitemap.xml itself (app/robots.ts, app/sitemap.ts) from the package manifest.
 User-agent: *
 Allow: /
