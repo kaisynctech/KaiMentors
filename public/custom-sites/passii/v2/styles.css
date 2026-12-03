@@ -894,3 +894,12 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 .pv2 .h-host-code { margin: 2px 0 8px; padding-top: 0; border-top: 0; }
 .pv2 .host .h-host-code { margin: 0; }
 .pv2 .host .h-host-code p { color: var(--text-2); font-size: 0.84rem; }
+
+/* ---------- Mentor cards without photos ---------- */
+.pv2 .h-hosts.nophoto, .pv2 .hosts.nophoto { align-items: stretch; }
+.pv2 .h-hosts.nophoto .h-host, .pv2 .hosts.nophoto .host { grid-template-columns: 1fr; grid-template-rows: none; border-top: 2px solid rgba(212, 175, 55, 0.55); }
+.pv2 .h-hosts.nophoto .h-host-bd { justify-content: flex-start; padding: 24px; }
+.pv2 .hosts.nophoto .host-bd { padding: 20px; }
+@media (max-width: 640px) {
+  .pv2 .h-hosts.nophoto .h-host-bd { padding: 20px; }
+}
