@@ -3,7 +3,7 @@
 <title>Education · Bandi Shares</title>
 
 <script>(function(){var r=document.documentElement,t;try{t=new URLSearchParams(location.search).get('t')}catch(e){}if(t!=='light'&&t!=='dark'){try{t=sessionStorage.getItem('bandi-theme')}catch(e){}}if(t!=='light'&&t!=='dark')t='dark';window.__bt=t;r.dataset.theme=t;try{new MutationObserver(function(){if(r.dataset.theme!==window.__bt)r.dataset.theme=window.__bt}).observe(r,{attributes:true,attributeFilter:['data-theme']})}catch(e){}})()</script>
-<link rel="stylesheet" href="site.css?v=20261207a">
+<link rel="stylesheet" href="site.css?v=20261207b">
 </head>
 <body>
 <header class="nav"><div class="wrap">
@@ -93,6 +93,6 @@ const bg=document.getElementById('burger'),mn=document.getElementById('mnav');if
 const pr=document.getElementById('prog');const onS=()=>{const h=document.documentElement.scrollHeight-innerHeight;pr.style.transform='scaleX('+(h>0?scrollY/h:0)+')'};addEventListener('scroll',onS,{passive:true});onS();}
 </script>
 <script>(function(){var f=document.getElementById('waform');if(!f)return;f.addEventListener('submit',function(e){e.preventDefault();var d=new FormData(f);if(!String(d.get('name')||'').trim()){f.querySelector('[name=name]').focus();return}var t='Hi Bandile, I would like to book 1-on-1 mentorship.%0A%0AName: '+encodeURIComponent(d.get('name'))+'%0AExperience: '+encodeURIComponent(d.get('exp'))+'%0AHelp with: '+encodeURIComponent(d.get('goal')||'-');window.open(f.dataset.wa+'?text='+t,'_blank','noopener')})})()</script>
-<script src="tv.js?v=20261207a"></script>
-<script src="live.js?v=20261207a"></script>
+<script src="tv.js?v=20261207b"></script>
+<script src="live.js?v=20261207b"></script>
 </body></html>

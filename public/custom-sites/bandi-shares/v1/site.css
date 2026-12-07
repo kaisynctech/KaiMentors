@@ -822,6 +822,12 @@ body:has(.stickyreg) .wafloat{bottom:84px}body:has(.stickyreg) footer{padding-bo
 .ann-a a{padding:5px 12px;border-radius:999px;border:1px solid hsl(43 70% 50% / .45)}
 .ann-a a.ann-r{background:var(--acc);color:hsl(222 47% 6%);border-color:var(--acc)}
 @media(min-width:1201px) and (max-width:1320px){.menu a{padding:8px 7px}.menu{font-size:13px}}
+.weeks{list-style:none;margin:0 auto;padding:0;display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:16px;max-width:1040px}
+.weeks li{border:1px solid var(--line);border-radius:18px;padding:28px;background:var(--bg)}
+.weeks li:first-child{border-color:hsl(43 70% 50% / .45);background:radial-gradient(400px 200px at 0% 0%,hsl(43 80% 50% / .08),transparent 70%),var(--bg)}
+.weeks small{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}.weeks h3{font-size:20px;margin:10px 0 8px}.weeks p{margin:0;color:var(--mute);font-size:15px;line-height:1.55}
+@media(max-width:860px){.weeks{grid-template-columns:1fr}}
+section.q .disc-note{margin-top:20px}
 /* ---- live site additions ---- */
 .tvgrid{display:grid;grid-template-columns:1fr 1fr}
 .tvmini{height:118px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);overflow:hidden}
