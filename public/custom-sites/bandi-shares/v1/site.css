@@ -801,6 +801,27 @@ section.q .disc-note:first-child{margin:0 auto 24px}
 @media(max-width:860px){.bookwa{grid-template-columns:1fr}}
 .ann{z-index:1;border-bottom:1px solid hsl(43 70% 50% / .3);background:linear-gradient(90deg,hsl(43 70% 45% / .10),hsl(222 50% 8%) 30%,hsl(222 50% 8%) 70%,hsl(43 70% 45% / .10))}
 :root[data-theme=light] .ann{background:hsl(43 70% 94%)}
+/* floating WhatsApp */
+.wafloat{position:fixed;right:20px;bottom:20px;z-index:80;display:flex;align-items:center;gap:8px;padding:12px 16px 12px 14px;border-radius:999px;background:#25D366;color:#06210f;font-weight:700;font-size:14px;box-shadow:0 12px 30px -8px rgba(0,0,0,.55);transition:transform .2s,box-shadow .2s}
+.wafloat:hover{transform:translateY(-2px);box-shadow:0 16px 36px -8px rgba(0,0,0,.6)}
+@media(max-width:560px){.wafloat{padding:13px}.wafloat span{display:none}}
+.concept{bottom:auto!important;top:120px}
+/* sticky bootcamp register (mobile) */
+.stickyreg{display:none}
+@media(max-width:760px){.stickyreg{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:79;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:hsl(222 50% 6% / .96);backdrop-filter:blur(10px);border-top:1px solid hsl(43 70% 50% / .4)}
+.stickyreg div{display:flex;flex-direction:column}.stickyreg b{font-size:14px}.stickyreg span{font-size:12px;color:var(--mute)}
+body:has(.stickyreg) .wafloat{bottom:84px}body:has(.stickyreg) footer{padding-bottom:90px}}
+:root[data-theme=light] .stickyreg{background:hsl(0 0% 100% / .96)}
+/* contact */
+.ct3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.ctc{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:18px;padding:28px;background:var(--bg1)}
+.ctc small{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}.ctc b{font-size:20px}.ctc p{color:var(--mute);font-size:14.5px;margin:0 0 12px;line-height:1.5}.ctc .btn{margin-top:auto;align-self:start}
+.faq a{color:var(--acc)}
+@media(max-width:860px){.ct3{grid-template-columns:1fr}}
+.ann-a{display:inline-flex;gap:8px;align-items:center}
+.ann-a a{padding:5px 12px;border-radius:999px;border:1px solid hsl(43 70% 50% / .45)}
+.ann-a a.ann-r{background:var(--acc);color:hsl(222 47% 6%);border-color:var(--acc)}
+@media(min-width:1201px) and (max-width:1320px){.menu a{padding:8px 7px}.menu{font-size:13px}}
 /* ---- live site additions ---- */
 .tvgrid{display:grid;grid-template-columns:1fr 1fr}
 .tvmini{height:118px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);overflow:hidden}
