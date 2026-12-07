@@ -626,8 +626,7 @@
 })();
 
 /* ════════════════════════════════════════════════════════════════════
-   Galaxy hero (2026-11-18, globe 2026-12-07). Glowing dotted globe with
-   Claude / ChatGPT / Lovable / Cursor orbiting as planets. Plays on its own: collapses into the core,
+   Galaxy hero (2026-11-18, globe 2026-12-07). Glowing dotted globe. Plays on its own: collapses into the core,
    flashes, forms KAISYNC, then swirls back into a galaxy. The first
    KAISYNC appears within ~4 seconds so visitors see it before scrolling.
    Everything is drawn inside .gx-stage, so nothing overlaps the copy.
@@ -687,11 +686,6 @@
   function V(la,lo){la*=Math.PI/180;lo*=Math.PI/180;return[Math.cos(la)*Math.sin(lo),Math.sin(la),Math.cos(la)*Math.cos(lo)]}
   var CITIES={JNB:V(-26.2,28),LDN:V(51.5,-.1),NYC:V(40.7,-74),SFO:V(37.8,-122.4),TYO:V(35.7,139.7),SGP:V(1.3,103.8),DXB:V(25.2,55.3),LOS:V(6.5,3.4),NBO:V(-1.3,36.8),SAO:V(-23.5,-46.6),SYD:V(-33.9,151.2),BLR:V(12.97,77.6)};
   var ARCS=[['JNB','LDN'],['JNB','NYC'],['JNB','DXB'],['JNB','LOS'],['JNB','NBO'],['LDN','NYC'],['NYC','SFO'],['SFO','TYO'],['DXB','BLR'],['BLR','SGP'],['SGP','SYD'],['SAO','NYC'],['LOS','LDN'],['TYO','SGP'],['JNB','SAO']].map(function(a,i){return{a:CITIES[a[0]],b:CITIES[a[1]],off:i*.37,sp:.13+(i%4)*.03,col:i%2?'0,196,216':'182,155,255'}});
-  /* planet logos come from <img data-planet> tags in the page, so the platform rewrites their asset paths */
-  var TINT={Claude:'217,119,87',ChatGPT:'16,163,127',Lovable:'255,94,135',Cursor:'0,196,216'};
-  var SCALE={Claude:1.9,ChatGPT:1.7,Lovable:1.2,Cursor:1.05};
-  var PLANETS=[].slice.call(hero.querySelectorAll('img[data-planet]')).map(function(img){
-    var n=img.getAttribute('data-planet');return{name:n,img:img,tint:TINT[n]||'0,196,216',scale:SCALE[n]||1.2}});
 
   function sizeGalaxy(){
     var r=cv.getBoundingClientRect();W=r.width;H=r.height;if(!W||!H)return;
@@ -782,7 +776,6 @@
     var P=phase(t);
     if(caption)caption.classList.toggle('on',P.m==='hold'||(P.m==='exp'&&P.k>.6));
     ctx.clearRect(0,0,W,H);
-    var tilt=1.08+my*.4,spinOff=mx*.7,ct=Math.cos(tilt),st=Math.sin(tilt),spin=REDUCED?0:t*.07;
     var galAmt=P.m==='gal'?1:P.m==='col'?1-easeIn(P.k):P.m==='ret'?easeInOut(P.k):0;
     var pulse=.5+.5*Math.sin(t*1.6);
 
@@ -790,11 +783,8 @@
     var rot=-0.6+(REDUCED?0:t*.16)+mx*.5,gt=.38+my*.18;gcr=Math.cos(rot);gsr=Math.sin(rot);gct=Math.cos(gt);gst=Math.sin(gt);
     for(var i=0;i<stars.length;i++){var s=stars[i],q=proj(s.v);s.gx=q[0];s.gy=q[1];s.gf=1;s.fz=q[2];s.gz=-q[2]}
 
-    var planetPos=planetsLayout(t,ct,st,spinOff);
-    if(galAmt>0)planetPos.forEach(function(p){if(p.z>0)drawPlanet(p,galAmt)});
     if(galAmt>0)drawGlobeBack(galAmt,t,pulse);
     ctx.globalCompositeOperation='lighter';
-    if(galAmt>0)planetPos.forEach(function(p,ix){if(p.z<=0)beam(p,ix,t,galAmt)});
 
     var e,k=P.k;
     for(var j=0;j<stars.length;j++){var s2=stars[j],x,y,size=s2.s*(mobile?1:1.12),br=REDUCED?.8:.62+.38*Math.sin(t*2.2+s2.tw);
@@ -834,39 +824,6 @@
       var fg=ctx.createRadialGradient(cx,cy,0,cx,cy,R*1.4);fg.addColorStop(0,'rgba(255,255,255,'+al2*.55+')');fg.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=fg;ctx.fillRect(0,0,W,H)}
 
     ctx.globalCompositeOperation='source-over';
-    if(galAmt>0)planetPos.forEach(function(p){if(p.z<=0)drawPlanet(p,galAmt)});
-  }
-  function planetsLayout(t,ct,st,spinOff){
-    var out=[],rr=1.12;
-    for(var i=0;i<PLANETS.length;i++){var a=(REDUCED?0:t*.16)+i*TAU/PLANETS.length+spinOff+.4,gx=Math.cos(a)*rr,gz=Math.sin(a)*rr,y1=-gz*st,z1=gz*ct,f=2.8/(2.8+z1);
-      out.push({p:PLANETS[i],x:cx+gx*R*f,y:cy+y1*R*f-R*.04,z:z1,f:f})}
-    return out;
-  }
-  function drawPlanet(o,amt){
-    var p=o.p,front=o.z<=0,rad=(mobile?19:26)*o.f*(front?1:.88),al=amt*(front?1:.72);
-    ctx.save();ctx.globalAlpha=al;
-    var hg=ctx.createRadialGradient(o.x,o.y,rad*.6,o.x,o.y,rad*2.6);hg.addColorStop(0,'rgba('+p.tint+',.45)');hg.addColorStop(1,'rgba('+p.tint+',0)');
-    ctx.fillStyle=hg;ctx.beginPath();ctx.arc(o.x,o.y,rad*2.6,0,TAU);ctx.fill();
-    var bg=ctx.createLinearGradient(o.x-rad,o.y-rad,o.x+rad,o.y+rad);bg.addColorStop(0,'rgba(40,36,70,.95)');bg.addColorStop(1,'rgba(10,10,24,.95)');
-    ctx.fillStyle=bg;ctx.beginPath();ctx.arc(o.x,o.y,rad,0,TAU);ctx.fill();
-    ctx.strokeStyle='rgba('+p.tint+',.85)';ctx.lineWidth=1.4;ctx.stroke();
-    ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(o.x,o.y,rad-3,Math.PI*1.1,Math.PI*1.7);ctx.stroke();
-    var im=p.img;
-    if(im.complete&&im.naturalWidth){var cap=rad*1.15*p.scale,iw=cap,ih=iw*(im.naturalHeight/im.naturalWidth);
-      if(ih>cap){ih=cap;iw=ih*(im.naturalWidth/im.naturalHeight)}if(iw>rad*1.9){iw=rad*1.9;ih=iw*(im.naturalHeight/im.naturalWidth)}
-      try{ctx.drawImage(im,o.x-iw/2,o.y-ih/2,iw,ih)}catch(err){}}
-    if(front&&!mobile){ctx.globalAlpha=al*clamp(-o.z*2.2,0,1);ctx.font='600 12px Inter, "Segoe UI", sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
-      ctx.fillStyle='rgba(240,238,250,.92)';ctx.fillText(p.name,o.x,o.y+rad+8)}
-    ctx.restore();
-  }
-  function beam(o,ix,t,amt){
-    var strength=clamp(-o.z*1.6,0,1)*amt;if(strength<=.02)return;
-    var g=ctx.createLinearGradient(o.x,o.y,cx,cy);g.addColorStop(0,'rgba('+o.p.tint+','+(.35*strength)+')');g.addColorStop(1,'rgba(220,210,255,0)');
-    ctx.strokeStyle=g;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(o.x,o.y);ctx.lineTo(cx,cy);ctx.stroke();
-    if(REDUCED)return;
-    for(var n=0;n<3;n++){var k=((t*.55+ix*.27+n/3)%1),px=o.x+(cx-o.x)*k,py=o.y+(cy-o.y)*k,a=Math.sin(k*Math.PI)*strength;
-      ctx.fillStyle='rgba(255,255,255,'+a+')';ctx.beginPath();ctx.arc(px,py,1.6,0,TAU);ctx.fill();
-      ctx.fillStyle='rgba('+o.p.tint+','+(a*.35)+')';ctx.beginPath();ctx.arc(px,py,4.5,0,TAU);ctx.fill()}
   }
 
   var last=performance.now(),t0=last;
