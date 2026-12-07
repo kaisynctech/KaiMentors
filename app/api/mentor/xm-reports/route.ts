@@ -50,6 +50,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
   }
 
+  // Only academies connected to XM use these reports.
+  const { data: xmConnection } = await workspace.supabase
+    .from("trader_broker_accounts")
+    .select("id,broker:brokers!inner(adapter_key)")
+    .eq("trader_id", workspace.traderId)
+    .ilike("broker.adapter_key", "xm%")
+    .limit(1)
+    .maybeSingle();
+  if (!xmConnection) {
+    return NextResponse.json({ error: "This academy isn't connected to XM." }, { status: 403 });
+  }
+
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
   if (!(file instanceof File)) {

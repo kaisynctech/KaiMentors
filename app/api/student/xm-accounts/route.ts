@@ -59,6 +59,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "This isn't available right now." }, { status: 503 });
   }
 
+  const { data: xmConnection } = await admin
+    .from("trader_broker_accounts")
+    .select("id,broker:brokers!inner(adapter_key)")
+    .eq("trader_id", traderId)
+    .eq("is_active", true)
+    .ilike("broker.adapter_key", "xm%")
+    .limit(1)
+    .maybeSingle();
+  if (!xmConnection) {
+    return NextResponse.json({ error: "This academy isn't connected to XM." }, { status: 400 });
+  }
+
   const [{ count }, { data: otherApplications }] = await Promise.all([
     admin
       .from("student_xm_accounts")
