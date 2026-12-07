@@ -1,4 +1,5 @@
 import { CheckCircle2, Clock3, UserRoundX, Users } from "lucide-react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { MetricCard } from "@/components/metric-card";
@@ -314,6 +315,13 @@ export default async function StudentsPage({
           value={counts.rejected}
         />
       </section>
+      {uniqueBrokers.some((broker) => /\bxm\b/i.test(broker.name)) ? (
+        <p style={{ margin: "0 0 18px" }}>
+          <Link href="/dashboard/students/xm-activity">
+            XM activity: balances and trading from your XM reports →
+          </Link>
+        </p>
+      ) : null}
       <StudentReviewList
         applications={applications}
         brokers={uniqueBrokers}

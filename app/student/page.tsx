@@ -17,6 +17,7 @@ import { PwaInstallCard } from "@/components/pwa-install-card";
 import { SignalAlertsPrompt } from "@/components/signal-alerts-prompt";
 import { BrokerGuideCard } from "@/components/broker-guide-card";
 import { DiscordLinkCard } from "@/components/discord-link-card";
+import { StudentXmAccountsCard } from "@/components/student-xm-accounts-card";
 import { MySubscriptionCard } from "@/components/my-subscription-card";
 import { StudentShell } from "@/components/student-shell";
 import { SubscriptionPaywall } from "@/components/subscription-paywall";
@@ -355,6 +356,27 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
     : { data: null };
   const discordAccountName = discordLink?.discord_username ?? null;
 
+  // Verified students of an XM academy can link their other XM accounts.
+  const isBrokerVerified = status === "verified" || application.broker_verified === true;
+  const { data: xmConnection } = isBrokerVerified
+    ? await supabase
+        .from("trader_broker_accounts")
+        .select("id,broker:brokers!inner(adapter_key)")
+        .eq("trader_id", application.trader_id)
+        .eq("is_active", true)
+        .ilike("broker.adapter_key", "xm%")
+        .limit(1)
+        .maybeSingle()
+    : { data: null };
+  const { data: extraXmAccounts } = xmConnection
+    ? await supabase
+        .from("student_xm_accounts")
+        .select("account_id")
+        .eq("trader_id", application.trader_id)
+        .eq("student_user_id", user.id)
+        .order("created_at")
+    : { data: null };
+
   return (
     <StudentShell
       academyName={academyName}
@@ -402,6 +424,16 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
             connectHref={`/api/discord/connect?returnTo=${encodeURIComponent(`${basePath}${querySuffix}`)}`}
             notice={discordNotice(query?.discord)}
             serverName={null}
+          />
+        ) : null}
+
+        {xmConnection ? (
+          <StudentXmAccountsCard
+            extraAccountIds={(extraXmAccounts ?? []).map((row) => row.account_id)}
+            primaryAccountId={
+              application.trading_account_number ?? application.broker_account_identifier ?? null
+            }
+            traderId={application.trader_id}
           />
         ) : null}
 
