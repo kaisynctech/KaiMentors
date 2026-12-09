@@ -2,6 +2,9 @@
 
 import {
   Bell,
+  BellOff,
+  CheckCheck,
+  CornerUpLeft,
   Eye,
   FileText,
   FileUp,
@@ -9,6 +12,8 @@ import {
   Loader2,
   MessageCircle,
   Mic,
+  Pin,
+  PinOff,
   Plus,
   Search,
   Send,
@@ -129,6 +134,22 @@ export function MessagesWorkspace({
   const [members, setMembers] = useState<GroupMember[] | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [pickerFor, setPickerFor] = useState<string | null>(null);
+  const [replyTo, setReplyTo] = useState<ConversationMessage | null>(null);
+  const [draft, setDraft] = useState("");
+  const [mentionIds, setMentionIds] = useState<string[]>([]);
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
+  const [requiresAck, setRequiresAck] = useState(false);
+  const [pinned, setPinned] = useState<
+    Array<{ id: string; body: string; senderName: string }>
+  >([]);
+  const [isMuted, setIsMuted] = useState(false);
+  const [ackFor, setAckFor] = useState<{
+    messageId: string;
+    people: Array<{ userId: string; fullName: string; at: string | null }> | null;
+  } | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const lastMessageIdRef = useRef<string | null>(null);
   const [seenFor, setSeenFor] = useState<{
     messageId: string;
     people: Array<{ userId: string; fullName: string; seenAt: string }> | null;
@@ -167,9 +188,14 @@ export function MessagesWorkspace({
     );
   }, [messages, threadSearch]);
 
-  const loadMessages = useCallback(async (conversationId: string) => {
-    setLoading(true);
-    setError("");
+  // silent: background refresh (every 30 s, realtime, after an action).
+  // It never shows the spinner and only scrolls when a new message arrived
+  // and the reader was already near the bottom, so nothing jumps.
+  const loadMessages = useCallback(async (conversationId: string, silent = false) => {
+    if (!silent) {
+      setLoading(true);
+      setError("");
+    }
     const response = await fetch(
       `/api/messages?conversationId=${encodeURIComponent(conversationId)}`,
       { cache: "no-store" },
@@ -180,7 +206,17 @@ export function MessagesWorkspace({
       setError(payload.error ?? "Messages could not be loaded.");
       return;
     }
-    setMessages(payload.messages);
+    const list = listRef.current;
+    const nearBottom = list
+      ? list.scrollHeight - list.scrollTop - list.clientHeight < 120
+      : true;
+    const incoming = payload.messages as ConversationMessage[];
+    const newLastId = incoming.at(-1)?.id ?? null;
+    const hasNew = newLastId !== lastMessageIdRef.current;
+    lastMessageIdRef.current = newLastId;
+    setMessages(incoming);
+    setPinned(payload.pinned ?? []);
+    setIsMuted(Boolean(payload.isMuted));
     setCanPostServer(Boolean(payload.canPost));
     setIsMentorServer(Boolean(payload.isMentor));
     if (payload.traderId) setConversationTraderId(String(payload.traderId));
@@ -205,9 +241,12 @@ export function MessagesWorkspace({
           : conversation,
       ),
     );
-    requestAnimationFrame(() =>
-      bottomRef.current?.scrollIntoView({ behavior: "smooth" }),
-    );
+    if (!silent || (hasNew && nearBottom)) {
+      requestAnimationFrame(() => {
+        const element = listRef.current;
+        if (element) element.scrollTop = element.scrollHeight;
+      });
+    }
     void fetch("/api/messages/unread", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
@@ -224,14 +263,41 @@ export function MessagesWorkspace({
     setInfoOpen(false);
     setPickerFor(null);
     setSeenFor(null);
+    setAckFor(null);
+    setReplyTo(null);
+    setMentionIds([]);
+    setMentionQuery(null);
+    setRequiresAck(false);
+    setPinned([]);
+    lastMessageIdRef.current = null;
+    setDraft(activeId && activeId === initialConversationId ? initialDraft ?? "" : "");
     if (activeId) void loadMessages(activeId);
     else setMessages([]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeId, loadMessages]);
+
+  // People in this chat, for @mentions and Group info.
+  useEffect(() => {
+    if (!activeId) return;
+    let cancelled = false;
+    void fetch(
+      `/api/messages/members?conversationId=${encodeURIComponent(activeId)}`,
+      { cache: "no-store" },
+    )
+      .then((response) => (response.ok ? response.json() : { members: [] }))
+      .then((payload: { members?: GroupMember[] }) => {
+        if (!cancelled) setMembers(payload.members ?? []);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
   }, [activeId, loadMessages]);
 
   useEffect(() => {
     if (!activeId) return;
     const interval = setInterval(() => {
-      void loadMessages(activeId);
+      void loadMessages(activeId, true);
     }, 30_000);
     return () => clearInterval(interval);
   }, [activeId, loadMessages]);
@@ -252,7 +318,7 @@ export function MessagesWorkspace({
           const conversationId = String(payload.new.conversation_id);
 
           if (conversationId === activeId) {
-            void loadMessages(conversationId);
+            void loadMessages(conversationId, true);
             return;
           }
 
@@ -312,7 +378,15 @@ export function MessagesWorkspace({
 
   // Uploads each file straight to storage (so big videos work), then records
   // the message. The text goes with the first file, like a caption.
-  async function postOne(body: string, file: File | null) {
+  async function postOne(
+    body: string,
+    file: File | null,
+    extras: {
+      replyToId?: string | null;
+      mentionedUserIds?: string[];
+      requiresAck?: boolean;
+    } = {},
+  ) {
     const clientMessageId = crypto.randomUUID();
     let attachment:
       | { path: string; name: string; mimeType: string; size: number }
@@ -364,6 +438,7 @@ export function MessagesWorkspace({
         clientMessageId,
         body,
         attachment,
+        ...extras,
       }),
     });
     const payload = await response.json().catch(() => ({}));
@@ -376,9 +451,18 @@ export function MessagesWorkspace({
     if (!activeId || (!body && !files.length)) return false;
     setSending(true);
     setError("");
+    const extras = {
+      replyToId: replyTo?.id ?? null,
+      // Keep only mentions whose @Name is still in the text.
+      mentionedUserIds: mentionIds.filter((id) => {
+        const name = members?.find((member) => member.userId === id)?.fullName;
+        return name ? body.includes(`@${name}`) : false;
+      }),
+      requiresAck: isMentorServer && requiresAck,
+    };
     try {
       if (!files.length) {
-        await postOne(body, null);
+        await postOne(body, null, extras);
       } else {
         for (const [index, file] of files.entries()) {
           setSendStatus(
@@ -386,7 +470,7 @@ export function MessagesWorkspace({
               ? `Sending ${index + 1} of ${files.length}…`
               : "Sending…",
           );
-          await postOne(index === 0 ? body : "", file);
+          await postOne(index === 0 ? body : "", file, index === 0 ? extras : {});
         }
       }
       return true;
@@ -400,21 +484,159 @@ export function MessagesWorkspace({
     } finally {
       setSending(false);
       setSendStatus("");
-      await loadMessages(activeId);
-      router.refresh();
+      await loadMessages(activeId, true);
+      requestAnimationFrame(() => {
+        const element = listRef.current;
+        if (element) element.scrollTop = element.scrollHeight;
+      });
     }
   }
 
-  async function sendMessage(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const body = String(
-      new FormData(event.currentTarget).get("body") ?? "",
-    ).trim();
+  async function sendMessage(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
+    const body = draft.trim();
     const sent = await sendItems(body, pendingFiles);
     if (sent) {
-      formRef.current?.reset();
+      setDraft("");
       setPendingFiles([]);
+      setReplyTo(null);
+      setMentionIds([]);
+      setMentionQuery(null);
+      setRequiresAck(false);
     }
+  }
+
+  function onDraftChange(value: string, caret: number) {
+    setDraft(value);
+    const match = /(^|\s)@([^@\n]{0,30})$/.exec(value.slice(0, caret));
+    setMentionQuery(match ? match[2].toLowerCase() : null);
+  }
+
+  function insertMention(member: GroupMember) {
+    const element = textareaRef.current;
+    const caret = element?.selectionStart ?? draft.length;
+    const before = draft.slice(0, caret).replace(/@([^@\n]{0,30})$/, "");
+    const after = draft.slice(caret);
+    const next = `${before}@${member.fullName} ${after}`;
+    setDraft(next);
+    setMentionIds((current) =>
+      current.includes(member.userId) ? current : [...current, member.userId],
+    );
+    setMentionQuery(null);
+    requestAnimationFrame(() => {
+      element?.focus();
+      const position = before.length + member.fullName.length + 2;
+      element?.setSelectionRange(position, position);
+    });
+  }
+
+  const mentionOptions =
+    mentionQuery === null
+      ? []
+      : (members ?? [])
+          .filter(
+            (member) =>
+              !member.isYou &&
+              member.fullName.toLowerCase().includes(mentionQuery),
+          )
+          .slice(0, 6);
+
+  function renderBody(message: ConversationMessage) {
+    const names = (message.mentionedUserIds ?? [])
+      .map((id) =>
+        id === userId
+          ? (members?.find((member) => member.isYou)?.fullName ?? null)
+          : (members?.find((member) => member.userId === id)?.fullName ?? null),
+      )
+      .filter((name): name is string => Boolean(name))
+      .sort((a, b) => b.length - a.length);
+    if (!names.length) return message.body;
+    const escaped = names.map((name) =>
+      name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+    );
+    const pattern = new RegExp(`(@(?:${escaped.join("|")}))`, "g");
+    return message.body.split(pattern).map((part, index) =>
+      index % 2 === 1 ? (
+        <span className={styles.mention} key={index}>
+          {part}
+        </span>
+      ) : (
+        part
+      ),
+    );
+  }
+
+  async function runAction(payload: Record<string, unknown>) {
+    setError("");
+    const response = await fetch("/api/messages/actions", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      setError(result.error ?? "That didn't work. Please try again.");
+      return false;
+    }
+    return true;
+  }
+
+  async function togglePin(message: ConversationMessage) {
+    if (await runAction({ action: "pin", messageId: message.id, pinned: !message.pinned })) {
+      if (activeId) await loadMessages(activeId, true);
+    }
+  }
+
+  async function acknowledge(messageId: string) {
+    setMessages((current) =>
+      current.map((message) =>
+        message.id === messageId ? { ...message, ackedByMe: true } : message,
+      ),
+    );
+    if (!(await runAction({ action: "ack", messageId })) && activeId) {
+      await loadMessages(activeId, true);
+    }
+  }
+
+  async function toggleMute() {
+    if (!activeConversation) return;
+    const next = !isMuted;
+    setIsMuted(next);
+    if (await runAction({ action: "mute", conversationId: activeConversation.id, muted: next })) {
+      setConversationRows((current) =>
+        current.map((conversation) =>
+          conversation.id === activeConversation.id
+            ? { ...conversation, isMuted: next }
+            : conversation,
+        ),
+      );
+    } else {
+      setIsMuted(!next);
+    }
+  }
+
+  async function openAckStatus(messageId: string) {
+    setAckFor({ messageId, people: null });
+    const response = await fetch(
+      `/api/messages/seen?kind=ack&messageId=${encodeURIComponent(messageId)}`,
+      { cache: "no-store" },
+    );
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      setError(payload.error ?? "Could not load who confirmed.");
+      setAckFor(null);
+      return;
+    }
+    setAckFor({ messageId, people: payload.people ?? [] });
+  }
+
+  function jumpTo(messageId: string) {
+    const element = document.getElementById(`message-${messageId}`);
+    if (!element || !listRef.current) return;
+    listRef.current.scrollTop =
+      element.offsetTop - listRef.current.offsetTop - 40;
+    element.classList.add(styles.flash);
+    setTimeout(() => element.classList.remove(styles.flash), 1200);
   }
 
   function addFiles(list: FileList | null) {
@@ -539,7 +761,7 @@ export function MessagesWorkspace({
       setError(payload.error ?? "The message could not be deleted.");
       return;
     }
-    if (activeId) await loadMessages(activeId);
+    if (activeId) await loadMessages(activeId, true);
   }
 
   async function saveSettings(event: FormEvent<HTMLFormElement>) {
@@ -605,7 +827,7 @@ export function MessagesWorkspace({
     if (!response.ok) {
       const payload = await response.json().catch(() => ({}));
       setError(payload.error ?? "The reaction could not be saved.");
-      if (activeId) void loadMessages(activeId);
+      if (activeId) void loadMessages(activeId, true);
     }
   }
 
@@ -957,6 +1179,9 @@ export function MessagesWorkspace({
                   {conversation.lastMessage ?? "No messages yet"}
                 </small>
               </span>
+              {conversation.isMuted ? (
+                <BellOff aria-label="Muted" className={styles.mutedIcon} size={13} />
+              ) : null}
               {conversation.unread ? (
                 <span className={styles.unread} aria-label="Unread messages" />
               ) : null}
@@ -980,6 +1205,22 @@ export function MessagesWorkspace({
                 <h2>{conversationDisplayTitle(activeConversation)}</h2>
               </div>
               <div className={styles.threadHeaderActions}>
+                {activeConversation.type !== "announcement" ? (
+                  <button
+                    aria-label={isMuted ? "Unmute chat" : "Mute chat"}
+                    className={styles.headerButton}
+                    onClick={() => void toggleMute()}
+                    title={
+                      isMuted
+                        ? "Muted: no notifications. Click to unmute."
+                        : "Mute this chat"
+                    }
+                    type="button"
+                  >
+                    {isMuted ? <BellOff size={15} /> : <Bell size={15} />}
+                    {isMuted ? "Muted" : "Mute"}
+                  </button>
+                ) : null}
                 {isGroup ? (
                   <button
                     className={styles.headerButton}
@@ -1019,7 +1260,39 @@ export function MessagesWorkspace({
                 value={threadSearch}
               />
             </div>
-            <div className={styles.messageList}>
+            {pinned.length ? (
+              <div className={styles.pinnedBar}>
+                {pinned.map((item) => (
+                  <div key={item.id}>
+                    <button onClick={() => jumpTo(item.id)} type="button">
+                      <Pin size={12} />
+                      <span>
+                        <strong>{item.senderName}</strong> {item.body}
+                      </span>
+                    </button>
+                    {isMentorServer ? (
+                      <button
+                        aria-label="Unpin"
+                        className={styles.unpinButton}
+                        onClick={() =>
+                          void runAction({
+                            action: "pin",
+                            messageId: item.id,
+                            pinned: false,
+                          }).then((ok) => {
+                            if (ok && activeId) void loadMessages(activeId, true);
+                          })
+                        }
+                        type="button"
+                      >
+                        <PinOff size={12} />
+                      </button>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            <div className={styles.messageList} ref={listRef}>
               {loading ? (
                 <div className={styles.loading}>
                   <Loader2 className={styles.spin} size={24} />
@@ -1038,10 +1311,16 @@ export function MessagesWorkspace({
                   return (
                     <article
                       className={own ? styles.ownMessage : ""}
+                      id={`message-${message.id}`}
                       key={message.id}
                     >
                       <div>
-                        <strong>{own ? "You" : message.senderName}</strong>
+                        <strong>
+                          {own ? "You" : message.senderName}
+                          {message.pinned ? (
+                            <Pin className={styles.pinnedMark} size={10} />
+                          ) : null}
+                        </strong>
                         <time>
                           {new Intl.DateTimeFormat("en", {
                             day: "2-digit",
@@ -1050,6 +1329,47 @@ export function MessagesWorkspace({
                             month: "short",
                           }).format(new Date(message.createdAt))}
                         </time>
+                        {!message.deleted ? (
+                          <span className={styles.messageActions}>
+                            <button
+                              aria-label="Reply"
+                              onClick={() => {
+                                setReplyTo(message);
+                                textareaRef.current?.focus();
+                              }}
+                              title="Reply"
+                              type="button"
+                            >
+                              <CornerUpLeft size={12} />
+                            </button>
+                            <button
+                              aria-label="React"
+                              onClick={() =>
+                                setPickerFor((current) =>
+                                  current === message.id ? null : message.id,
+                                )
+                              }
+                              title="React"
+                              type="button"
+                            >
+                              <SmilePlus size={12} />
+                            </button>
+                            {isMentorServer ? (
+                              <button
+                                aria-label={message.pinned ? "Unpin" : "Pin"}
+                                onClick={() => void togglePin(message)}
+                                title={message.pinned ? "Unpin" : "Pin to top"}
+                                type="button"
+                              >
+                                {message.pinned ? (
+                                  <PinOff size={12} />
+                                ) : (
+                                  <Pin size={12} />
+                                )}
+                              </button>
+                            ) : null}
+                          </span>
+                        ) : null}
                         {canDelete ? (
                           <button
                             aria-label="Delete message"
@@ -1067,7 +1387,17 @@ export function MessagesWorkspace({
                           This message was deleted
                         </p>
                       ) : null}
-                      {showBody ? <p>{message.body}</p> : null}
+                      {message.replyTo && !message.deleted ? (
+                        <button
+                          className={styles.replyQuote}
+                          onClick={() => jumpTo(message.replyTo!.id)}
+                          type="button"
+                        >
+                          <strong>{message.replyTo.senderName}</strong>
+                          <span>{message.replyTo.body}</span>
+                        </button>
+                      ) : null}
+                      {showBody ? <p>{renderBody(message)}</p> : null}
                       {message.attachments.map((attachment) => {
                         const kind = attachmentKind(attachment.mimeType);
                         if (attachment.url && kind === "image") {
@@ -1132,7 +1462,38 @@ export function MessagesWorkspace({
                           </button>
                         );
                       })}
-                      {!message.deleted ? (
+                      {message.requiresAck ? (
+                        <div className={styles.ackRow}>
+                          {isMentorServer ? (
+                            <button
+                              className={styles.ackStatus}
+                              onClick={() => void openAckStatus(message.id)}
+                              type="button"
+                            >
+                              <CheckCheck size={12} /> Got it:{" "}
+                              {message.ackCount ?? 0} of {message.ackTotal ?? 0}
+                            </button>
+                          ) : message.ackedByMe ? (
+                            <span className={styles.ackDone}>
+                              <CheckCheck size={12} /> You confirmed
+                            </span>
+                          ) : (
+                            <button
+                              className={styles.ackButton}
+                              onClick={() => void acknowledge(message.id)}
+                              type="button"
+                            >
+                              <CheckCheck size={12} /> Got it
+                            </button>
+                          )}
+                        </div>
+                      ) : null}
+                      {!message.deleted &&
+                      ((message.reactions ?? []).length ||
+                        pickerFor === message.id ||
+                        (isMentorServer &&
+                          own &&
+                          typeof message.seenCount === "number")) ? (
                         <div className={styles.messageFooter}>
                           {(message.reactions ?? []).map((reaction) => (
                             <button
@@ -1150,18 +1511,6 @@ export function MessagesWorkspace({
                               {reaction.emoji} {reaction.count}
                             </button>
                           ))}
-                          <button
-                            aria-label="React"
-                            className={styles.reactButton}
-                            onClick={() =>
-                              setPickerFor((current) =>
-                                current === message.id ? null : message.id,
-                              )
-                            }
-                            type="button"
-                          >
-                            <SmilePlus size={13} />
-                          </button>
                           {isMentorServer &&
                           own &&
                           typeof message.seenCount === "number" ? (
@@ -1170,7 +1519,7 @@ export function MessagesWorkspace({
                               onClick={() => void openSeenBy(message.id)}
                               type="button"
                             >
-                              <Eye size={12} /> Seen by {message.seenCount}
+                              <Eye size={11} /> {message.seenCount}
                             </button>
                           ) : null}
                           {pickerFor === message.id ? (
@@ -1228,6 +1577,49 @@ export function MessagesWorkspace({
                 onSubmit={sendMessage}
                 ref={formRef}
               >
+                {replyTo ? (
+                  <div className={styles.replyBar}>
+                    <CornerUpLeft size={13} />
+                    <span>
+                      <strong>
+                        Replying to{" "}
+                        {replyTo.senderUserId === userId
+                          ? "yourself"
+                          : replyTo.senderName}
+                      </strong>
+                      <small>
+                        {replyTo.attachments.length &&
+                        PLACEHOLDER_BODIES.has(replyTo.body)
+                          ? replyTo.body
+                          : replyTo.body.slice(0, 120)}
+                      </small>
+                    </span>
+                    <button
+                      aria-label="Cancel reply"
+                      onClick={() => setReplyTo(null)}
+                      type="button"
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                ) : null}
+                {mentionOptions.length ? (
+                  <div className={styles.mentionMenu}>
+                    {mentionOptions.map((member) => (
+                      <button
+                        key={member.userId}
+                        onMouseDown={(event) => {
+                          event.preventDefault();
+                          insertMention(member);
+                        }}
+                        type="button"
+                      >
+                        @{member.fullName}
+                        {member.isMentor ? <small>Mentor</small> : null}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
                 {pendingFiles.length ? (
                   <div className={styles.pendingFiles}>
                     {pendingFiles.map((file, index) => (
@@ -1252,17 +1644,59 @@ export function MessagesWorkspace({
                 ) : null}
                 <textarea
                   aria-label="Message"
-                  defaultValue={
-                    activeId === initialConversationId ? initialDraft : undefined
-                  }
-                  key={`${activeId}-${activeId === initialConversationId ? initialDraft ?? "" : ""}`}
                   maxLength={5000}
                   name="body"
-                  placeholder={
-                    pendingFiles.length ? "Add a caption..." : "Write a message..."
+                  onChange={(event) =>
+                    onDraftChange(
+                      event.target.value,
+                      event.target.selectionStart ?? event.target.value.length,
+                    )
                   }
-                  rows={2}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.shiftKey) {
+                      event.preventDefault();
+                      if (mentionOptions.length) {
+                        insertMention(mentionOptions[0]);
+                      } else if (!sending) {
+                        void sendMessage();
+                      }
+                    }
+                    if (event.key === "Escape") {
+                      setMentionQuery(null);
+                      setReplyTo(null);
+                    }
+                  }}
+                  placeholder={
+                    pendingFiles.length
+                      ? "Add a caption..."
+                      : isGroup
+                        ? "Write a message... (@ to mention)"
+                        : "Write a message..."
+                  }
+                  ref={textareaRef}
+                  rows={1}
+                  value={draft}
                 />
+                {isMentorServer && isGroup ? (
+                  <button
+                    aria-label="Ask everyone to tap Got it"
+                    aria-pressed={requiresAck}
+                    className={
+                      requiresAck
+                        ? `${styles.micButton} ${styles.ackToggleOn}`
+                        : styles.micButton
+                    }
+                    onClick={() => setRequiresAck((value) => !value)}
+                    title={
+                      requiresAck
+                        ? "Students will be asked to tap Got it"
+                        : "Ask students to tap Got it"
+                    }
+                    type="button"
+                  >
+                    <CheckCheck size={17} />
+                  </button>
+                ) : null}
                 {canAttach ? (
                   <label title="Send pictures, videos or documents">
                     <FileUp size={18} />
@@ -1520,6 +1954,52 @@ export function MessagesWorkspace({
               Save settings
             </button>
           </form>
+        </div>
+      ) : null}
+
+      {ackFor ? (
+        <div className={styles.modalOverlay}>
+          <div className={styles.modal}>
+            <header>
+              <div>
+                <span>Message info</span>
+                <h2>Got it</h2>
+              </div>
+              <button
+                aria-label="Close"
+                onClick={() => setAckFor(null)}
+                type="button"
+              >
+                <X size={18} />
+              </button>
+            </header>
+            <div className={styles.memberList}>
+              {ackFor.people === null ? (
+                <Loader2 className={styles.spin} size={20} />
+              ) : ackFor.people.length ? (
+                ackFor.people.map((person) => (
+                  <div key={person.userId}>
+                    <span>{person.fullName}</span>
+                    {person.at ? (
+                      <time>
+                        Confirmed{" "}
+                        {new Intl.DateTimeFormat("en", {
+                          day: "2-digit",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          month: "short",
+                        }).format(new Date(person.at))}
+                      </time>
+                    ) : (
+                      <small className={styles.notYet}>Not yet</small>
+                    )}
+                  </div>
+                ))
+              ) : (
+                <p>There are no students in this chat yet.</p>
+              )}
+            </div>
+          </div>
         </div>
       ) : null}
 

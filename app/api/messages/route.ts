@@ -54,7 +54,7 @@ export async function GET(request: Request) {
   const { data, error } = await supabase
     .from("messages")
     .select(
-      "id,body,sender_user_id,created_at,deleted_at,sender:profiles!sender_user_id(full_name),attachments:message_attachments(id,file_name,mime_type,file_size,storage_path)",
+      "id,body,sender_user_id,created_at,deleted_at,reply_to_id,mentioned_user_ids,pinned_at,requires_ack,sender:profiles!sender_user_id(full_name),attachments:message_attachments(id,file_name,mime_type,file_size,storage_path)",
     )
     .eq("conversation_id", parsed.data.conversationId)
     .order("created_at", { ascending: false })
@@ -81,7 +81,7 @@ export async function GET(request: Request) {
       : postPolicy === "everyone" || Boolean(isMentor);
 
   await supabase.rpc("mark_conversation_read", {
-    target_conversation_id: parsed.data.conversationId,
+    p_conversation_id: parsed.data.conversationId,
   });
 
   // One signed link per file (1 hour) so pictures, videos and voice notes
@@ -126,6 +126,106 @@ export async function GET(request: Request) {
     }
   }
 
+  // Replies: a short quote of the message being answered.
+  const loadedById = new Map(
+    (data ?? []).map((message) => [message.id, message] as const),
+  );
+  const missingReplyIds = [
+    ...new Set(
+      (data ?? [])
+        .map((message) => message.reply_to_id as string | null)
+        .filter((id): id is string => Boolean(id) && !loadedById.has(id!)),
+    ),
+  ];
+  const quoteById = new Map<
+    string,
+    { senderName: string; body: string; deleted: boolean }
+  >();
+  const quoteSource = [...(data ?? [])];
+  if (missingReplyIds.length) {
+    const { data: older } = await supabase
+      .from("messages")
+      .select(
+        "id,body,sender_user_id,created_at,deleted_at,reply_to_id,mentioned_user_ids,pinned_at,requires_ack,sender:profiles!sender_user_id(full_name),attachments:message_attachments(id,file_name,mime_type,file_size,storage_path)",
+      )
+      .eq("conversation_id", parsed.data.conversationId)
+      .in("id", missingReplyIds);
+    quoteSource.push(...(older ?? []));
+  }
+  for (const message of quoteSource) {
+    const sender = Array.isArray(message.sender)
+      ? message.sender[0] ?? null
+      : message.sender;
+    quoteById.set(message.id, {
+      senderName:
+        message.sender_user_id === user.id ? "You" : sender?.full_name ?? "User",
+      body: message.deleted_at ? "This message was deleted" : message.body,
+      deleted: Boolean(message.deleted_at),
+    });
+  }
+
+  // Pinned messages (may be older than the loaded page).
+  const { data: pinnedRows } = await supabase
+    .from("messages")
+    .select("id,body,pinned_at,deleted_at,sender:profiles!sender_user_id(full_name)")
+    .eq("conversation_id", parsed.data.conversationId)
+    .not("pinned_at", "is", null)
+    .is("deleted_at", null)
+    .order("pinned_at", { ascending: false })
+    .limit(3);
+  const pinned = (pinnedRows ?? []).map((row) => {
+    const sender = Array.isArray(row.sender) ? row.sender[0] ?? null : row.sender;
+    return {
+      id: row.id as string,
+      body: row.body as string,
+      senderName: sender?.full_name ?? "User",
+    };
+  });
+
+  // "Got it" messages: whether I confirmed, and (mentors) how many did.
+  const ackIds = (data ?? [])
+    .filter((message) => message.requires_ack && !message.deleted_at)
+    .map((message) => message.id);
+  const ackCountByMessage = new Map<string, number>();
+  const ackedByMe = new Set<string>();
+  let studentMemberCount = 0;
+  if (ackIds.length) {
+    const { data: ackRows } = await supabase
+      .from("message_acknowledgements")
+      .select("message_id,user_id")
+      .in("message_id", ackIds);
+    for (const row of ackRows ?? []) {
+      ackCountByMessage.set(
+        row.message_id,
+        (ackCountByMessage.get(row.message_id) ?? 0) + 1,
+      );
+      if (row.user_id === user.id) ackedByMe.add(row.message_id);
+    }
+    if (isMentor) {
+      const [{ data: allMembers }, { data: mentorRows }] = await Promise.all([
+        supabase
+          .from("conversation_members")
+          .select("user_id")
+          .eq("conversation_id", parsed.data.conversationId),
+        supabase
+          .from("trader_members")
+          .select("user_id")
+          .eq("trader_id", conversation.trader_id),
+      ]);
+      const mentorIds = new Set((mentorRows ?? []).map((row) => row.user_id));
+      studentMemberCount = (allMembers ?? []).filter(
+        (row) => !mentorIds.has(row.user_id),
+      ).length;
+    }
+  }
+
+  const { data: myMembership } = await supabase
+    .from("conversation_members")
+    .select("is_muted")
+    .eq("conversation_id", parsed.data.conversationId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
   // Mentors see how many people opened the chat after each message.
   let readTimes: Array<{ userId: string; lastReadAt: string }> = [];
   if (isMentor) {
@@ -163,6 +263,22 @@ export async function GET(request: Request) {
       reactions: [...(reactionsByMessage.get(message.id) ?? new Map())].map(
         ([emoji, entry]) => ({ emoji, count: entry.count, mine: entry.mine }),
       ),
+      replyTo: message.reply_to_id
+        ? {
+            id: message.reply_to_id as string,
+            ...(quoteById.get(message.reply_to_id as string) ?? {
+              senderName: "",
+              body: "Original message not available",
+              deleted: true,
+            }),
+          }
+        : null,
+      mentionedUserIds: (message.mentioned_user_ids ?? []) as string[],
+      pinned: Boolean(message.pinned_at) && !message.deleted_at,
+      requiresAck: Boolean(message.requires_ack) && !message.deleted_at,
+      ackedByMe: ackedByMe.has(message.id),
+      ackCount: isMentor ? ackCountByMessage.get(message.id) ?? 0 : undefined,
+      ackTotal: isMentor ? studentMemberCount : undefined,
       seenCount: isMentor
         ? readTimes.filter(
             (row) =>
@@ -179,6 +295,8 @@ export async function GET(request: Request) {
     canPost,
     postPolicy,
     isMentor: Boolean(isMentor),
+    isMuted: Boolean(myMembership?.is_muted),
+    pinned,
     traderId: conversation.trader_id,
     settings: {
       postPolicy,
@@ -204,6 +322,9 @@ const postSchema = z
         size: z.number().int().positive().max(MAX_MESSAGE_FILE_BYTES),
       })
       .optional(),
+    replyToId: z.string().uuid().nullable().optional(),
+    mentionedUserIds: z.array(z.string().uuid()).max(50).optional(),
+    requiresAck: z.boolean().optional(),
   })
   .refine((value) => value.body || value.attachment, {
     message: "A message or attachment is required.",
@@ -260,6 +381,9 @@ export async function POST(request: Request) {
       target_attachment_name: attachment?.name ?? null,
       target_attachment_mime_type: mimeType,
       target_attachment_size: attachment?.size ?? null,
+      target_reply_to_id: parsed.data.replyToId ?? null,
+      target_mentioned_user_ids: parsed.data.mentionedUserIds ?? [],
+      target_requires_ack: parsed.data.requiresAck ?? false,
     },
   );
   if (messageError || !messageId) {

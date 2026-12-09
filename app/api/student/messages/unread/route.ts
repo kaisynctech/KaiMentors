@@ -16,7 +16,7 @@ export async function GET(request: Request) {
 
   const { data } = await supabase
     .from("conversation_members")
-    .select("last_read_at, conversation:conversations(last_message_at)")
+    .select("last_read_at, is_muted, conversation:conversations(last_message_at)")
     .eq("user_id", user.id)
     .eq("trader_id", traderId);
 
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
     const conv = Array.isArray(row.conversation)
       ? row.conversation[0]
       : row.conversation;
-    if (!conv?.last_message_at) return false;
+    if (row.is_muted || !conv?.last_message_at) return false;
     if (!row.last_read_at) return true;
     return new Date(conv.last_message_at) > new Date(row.last_read_at);
   }).length;

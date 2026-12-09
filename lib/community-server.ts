@@ -17,7 +17,7 @@ export async function loadConversationWorkspace(
       supabase
         .from("conversation_members")
         .select(
-          "conversation_id,last_read_at,conversation:conversations(id,type,title,last_message_at,last_message_preview,is_archived,post_policy,created_by,group_id,student_groups(system_key))",
+          "conversation_id,last_read_at,is_muted,conversation:conversations(id,type,title,last_message_at,last_message_preview,is_archived,post_policy,created_by,group_id,student_groups(system_key))",
         )
         .eq("user_id", userId)
         .eq("trader_id", traderId),
@@ -40,12 +40,13 @@ export async function loadConversationWorkspace(
         ? {
             conversation,
             lastReadAt: membership.last_read_at as string | null,
+            isMuted: Boolean(membership.is_muted),
           }
         : null;
     })
     .filter((row): row is NonNullable<typeof row> => Boolean(row));
   const conversations: ConversationSummary[] = normalized
-    .map(({ conversation, lastReadAt }) => {
+    .map(({ conversation, lastReadAt, isMuted }) => {
       const lastMessageAt = conversation.last_message_at ?? null;
       return {
         id: conversation.id,
@@ -61,6 +62,7 @@ export async function loadConversationWorkspace(
           (conversation.post_policy as "mentors_only" | "everyone" | null) ??
           "mentors_only",
         createdBy: conversation.created_by,
+        isMuted,
         isAllStudents:
           (() => {
             const group = Array.isArray(conversation.student_groups)
