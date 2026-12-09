@@ -73,6 +73,7 @@ export default async function StudentCommunityPage({
             <p>Gallery highlights and daily trade posts from your mentor.</p>
           </div>
           <ContentGate
+            accessModel={portal.access_model}
             applicationStatus={application.status}
             returnPath={`${basePath}${querySuffix}`}
           />

@@ -61,7 +61,8 @@ export default async function StudentBookingsPage({
   if (!hasModuleAccess) {
     return (
       <Shell>
-        <ContentGate applicationStatus={app.status} returnPath={`${base}${suffix}`} />
+        <ContentGate
+            accessModel={portal.access_model} applicationStatus={app.status} returnPath={`${base}${suffix}`} />
       </Shell>
     );
   }

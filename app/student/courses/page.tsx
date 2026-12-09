@@ -70,9 +70,14 @@ export default async function StudentCoursesPage({
           <div className={styles.hero}>
             <p className="eyebrow">{portal.portal_name}</p>
             <h1>My Learning</h1>
-            <p>Complete broker verification to unlock your courses.</p>
+            <p>
+              {portal.access_model === "subscription"
+                ? "Your courses unlock with your subscription plan."
+                : "Your courses unlock once your application is approved."}
+            </p>
           </div>
           <ContentGate
+            accessModel={portal.access_model}
             applicationStatus={application.status}
             returnPath={`${base}${suffix}`}
           />

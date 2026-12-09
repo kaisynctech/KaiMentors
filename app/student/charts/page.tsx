@@ -71,6 +71,7 @@ export default async function StudentChartsPage({
       ) : (
         <div style={{ padding: "36px 40px 60px" }}>
           <ContentGate
+            accessModel={ctx.portal.access_model}
             applicationStatus={ctx.application.status}
             returnPath={`${basePath}${querySuffix}`}
           />
