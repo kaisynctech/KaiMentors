@@ -271,11 +271,34 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
     extrasAdmin && !ctx.isAcademyStaff
       ? await extrasAdmin
           .from("student_applications")
-          .select("screenshot_path,student_reply")
+          .select("screenshot_path,student_reply,payment_proof_plan_id,payment_proof_at")
           .eq("id", application.id)
           .eq("student_user_id", user.id)
           .maybeSingle()
       : { data: null };
+  // Subscription academies: an EFT proof of payment the mentor has not acted
+  // on yet (sent after the student's latest plan was switched on).
+  let paymentProofWaiting: { planId: string | null; sentAt: string } | null = null;
+  if (isSubscriptionPortal && extrasAdmin && extras?.payment_proof_at) {
+    const { data: latestPlan } = await extrasAdmin
+      .from("student_subscriptions")
+      .select("created_at")
+      .eq("trader_id", application.trader_id)
+      .eq("student_user_id", user.id)
+      .eq("portal_id", application.portal_id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (
+      !latestPlan ||
+      new Date(extras.payment_proof_at).getTime() > new Date(latestPlan.created_at).getTime()
+    ) {
+      paymentProofWaiting = {
+        planId: extras.payment_proof_plan_id ?? null,
+        sentAt: extras.payment_proof_at,
+      };
+    }
+  }
   const hasPictureWithMentor = Boolean(
     application.verification_screenshot_path || extras?.screenshot_path,
   );
@@ -486,6 +509,8 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
 
         {isSubscriptionPortal && !hasModuleAccess ? (
           <SubscriptionPaywall
+            paymentProofWaiting={paymentProofWaiting}
+            portalId={application.portal_id}
             justCancelled={justCancelledCheckout}
             justSubscribed={justSubscribed}
             portalSlug={portal.slug}

@@ -8,7 +8,7 @@ const paramsSchema = z.object({
 });
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ applicationId: string }> },
 ) {
   const parsed = paramsSchema.safeParse(await context.params);
@@ -35,6 +35,31 @@ export async function GET(
   const traderId = await resolveActiveTraderId(supabase, user.id);
   if (!traderId) {
     return NextResponse.json({ error: "Workspace not found." }, { status: 403 });
+  }
+
+  // ?kind=payment opens a subscription student's proof of payment instead.
+  if (new URL(request.url).searchParams.get("kind") === "payment") {
+    const { data: paid } = await supabase
+      .from("student_applications")
+      .select("payment_proof_path")
+      .eq("id", parsed.data.applicationId)
+      .eq("trader_id", traderId)
+      .maybeSingle();
+    const paymentPath = paid?.payment_proof_path;
+    // The path must sit in this academy's own folder.
+    if (!paymentPath || !paymentPath.startsWith(`${traderId}/`)) {
+      return NextResponse.json({ error: "No proof of payment was sent." }, { status: 404 });
+    }
+    const { data: signed } = await supabase.storage
+      .from("verification-proofs")
+      .createSignedUrl(paymentPath, 300);
+    if (!signed?.signedUrl) {
+      return NextResponse.json({ error: "The proof could not be opened." }, { status: 400 });
+    }
+    return NextResponse.json({
+      url: signed.signedUrl,
+      isPdf: paymentPath.toLowerCase().endsWith(".pdf"),
+    });
   }
 
   const { data: application } = await supabase

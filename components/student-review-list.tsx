@@ -27,7 +27,9 @@ import {
   isXmBrokerName,
   reviewNoteLabel,
 } from "@/lib/broker-verify-copy";
+import { getPlanById, SUBSCRIPTION_PLANS, type PlanId } from "@/lib/subscription-plans";
 import {
+  hasPaymentProofToCheck,
   hasStudentReplyToReview,
   isPictureAwaitingReview,
   STUDENT_REPLIED_LABEL,
@@ -45,7 +47,11 @@ import {
 } from "@/lib/students";
 import styles from "./student-review-list.module.css";
 
+type AcademyMode = "xm" | "manual" | "subscription";
+
 interface StudentReviewListProps {
+  /** xm: checked with XM; manual: checked by hand; subscription: paid plans. */
+  academyMode?: AcademyMode;
   applications: StudentApplicationRow[];
   brokers: Array<{ id: string; name: string }>;
   counts: StudentCounts;
@@ -75,6 +81,11 @@ interface XmCheck {
   code: string | null;
   xmMatched: boolean | null;
   usedBy: { applicationId: string; name: string; email: string | null; status: string } | null;
+}
+
+interface ApproveAllPreview {
+  toApprove: Array<{ applicationId: string; name: string; accountId: string | null }>;
+  heldBack: Array<{ applicationId: string; name: string; accountId: string }>;
 }
 
 interface XmBulkRow {
@@ -157,7 +168,41 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
-function statusPresentation(application: StudentApplicationRow) {
+function planLabel(planId: string | null | undefined) {
+  return planId ? getPlanById(planId)?.label ?? planId : "a plan";
+}
+
+/** Subscription academies: the status is the student's plan. */
+function subscriptionPresentation(application: StudentApplicationRow) {
+  if (hasPaymentProofToCheck(application)) {
+    return {
+      label: `Proof of payment to check – ${planLabel(application.paymentProof?.planId)}`,
+      className: styles.pictureUploaded,
+    };
+  }
+  const plan = application.subscription;
+  const running = plan?.periodEnd && new Date(plan.periodEnd).getTime() > Date.now();
+  if (plan && running) {
+    const until = formatDate(plan.periodEnd as string);
+    return {
+      label:
+        plan.status === "active"
+          ? `${planLabel(plan.planId)} – active until ${until}`
+          : `${planLabel(plan.planId)} – ${plan.status === "cancelled" ? "cancelled" : "payment failed"}, access until ${until}`,
+      className: plan.status === "active" ? styles.verified : styles.manual_review,
+    };
+  }
+  if (plan) {
+    return { label: `${planLabel(plan.planId)} – ended`, className: styles.rejected };
+  }
+  return { label: "No plan yet", className: styles.pending };
+}
+
+function statusPresentation(
+  application: StudentApplicationRow,
+  mode: AcademyMode = "xm",
+) {
+  if (mode === "subscription") return subscriptionPresentation(application);
   if (hasStudentReplyToReview(application)) {
     return { label: STUDENT_REPLIED_LABEL, className: styles.pictureUploaded };
   }
@@ -186,6 +231,7 @@ function matchesTab(row: StudentApplicationRow, tab: StudentTab) {
 }
 
 export function StudentReviewList({
+  academyMode = "xm",
   applications,
   brokers,
   counts,
@@ -224,6 +270,20 @@ export function StudentReviewList({
   } | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [approveAllOpen, setApproveAllOpen] = useState(false);
+  const [approveAllLoading, setApproveAllLoading] = useState(false);
+  const [approveAllPreview, setApproveAllPreview] = useState<ApproveAllPreview | null>(null);
+  const [approveAllDone, setApproveAllDone] = useState<number | null>(null);
+  const [approveAllError, setApproveAllError] = useState("");
+  const [paymentPreview, setPaymentPreview] = useState<{
+    id: string;
+    url: string | null;
+    isPdf: boolean;
+    failed: boolean;
+  } | null>(null);
+  const [activatePlan, setActivatePlan] = useState<PlanId>("library");
+  const [activating, setActivating] = useState(false);
+  const [activateError, setActivateError] = useState("");
 
   useEffect(() => {
     setRows(applications);
@@ -239,6 +299,38 @@ export function StudentReviewList({
     setXmResult(null);
     setXmError("");
   }, [detail?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Subscription academies: load the proof of payment and preselect its plan.
+  useEffect(() => {
+    setActivateError("");
+    const paidPlan = detail?.paymentProof?.planId ?? detail?.subscription?.planId;
+    if (paidPlan && SUBSCRIPTION_PLANS.some((plan) => plan.id === paidPlan)) {
+      setActivatePlan(paidPlan as PlanId);
+    }
+    if (academyMode !== "subscription" || !detail?.paymentProof) {
+      setPaymentPreview(null);
+      return;
+    }
+    const id = detail.id;
+    let cancelled = false;
+    setPaymentPreview({ id, url: null, isPdf: false, failed: false });
+    fetch(`/api/students/${id}/proof?kind=payment`)
+      .then((response) => response.json().then((payload) => ({ response, payload })))
+      .then(({ response, payload }) => {
+        if (cancelled) return;
+        setPaymentPreview(
+          response.ok && payload.url
+            ? { id, url: payload.url, isPdf: Boolean(payload.isPdf), failed: false }
+            : { id, url: null, isPdf: false, failed: true },
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setPaymentPreview({ id, url: null, isPdf: false, failed: true });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [academyMode, detail?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Load the student's picture into the details box as soon as it opens.
   useEffect(() => {
@@ -546,6 +638,68 @@ export function StudentReviewList({
     router.refresh();
   }
 
+  async function loadApproveAll(confirm: boolean) {
+    setApproveAllOpen(true);
+    setApproveAllLoading(true);
+    setApproveAllError("");
+    if (!confirm) {
+      setApproveAllPreview(null);
+      setApproveAllDone(null);
+    }
+    const response = await fetch("/api/students/approve-all", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ confirm }),
+    }).catch(() => null);
+    const payload: Partial<ApproveAllPreview> & {
+      error?: string;
+      approvedCount?: number;
+    } = response ? await response.json().catch(() => ({})) : {};
+    setApproveAllLoading(false);
+    if (payload.toApprove && payload.heldBack) {
+      setApproveAllPreview({ toApprove: payload.toApprove, heldBack: payload.heldBack });
+    }
+    if (!response?.ok) {
+      setApproveAllError(payload.error ?? "Something went wrong. Try again.");
+      if (confirm) router.refresh();
+      return;
+    }
+    if (confirm) {
+      setApproveAllDone(payload.approvedCount ?? 0);
+      router.refresh();
+    }
+  }
+
+  async function activateSubscription(application: StudentApplicationRow) {
+    setActivating(true);
+    setActivateError("");
+    const response = await fetch(`/api/students/${application.id}/activate-subscription`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ planId: activatePlan }),
+    }).catch(() => null);
+    const payload = response ? await response.json().catch(() => ({})) : {};
+    setActivating(false);
+    if (!response?.ok || !payload.subscription) {
+      setActivateError(payload.error ?? "The plan could not be switched on.");
+      return;
+    }
+    const subscription = {
+      ...payload.subscription,
+      createdAt: new Date().toISOString(),
+    };
+    setRows((current) =>
+      current.map((row) => (row.id === application.id ? { ...row, subscription } : row)),
+    );
+    setDetail((current) =>
+      current && current.id === application.id ? { ...current, subscription } : current,
+    );
+    setNotice(
+      `${application.studentName} is on ${planLabel(subscription.planId)} until ${formatDate(subscription.periodEnd)}.`,
+    );
+    router.refresh();
+  }
+
   async function runBulkCheck() {
     setBulkOpen(true);
     setBulkRunning(true);
@@ -648,16 +802,30 @@ export function StudentReviewList({
           <p>Review evidence, manage verification, and control academy access.</p>
         </div>
         <div className={styles.headerActions}>
-          <button
-            className={styles.bulkXmButton}
-            disabled={bulkRunning}
-            onClick={runBulkCheck}
-            title="Check every student's XM ID against your academy"
-            type="button"
-          >
-            {bulkRunning ? <Loader2 className={styles.spin} size={15} /> : <Check size={15} />}
-            Check all students with XM
-          </button>
+          {academyMode === "xm" ? (
+            <button
+              className={styles.bulkXmButton}
+              disabled={bulkRunning}
+              onClick={runBulkCheck}
+              title="Check every student's XM ID against your academy"
+              type="button"
+            >
+              {bulkRunning ? <Loader2 className={styles.spin} size={15} /> : <Check size={15} />}
+              Check all students with XM
+            </button>
+          ) : null}
+          {academyMode === "manual" ? (
+            <button
+              className={styles.bulkXmButton}
+              disabled={approveAllLoading}
+              onClick={() => loadApproveAll(false)}
+              title="See every student waiting for review, then approve them together"
+              type="button"
+            >
+              {approveAllLoading ? <Loader2 className={styles.spin} size={15} /> : <Check size={15} />}
+              Approve all waiting students
+            </button>
+          ) : null}
           <span className={styles.resultCount}>{totalCount} results</span>
         </div>
       </div>
@@ -870,9 +1038,9 @@ export function StudentReviewList({
                   </td>
                   <td>
                     <span
-                      className={`${styles.status} ${statusPresentation(application).className}`}
+                      className={`${styles.status} ${statusPresentation(application, academyMode).className}`}
                     >
-                      {statusPresentation(application).label}
+                      {statusPresentation(application, academyMode).label}
                     </span>
                   </td>
                   <td>{formatDate(application.submittedAt)}</td>
@@ -1009,9 +1177,9 @@ export function StudentReviewList({
               </button>
             </div>
             <span
-              className={`${styles.status} ${statusPresentation(detail).className}`}
+              className={`${styles.status} ${statusPresentation(detail, academyMode).className}`}
             >
-              {statusPresentation(detail).label}
+              {statusPresentation(detail, academyMode).label}
             </span>
             <dl className={styles.detailGrid}>
               <div>
@@ -1047,6 +1215,81 @@ export function StudentReviewList({
                 <dd>{formatDate(detail.submittedAt)}</dd>
               </div>
             </dl>
+            {academyMode === "subscription" ? (
+              <div className={styles.subscriptionBox}>
+                <strong>Subscription</strong>
+                <p>
+                  {detail.subscription
+                    ? `${planLabel(detail.subscription.planId)} plan, ${detail.subscription.status}${
+                        detail.subscription.periodEnd
+                          ? `, paid until ${formatDate(detail.subscription.periodEnd)}`
+                          : ""
+                      }.`
+                    : "This student is not on a plan yet."}
+                </p>
+                {detail.paymentProof ? (
+                  <div className={styles.proofPreview}>
+                    <strong>
+                      Proof of payment for {planLabel(detail.paymentProof.planId)}
+                      {detail.paymentProof.uploadedAt
+                        ? ` – sent ${formatDate(detail.paymentProof.uploadedAt)}`
+                        : ""}
+                    </strong>
+                    {paymentPreview?.id === detail.id && paymentPreview.url ? (
+                      paymentPreview.isPdf ? (
+                        <a href={paymentPreview.url} rel="noreferrer" target="_blank">
+                          <ExternalLink size={15} /> Open the PDF proof of payment
+                        </a>
+                      ) : (
+                        <a
+                          href={paymentPreview.url}
+                          rel="noreferrer"
+                          target="_blank"
+                          title="Open full size"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            alt={`Proof of payment sent by ${detail.studentName}`}
+                            src={paymentPreview.url}
+                          />
+                        </a>
+                      )
+                    ) : paymentPreview?.id === detail.id && paymentPreview.failed ? (
+                      <p>The proof of payment could not be loaded.</p>
+                    ) : (
+                      <p>
+                        <Loader2 className={styles.spin} size={16} /> Loading proof of payment…
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <p className={styles.mutedNote}>No proof of payment sent.</p>
+                )}
+                <div className={styles.xmCheckRow}>
+                  <select
+                    aria-label="Plan to switch on"
+                    onChange={(event) => setActivatePlan(event.target.value as PlanId)}
+                    value={activatePlan}
+                  >
+                    {SUBSCRIPTION_PLANS.map((plan) => (
+                      <option key={plan.id} value={plan.id}>
+                        {plan.label} – R{plan.amountZAR}/month
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    disabled={activating}
+                    onClick={() => activateSubscription(detail)}
+                    type="button"
+                  >
+                    {activating ? <Loader2 className={styles.spin} size={15} /> : <Check size={15} />}
+                    Switch on for 1 month
+                  </button>
+                </div>
+                {activateError ? <p className={styles.error}>{activateError}</p> : null}
+              </div>
+            ) : null}
+            {academyMode === "xm" ? (
             <div className={styles.xmCheck}>
               <strong>Check XM ID</strong>
               <p>
@@ -1112,6 +1355,7 @@ export function StudentReviewList({
                 </button>
               ) : null}
             </div>
+            ) : null}
             {detail.studentReply ? (
               <div className={styles.studentReply}>
                 <strong>Student&apos;s reply</strong>
@@ -1367,6 +1611,105 @@ export function StudentReviewList({
                   </details>
                 ))}
             </div>
+          </div>
+        </div>
+      ) : null}
+
+      {approveAllOpen ? (
+        <div
+          aria-labelledby="approve-all-title"
+          aria-modal="true"
+          className={styles.modalOverlay}
+          role="dialog"
+        >
+          <div className={`${styles.modal} ${styles.bulkModal}`}>
+            <div className={styles.modalHeader}>
+              <div>
+                <p className={styles.eyebrow}>Approve all</p>
+                <h2 id="approve-all-title">Students waiting for review</h2>
+              </div>
+              <button
+                aria-label="Close"
+                disabled={approveAllLoading}
+                onClick={() => setApproveAllOpen(false)}
+                type="button"
+              >
+                <X size={19} />
+              </button>
+            </div>
+            <p className={styles.modalCopy}>
+              {approveAllLoading
+                ? "Loading…"
+                : approveAllDone !== null
+                  ? `${approveAllDone} student${approveAllDone === 1 ? " was" : "s were"} approved.`
+                  : approveAllPreview && approveAllPreview.toApprove.length > 0
+                    ? `${approveAllPreview.toApprove.length} student${
+                        approveAllPreview.toApprove.length === 1 ? " is" : "s are"
+                      } waiting. Check the list, then approve them together. Nobody is changed until you press Approve.`
+                    : "Nobody is waiting for review right now."}
+            </p>
+            {approveAllError ? <p className={styles.error}>{approveAllError}</p> : null}
+            {approveAllPreview ? (
+              <div className={styles.bulkGroups}>
+                {approveAllPreview.toApprove.length > 0 ? (
+                  <details open>
+                    <summary>
+                      {approveAllDone !== null ? "Approved" : "Will be approved"}{" "}
+                      <span>{approveAllPreview.toApprove.length}</span>
+                    </summary>
+                    <ul>
+                      {approveAllPreview.toApprove.map((row) => (
+                        <li key={row.applicationId}>
+                          <strong>{row.name}</strong>
+                          <small>{row.accountId ? `Account ID ${row.accountId}` : "No account ID given"}</small>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : null}
+                {approveAllPreview.heldBack.length > 0 ? (
+                  <details open>
+                    <summary>
+                      Not approved – ID already used by another student{" "}
+                      <span>{approveAllPreview.heldBack.length}</span>
+                    </summary>
+                    <ul>
+                      {approveAllPreview.heldBack.map((row) => (
+                        <li key={row.applicationId}>
+                          <strong>{row.name}</strong>
+                          <small>Account ID {row.accountId} is already verified on another student. Check them one by one.</small>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : null}
+              </div>
+            ) : null}
+            {approveAllPreview &&
+            approveAllPreview.toApprove.length > 0 &&
+            approveAllDone === null ? (
+              <footer className={styles.modalFooter}>
+                <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
+                  <button
+                    disabled={approveAllLoading}
+                    onClick={() => setApproveAllOpen(false)}
+                    type="button"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    className={styles.primaryAction}
+                    disabled={approveAllLoading}
+                    onClick={() => loadApproveAll(true)}
+                    type="button"
+                  >
+                    {approveAllLoading ? <Loader2 className={styles.spin} size={15} /> : <Check size={15} />}
+                    Approve {approveAllPreview.toApprove.length} student
+                    {approveAllPreview.toApprove.length === 1 ? "" : "s"}
+                  </button>
+                </div>
+              </footer>
+            ) : null}
           </div>
         </div>
       ) : null}

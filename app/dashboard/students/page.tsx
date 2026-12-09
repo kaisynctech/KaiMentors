@@ -15,6 +15,7 @@ import {
   type StudentTab,
 } from "@/lib/students";
 import { getMentorWorkspace } from "@/lib/workspace";
+import { XM_ADAPTER_KEY } from "@/lib/broker-verify-copy";
 import styles from "./students.module.css";
 
 const validTabs = new Set<StudentTab>([
@@ -98,6 +99,7 @@ export default async function StudentsPage({
   const workspace = await getMentorWorkspace();
   if (!workspace) redirect("/login");
   const { supabase, traderId, displayName, portal } = workspace;
+  const isSubscriptionAcademy = workspace.accessModel === "subscription";
   const statuses =
     tab === "all" ? null : studentTabStatuses[tab as Exclude<StudentTab, "all">];
   // The queue RPC can't filter on proof, so the pictures tab reads the
@@ -146,7 +148,9 @@ export default async function StudentsPage({
       .eq("status", "rejected"),
     supabase
       .from("trader_broker_accounts")
-      .select("id,broker_id,verification_method,broker:brokers(name)")
+      .select(
+        "id,broker_id,verification_method,is_active,broker:brokers(name,adapter_key,is_active)",
+      )
       .eq("trader_id", traderId)
       .order("created_at"),
     proofOnly
@@ -263,6 +267,14 @@ export default async function StudentsPage({
   // look up the second for this page's rows, scoped to this academy.
   const pageIds = queue.map((application) => application.application_id);
   const resubmittedProof = new Set<string>();
+  const subscriptions = new Map<
+    string,
+    { planId: string; status: string; periodEnd: string | null; createdAt: string }
+  >();
+  const paymentProofs = new Map<
+    string,
+    { planId: string | null; uploadedAt: string | null }
+  >();
   const replies = new Map<
     string,
     { reply: string | null; replyAt: string | null; question: string | null }
@@ -284,6 +296,47 @@ export default async function StudentsPage({
         .not("student_reply", "is", null),
     ]);
     for (const row of proofRows ?? []) resubmittedProof.add(row.id);
+    if (isSubscriptionAcademy) {
+      // Plans and EFT proofs of payment, this academy and this page only.
+      const [{ data: subscriptionRows }, { data: paymentRows }] = await Promise.all([
+        supabase
+          .from("student_subscriptions")
+          .select("student_application_id,plan_id,status,current_period_end,created_at")
+          .eq("trader_id", traderId)
+          .in("student_application_id", pageIds)
+          .order("created_at", { ascending: true }),
+        supabase
+          .from("student_applications")
+          .select("id,payment_proof_plan_id,payment_proof_at")
+          .eq("trader_id", traderId)
+          .in("id", pageIds)
+          .not("payment_proof_path", "is", null),
+      ]);
+      const now = Date.now();
+      for (const row of subscriptionRows ?? []) {
+        if (!row.student_application_id) continue;
+        const running =
+          row.current_period_end && new Date(row.current_period_end).getTime() > now;
+        const previous = subscriptions.get(row.student_application_id);
+        const previousRunning =
+          previous?.periodEnd && new Date(previous.periodEnd).getTime() > now;
+        // Prefer a plan that is still running; otherwise the newest one.
+        if (!previous || running || !previousRunning) {
+          subscriptions.set(row.student_application_id, {
+            planId: row.plan_id,
+            status: row.status,
+            periodEnd: row.current_period_end,
+            createdAt: row.created_at,
+          });
+        }
+      }
+      for (const row of paymentRows ?? []) {
+        paymentProofs.set(row.id, {
+          planId: row.payment_proof_plan_id,
+          uploadedAt: row.payment_proof_at,
+        });
+      }
+    }
     for (const row of replyRows ?? []) {
       replies.set(row.id, {
         reply: row.student_reply,
@@ -310,6 +363,8 @@ export default async function StudentsPage({
     studentReply: replies.get(application.application_id)?.reply ?? null,
     studentReplyAt: replies.get(application.application_id)?.replyAt ?? null,
     infoRequest: replies.get(application.application_id)?.question ?? null,
+    subscription: subscriptions.get(application.application_id) ?? null,
+    paymentProof: paymentProofs.get(application.application_id) ?? null,
     studentName: application.student_name,
     studentEmail: application.student_email,
     profilePhone: application.profile_phone,
@@ -329,6 +384,24 @@ export default async function StudentsPage({
       name: broker?.name ?? "Broker",
     };
   });
+  // Students are checked against XM automatically only with a live XM
+  // connection; every other academy checks them by hand.
+  const hasXmConnection = (connectionResult.data ?? []).some((connection) => {
+    const broker = Array.isArray(connection.broker)
+      ? connection.broker[0] ?? null
+      : connection.broker;
+    return (
+      connection.verification_method === "api" &&
+      connection.is_active !== false &&
+      broker?.adapter_key === XM_ADAPTER_KEY &&
+      broker?.is_active !== false
+    );
+  });
+  const academyMode: "xm" | "manual" | "subscription" = isSubscriptionAcademy
+    ? "subscription"
+    : hasXmConnection
+      ? "xm"
+      : "manual";
   const uniqueBrokers = Array.from(
     new Map(brokers.map((broker) => [broker.id, broker])).values(),
   );
@@ -386,6 +459,7 @@ export default async function StudentsPage({
         </p>
       ) : null}
       <StudentReviewList
+        academyMode={academyMode}
         applications={applications}
         brokers={uniqueBrokers}
         counts={counts}
