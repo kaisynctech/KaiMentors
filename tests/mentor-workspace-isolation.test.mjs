@@ -213,3 +213,17 @@ test("students can change their own email with both codes", async () => {
   // The duplicate-email check still runs for everyone.
   assert.match(request, /That email address is already in use/);
 });
+
+test("student profile: only their own application, never the XM ID or status", async () => {
+  const route = await readFile(path.join(root, "app/api/student/profile/route.ts"), "utf8");
+  assert.match(route, /\.eq\("student_user_id", user\.id\)/);
+  assert.match(route, /\.eq\("trader_id", before\.trader_id\)/);
+  const changes = route.slice(route.indexOf("const changes = {"), route.indexOf("};", route.indexOf("const changes = {")));
+  assert.doesNotMatch(changes, /status|trading_account_number|broker_account_identifier|broker_verified/);
+  const page = await readFile(path.join(root, "app/student/account/page.tsx"), "utf8");
+  assert.match(page, /\.eq\("student_user_id", user\.id\)/);
+  assert.match(page, /\.eq\("trader_id", application\.trader_id\)/);
+  const { profileOptionLabel, PROFILE_YEARS_TRADING } = await import("../lib/student-profile-options.ts");
+  assert.equal(profileOptionLabel(PROFILE_YEARS_TRADING, "1_to_3"), "1–3 years");
+  assert.equal(profileOptionLabel(PROFILE_YEARS_TRADING, "nope"), null);
+});

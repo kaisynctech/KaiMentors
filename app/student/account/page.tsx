@@ -1,13 +1,24 @@
 import { redirect } from "next/navigation";
 import { OwnerEmailChangeForm } from "@/components/owner-email-change-form";
+import { StudentProfileForm } from "@/components/student-profile-form";
 import { StudentShell } from "@/components/student-shell";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { loadStudentSessionContext } from "@/lib/student-access-server";
 import { getStudentAcademyContext, getStudentLoginHref } from "@/lib/student-routing";
 
 export const dynamic = "force-dynamic";
 
-/** Student's own account: change the email they sign in with. */
+const STATUS_LABELS: Record<string, string> = {
+  verified: "Verified",
+  pending: "Waiting for verification",
+  processing: "Being checked",
+  manual_review: "With your mentor for review",
+  needs_more_information: "Your mentor needs more information",
+  rejected: "Not approved",
+};
+
+/** Student's own account: their profile for this academy, and their email. */
 export default async function StudentAccountPage({
   searchParams,
 }: {
@@ -24,8 +35,23 @@ export default async function StudentAccountPage({
 
   const ctx = await loadStudentSessionContext(supabase, user.id, academy);
   if (!ctx) redirect(academy.joinAcademyPath);
-  const { application, portal, hasModuleAccess } = ctx;
+  const { application, portal, hasModuleAccess, isAcademyStaff } = ctx;
   const displayName = ctx.fullName?.trim() || user.email?.split("@")[0] || "Student";
+
+  // Staff previewing the academy have no application of their own.
+  const admin = createAdminClient();
+  const { data: profile } =
+    !isAcademyStaff && admin
+      ? await admin
+          .from("student_applications")
+          .select(
+            "id,status,full_name,phone_number,country,province,trading_level,years_trading,trading_challenge,notifications_opt_in,trading_account_number,broker_account_identifier,created_at,verified_at",
+          )
+          .eq("id", application.id)
+          .eq("student_user_id", user.id)
+          .eq("trader_id", application.trader_id)
+          .maybeSingle()
+      : { data: null };
 
   return (
     <StudentShell
@@ -38,17 +64,49 @@ export default async function StudentAccountPage({
       querySuffix={academy.querySuffix}
       traderId={application.trader_id}
     >
-      <div style={{ padding: "36px 40px 60px", maxWidth: 620 }}>
+      <div style={{ padding: "36px 40px 60px", maxWidth: 760 }}>
         <p className="eyebrow">{portal.portal_name}</p>
         <h1 style={{ fontSize: 30, letterSpacing: "-0.04em", margin: "4px 0 8px" }}>
           My account
         </h1>
         <p style={{ color: "var(--muted, #667085)", margin: "0 0 24px" }}>
-          Change the email you sign in with. We send a code to your current
-          email and one to the new email, and you enter both. Your XM ID,
-          courses and progress stay on this account.
+          Your details for {portal.portal_name}. Keep them up to date so your
+          mentor can reach you.
         </p>
-        <OwnerEmailChangeForm currentEmail={user.email ?? ""} />
+        {profile ? (
+          <StudentProfileForm
+            facts={{
+              academyName: portal.portal_name,
+              email: user.email ?? "",
+              joinedAt: profile.created_at,
+              statusLabel: STATUS_LABELS[profile.status] ?? profile.status,
+              verifiedAt: profile.verified_at,
+              xmId:
+                (profile.trading_account_number ?? profile.broker_account_identifier ?? "")
+                  .replace(/^#+/, "")
+                  .trim() || null,
+            }}
+            initial={{
+              applicationId: profile.id,
+              country: profile.country ?? "",
+              fullName: profile.full_name ?? displayName,
+              notificationsOptIn: profile.notifications_opt_in === true,
+              phoneNumber: profile.phone_number ?? "",
+              province: profile.province ?? "",
+              tradingChallenge: profile.trading_challenge ?? "",
+              tradingLevel: profile.trading_level ?? "",
+              yearsTrading: profile.years_trading ?? "",
+            }}
+          />
+        ) : null}
+        <div style={{ marginTop: 20 }}>
+          <p style={{ color: "var(--muted, #667085)", margin: "0 0 12px" }}>
+            Change the email you sign in with. We send a code to your current
+            email and one to the new email, and you enter both. Your XM ID,
+            courses and progress stay on this account.
+          </p>
+          <OwnerEmailChangeForm currentEmail={user.email ?? ""} />
+        </div>
       </div>
     </StudentShell>
   );
