@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { resolveActiveTraderId } from "@/lib/active-workspace";
 
 const createSchema = z
   .object({
@@ -18,13 +19,8 @@ async function getMembership(supabase: Awaited<ReturnType<typeof createClient>>)
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
-  const { data: membership } = await supabase
-    .from("trader_members")
-    .select("trader_id")
-    .eq("user_id", user.id)
-    .order("created_at")
-    .limit(1)
-    .maybeSingle();
+  const activeTraderId = await resolveActiveTraderId(supabase, user.id);
+  const membership = activeTraderId ? { trader_id: activeTraderId } : null;
   return membership ? { user, tid: membership.trader_id, uid: user.id } : null;
 }
 

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ACADEMY_IMAGE_MAX_BYTES, ACADEMY_VIDEO_MAX_BYTES, fileTooLargeMessage } from "@/lib/media-limits";
+import { resolveActiveTraderId } from "@/lib/active-workspace";
 
 const uploadSchema = z.object({
   accountId: z.string().uuid(),
@@ -34,13 +35,8 @@ async function getWorkspace() {
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const { data: membership } = await supabase
-    .from("trader_members")
-    .select("trader_id")
-    .eq("user_id", user.id)
-    .order("created_at")
-    .limit(1)
-    .maybeSingle();
+  const activeTraderId = await resolveActiveTraderId(supabase, user.id);
+  const membership = activeTraderId ? { trader_id: activeTraderId } : null;
   if (!membership) return null;
 
   return { supabase, traderId: membership.trader_id };

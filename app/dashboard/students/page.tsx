@@ -236,6 +236,22 @@ export default async function StudentsPage({
     });
   }
 
+  // Students can send proof two ways: the original application upload
+  // (screenshot_path) or a later resubmission from the student portal
+  // (verification_screenshot_path). The queue RPC only returns the first, so
+  // look up the second for this page's rows, scoped to this academy.
+  const pageIds = queue.map((application) => application.application_id);
+  const resubmittedProof = new Set<string>();
+  if (pageIds.length > 0) {
+    const { data: proofRows } = await supabase
+      .from("student_applications")
+      .select("id")
+      .eq("trader_id", traderId)
+      .in("id", pageIds)
+      .not("verification_screenshot_path", "is", null);
+    for (const row of proofRows ?? []) resubmittedProof.add(row.id);
+  }
+
   const applications: StudentApplicationRow[] = queue.map((application) => ({
     id: application.application_id,
     status: application.application_status,
@@ -247,7 +263,9 @@ export default async function StudentsPage({
     tradingAccountNumber: application.trading_account_number,
     brokerAccountIdentifier: application.broker_account_identifier,
     platformAccountNumber: application.platform_account_number,
-    hasProof: Boolean(application.screenshot_path),
+    hasProof:
+      Boolean(application.screenshot_path) ||
+      resubmittedProof.has(application.application_id),
     studentName: application.student_name,
     studentEmail: application.student_email,
     profilePhone: application.profile_phone,

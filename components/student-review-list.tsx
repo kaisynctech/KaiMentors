@@ -25,6 +25,7 @@ import {
   affiliateMismatchStatusLabel,
   isAffiliateMismatchReason,
   isXmBrokerName,
+  reviewNoteLabel,
 } from "@/lib/broker-verify-copy";
 import {
   reviewableStatuses,
@@ -753,9 +754,10 @@ export function StudentReviewList({
               <div className={styles.reviewNote}>
                 <strong>Latest review note</strong>
                 <p>
-                  {isAffiliateMismatchReason(detail.statusReason)
-                    ? affiliateMismatchStatusLabel(isXmBrokerName(detail.brokerName))
-                    : detail.statusReason}
+                  {reviewNoteLabel(
+                    detail.statusReason,
+                    isXmBrokerName(detail.brokerName),
+                  )}
                 </p>
               </div>
             ) : null}

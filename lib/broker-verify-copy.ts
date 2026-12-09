@@ -50,3 +50,43 @@ export function duplicateBrokerIdMessage(isXm: boolean) {
     ? "This XM account number is already linked to another student in this academy. Please enter your own XM account number below to regain access."
     : "This account number is already linked to another student in this academy. Please enter your own account number below to regain access.";
 }
+
+// Codes the automatic broker check stores in student_applications.status_reason.
+// Mentors write free text there too, which is shown unchanged.
+const REVIEW_NOTE_CODES: Record<string, (isXm: boolean) => string> = {
+  AFFILIATE_MATCH: (isXm) =>
+    isXm
+      ? "Verified automatically: the XM account is under this academy."
+      : "Verified automatically: the account is under this academy.",
+  AFFILIATE_MATCH_ARCHIVED: () =>
+    "Verified automatically from the academy's earlier partner records.",
+  AFFILIATE_MISMATCH: (isXm) => affiliateMismatchStatusLabel(isXm),
+  BROKER_ID_ALREADY_VERIFIED: (isXm) =>
+    isXm
+      ? "This XM account number is already verified for another student in this academy."
+      : "This account number is already verified for another student in this academy.",
+  ACCOUNT_ID_REQUIRED: () => "No account number was entered.",
+  ADAPTER_ERROR: () =>
+    "The automatic broker check failed. Review this student manually.",
+  ADAPTER_CONFIGURATION_INCOMPLETE: () =>
+    "The academy's broker connection isn't fully set up, so the automatic check couldn't run.",
+  XM_UNAUTHORIZED: () =>
+    "XM rejected the academy's partner login, so the automatic check couldn't run.",
+  XM_GATEWAY_UNAUTHORIZED: () =>
+    "XM rejected the academy's partner login, so the automatic check couldn't run.",
+  XM_TIMEOUT: () => "XM didn't respond in time, so the automatic check couldn't run.",
+  XM_NETWORK_ERROR: () =>
+    "XM couldn't be reached, so the automatic check couldn't run.",
+  XM_BAD_REQUEST: () =>
+    "XM couldn't check this account number. Check the number manually.",
+};
+
+export function reviewNoteLabel(reason: string, isXm: boolean) {
+  const known = REVIEW_NOTE_CODES[reason];
+  if (known) return known(isXm);
+  if (/^[A-Z][A-Z0-9_]+$/.test(reason)) {
+    const words = reason.toLowerCase().replace(/_/g, " ");
+    return `Automatic check: ${words.charAt(0).toUpperCase()}${words.slice(1)}.`;
+  }
+  return reason;
+}

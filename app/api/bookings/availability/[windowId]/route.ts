@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { resolveActiveTraderId } from "@/lib/active-workspace";
 
 const paramsSchema = z.object({ windowId: z.string().uuid() });
 const patchSchema = z.object({
@@ -22,13 +23,8 @@ export async function PATCH(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  const { data: membership } = await supabase
-    .from("trader_members")
-    .select("trader_id")
-    .eq("user_id", user.id)
-    .order("created_at")
-    .limit(1)
-    .maybeSingle();
+  const activeTraderId = await resolveActiveTraderId(supabase, user.id);
+  const membership = activeTraderId ? { trader_id: activeTraderId } : null;
   if (!membership) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
 
   const parsed = patchSchema.safeParse(await request.json().catch(() => null));
@@ -63,13 +59,8 @@ export async function DELETE(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  const { data: membership } = await supabase
-    .from("trader_members")
-    .select("trader_id")
-    .eq("user_id", user.id)
-    .order("created_at")
-    .limit(1)
-    .maybeSingle();
+  const activeTraderId = await resolveActiveTraderId(supabase, user.id);
+  const membership = activeTraderId ? { trader_id: activeTraderId } : null;
   if (!membership) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
 
   const { error } = await supabase

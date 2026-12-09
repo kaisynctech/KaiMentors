@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createNotification } from "@/lib/notifications";
+import { resolveActiveTraderId } from "@/lib/active-workspace";
 
 const paramsSchema = z.object({ bookingId: z.string().uuid() });
 
@@ -53,13 +54,8 @@ export async function PATCH(
     .maybeSingle();
   if (!booking) return NextResponse.json({ error: "Booking not found." }, { status: 404 });
 
-  const { data: membership } = await supabase
-    .from("trader_members")
-    .select("trader_id")
-    .eq("user_id", user.id)
-    .order("created_at")
-    .limit(1)
-    .maybeSingle();
+  const activeTraderId = await resolveActiveTraderId(supabase, user.id);
+  const membership = activeTraderId ? { trader_id: activeTraderId } : null;
   const isMentor = membership?.trader_id === booking.trader_id;
   const isStudent = booking.student_user_id === user.id;
   if (!isMentor && !isStudent) {

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { syncGroupGrants } from "@/lib/content-access-grants";
+import { resolveActiveTraderId } from "@/lib/active-workspace";
 
 const paramsSchema = z.object({ classId: z.string().uuid() });
 
@@ -34,13 +35,8 @@ async function resolveContext(context: { params: Promise<{ classId: string }> })
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
-  const { data: membership } = await supabase
-    .from("trader_members")
-    .select("trader_id")
-    .eq("user_id", user.id)
-    .order("created_at")
-    .limit(1)
-    .maybeSingle();
+  const activeTraderId = await resolveActiveTraderId(supabase, user.id);
+  const membership = activeTraderId ? { trader_id: activeTraderId } : null;
   if (!membership) return null;
   const params = paramsSchema.safeParse(await context.params);
   if (!params.success) return null;
