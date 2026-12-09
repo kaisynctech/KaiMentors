@@ -263,14 +263,34 @@ export default async function StudentsPage({
   // look up the second for this page's rows, scoped to this academy.
   const pageIds = queue.map((application) => application.application_id);
   const resubmittedProof = new Set<string>();
+  const replies = new Map<
+    string,
+    { reply: string | null; replyAt: string | null; question: string | null }
+  >();
   if (pageIds.length > 0) {
-    const { data: proofRows } = await supabase
-      .from("student_applications")
-      .select("id")
-      .eq("trader_id", traderId)
-      .in("id", pageIds)
-      .not("verification_screenshot_path", "is", null);
+    const [{ data: proofRows }, { data: replyRows }] = await Promise.all([
+      supabase
+        .from("student_applications")
+        .select("id")
+        .eq("trader_id", traderId)
+        .in("id", pageIds)
+        .not("verification_screenshot_path", "is", null),
+      // Students' typed answers to "Request information", this academy only.
+      supabase
+        .from("student_applications")
+        .select("id,student_reply,student_reply_at,info_request")
+        .eq("trader_id", traderId)
+        .in("id", pageIds)
+        .not("student_reply", "is", null),
+    ]);
     for (const row of proofRows ?? []) resubmittedProof.add(row.id);
+    for (const row of replyRows ?? []) {
+      replies.set(row.id, {
+        reply: row.student_reply,
+        replyAt: row.student_reply_at,
+        question: row.info_request,
+      });
+    }
   }
 
   const applications: StudentApplicationRow[] = queue.map((application) => ({
@@ -287,6 +307,9 @@ export default async function StudentsPage({
     hasProof:
       Boolean(application.screenshot_path) ||
       resubmittedProof.has(application.application_id),
+    studentReply: replies.get(application.application_id)?.reply ?? null,
+    studentReplyAt: replies.get(application.application_id)?.replyAt ?? null,
+    infoRequest: replies.get(application.application_id)?.question ?? null,
     studentName: application.student_name,
     studentEmail: application.student_email,
     profilePhone: application.profile_phone,

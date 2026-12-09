@@ -67,6 +67,8 @@ const REVIEW_NOTE_CODES: Record<string, (isXm: boolean) => string> = {
   ACCOUNT_ID_REQUIRED: () => "No account number was entered.",
   PROOF_RESUBMITTED: () =>
     "The student sent a new picture after you asked for more information.",
+  STUDENT_REPLIED: () =>
+    "The student replied to your request. Their reply is below.",
   ADAPTER_ERROR: () =>
     "The automatic broker check failed. Review this student manually.",
   ADAPTER_CONFIGURATION_INCOMPLETE: () =>

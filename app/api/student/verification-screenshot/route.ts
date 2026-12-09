@@ -55,7 +55,7 @@ export async function PATCH(request: Request) {
   // Find the application scoped to this portal + student.
   const { data: application } = await supabase
     .from("student_applications")
-    .select("id, trader_id, status, review_version, trader_broker_account_id")
+    .select("id, trader_id, status, status_reason, review_version, trader_broker_account_id")
     .eq("student_user_id", user.id)
     .eq("portal_id", portalId)
     // needs_more_information: the mentor asked for this picture.
@@ -96,6 +96,8 @@ export async function PATCH(request: Request) {
             verification_screenshot_path: storagePath,
             status: "pending",
             status_reason: PROOF_RESUBMITTED_REASON,
+            // Keep the mentor's question next to the student's answer.
+            info_request: application.status_reason ?? null,
             review_version: (application.review_version ?? 0) + 1,
           }
         : { verification_screenshot_path: storagePath },

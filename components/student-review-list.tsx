@@ -28,7 +28,9 @@ import {
   reviewNoteLabel,
 } from "@/lib/broker-verify-copy";
 import {
+  hasStudentReplyToReview,
   isPictureAwaitingReview,
+  STUDENT_REPLIED_LABEL,
   isVerifiedWithoutBrokerId,
   VERIFIED_NO_XM_ID_LABEL,
   PICTURE_UPLOADED_LABEL,
@@ -156,6 +158,9 @@ function formatDate(value: string) {
 }
 
 function statusPresentation(application: StudentApplicationRow) {
+  if (hasStudentReplyToReview(application)) {
+    return { label: STUDENT_REPLIED_LABEL, className: styles.pictureUploaded };
+  }
   if (isPictureAwaitingReview(application)) {
     return { label: PICTURE_UPLOADED_LABEL, className: styles.pictureUploaded };
   }
@@ -1107,6 +1112,18 @@ export function StudentReviewList({
                 </button>
               ) : null}
             </div>
+            {detail.studentReply ? (
+              <div className={styles.studentReply}>
+                <strong>Student&apos;s reply</strong>
+                {detail.infoRequest && !/^[A-Z0-9_]+$/.test(detail.infoRequest) ? (
+                  <p className={styles.studentReplyQuestion}>You asked: {detail.infoRequest}</p>
+                ) : null}
+                <p>{detail.studentReply}</p>
+                {detail.studentReplyAt ? (
+                  <small>Sent {formatDate(detail.studentReplyAt)}</small>
+                ) : null}
+              </div>
+            ) : null}
             {detail.statusReason ? (
               <div className={styles.reviewNote}>
                 <strong>Latest review note</strong>

@@ -36,6 +36,10 @@ export interface StudentApplicationRow {
   verificationMethod: VerificationMethod | null;
   tradingLevel: string | null;
   brokerVerified?: boolean;
+  studentReply?: string | null;
+  studentReplyAt?: string | null;
+  /** The mentor's question the student answered. */
+  infoRequest?: string | null;
 }
 
 export function studentBrokerAccountDisplay(row: {
@@ -106,6 +110,20 @@ export function isPictureAwaitingReview(row: {
  * asked for more information, so the mentor sees why the row came back.
  */
 export const PROOF_RESUBMITTED_REASON = "PROOF_RESUBMITTED";
+
+/** Stored in status_reason when a student types a reply to the mentor's request. */
+export const STUDENT_REPLIED_REASON = "STUDENT_REPLIED";
+export const STUDENT_REPLIED_LABEL = "Student replied – needs review";
+
+export function hasStudentReplyToReview(row: {
+  status: VerificationStatus;
+  statusReason: string | null;
+}) {
+  return (
+    row.statusReason === STUDENT_REPLIED_REASON &&
+    (row.status === "pending" || row.status === "manual_review")
+  );
+}
 
 /** A student a mentor approved without any broker account ID on file. */
 export const VERIFIED_NO_XM_ID_LABEL = "Verified – no XM ID";
