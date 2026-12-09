@@ -47,7 +47,7 @@ export function duplicateBrokerIdTitle(isXm: boolean) {
 
 export function duplicateBrokerIdMessage(isXm: boolean) {
   const what = isXm ? "XM ID" : "account number";
-  return `You can't use this ${what} because it is already linked to another account in this academy. Please give us a different ${what}: if you typed it wrong, enter the correct one below and we'll check it again.`;
+  return `You can't use this ${what} because it is already linked to another account in this academy. Please give us a different ${what}: if you typed it wrong, enter the correct one and we'll check it again.`;
 }
 
 // Codes the automatic broker check stores in student_applications.status_reason.

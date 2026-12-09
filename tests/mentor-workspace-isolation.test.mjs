@@ -178,7 +178,7 @@ test("shared XM ID: student is told the ID is taken and asked for another", asyn
   );
   assert.equal(duplicateBrokerIdTitle(true), "This XM ID is already linked to another account.");
   assert.match(duplicateBrokerIdMessage(true), /can't use this XM ID/);
-  assert.match(duplicateBrokerIdMessage(true), /enter the correct one below/);
+  assert.match(duplicateBrokerIdMessage(true), /enter the correct one and we'll check it again/);
   // No other student's email is ever shown to the student.
   assert.doesNotMatch(duplicateBrokerIdMessage(true), /@|sign in with/i);
   const { duplicateAccountClosedNote } = await import("../lib/duplicate-account-copy.ts");
