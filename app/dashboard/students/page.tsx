@@ -9,6 +9,7 @@ import type {
   VerificationStatus,
 } from "@/lib/database.types";
 import {
+  pictureAwaitingStatuses,
   studentTabStatuses,
   type StudentApplicationRow,
   type StudentTab,
@@ -19,6 +20,7 @@ import styles from "./students.module.css";
 const validTabs = new Set<StudentTab>([
   "all",
   "pending",
+  "pictures",
   "needs_information",
   "verified",
   "rejected",
@@ -57,6 +59,12 @@ function firstValue(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
+// A student's picture is either the one sent with the application
+// (screenshot_path) or a later upload from the student portal
+// (verification_screenshot_path).
+const HAS_PROOF_FILTER =
+  "screenshot_path.not.is.null,verification_screenshot_path.not.is.null";
+
 function postgrestSearchNeedle(raw: string) {
   return raw.replace(/[%_,()]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
 }
@@ -92,11 +100,15 @@ export default async function StudentsPage({
   const { supabase, traderId, displayName, portal } = workspace;
   const statuses =
     tab === "all" ? null : studentTabStatuses[tab as Exclude<StudentTab, "all">];
+  // The queue RPC can't filter on proof, so the pictures tab reads the
+  // table directly (same academy scoping, same row shape).
+  const proofOnly = tab === "pictures";
 
   const [
     total,
     verified,
     pending,
+    picturesToCheck,
     needsInformation,
     rejected,
     connectionResult,
@@ -120,6 +132,12 @@ export default async function StudentsPage({
       .from("student_applications")
       .select("*", { count: "exact", head: true })
       .eq("trader_id", traderId)
+      .in("status", pictureAwaitingStatuses)
+      .or(HAS_PROOF_FILTER),
+    supabase
+      .from("student_applications")
+      .select("*", { count: "exact", head: true })
+      .eq("trader_id", traderId)
       .eq("status", "needs_more_information"),
     supabase
       .from("student_applications")
@@ -131,7 +149,9 @@ export default async function StudentsPage({
       .select("id,broker_id,verification_method,broker:brokers(name)")
       .eq("trader_id", traderId)
       .order("created_at"),
-    supabase.rpc("get_student_applications_page", {
+    proofOnly
+      ? Promise.resolve({ data: null, error: null })
+      : supabase.rpc("get_student_applications_page", {
       target_trader_id: traderId,
       target_statuses: statuses,
       target_search: search || null,
@@ -147,17 +167,18 @@ export default async function StudentsPage({
   let isFallback = false;
 
   // Keep the page usable before the local migration is applied remotely.
-  if (queueResult.error) {
-    isFallback = true;
+  if (queueResult.error || proofOnly) {
+    isFallback = Boolean(queueResult.error);
     let fallback = supabase
       .from("student_applications")
       .select(
-        "id,status,status_reason,submitted_at,reviewed_at,phone_number,trading_account_number,platform_account_number,broker_account_identifier,screenshot_path,broker_verified,full_name,profile:profiles!student_user_id(full_name,email,phone),connection:trader_broker_accounts(broker_id,verification_method,broker:brokers(name))",
+        "id,status,status_reason,submitted_at,reviewed_at,review_version,phone_number,trading_account_number,platform_account_number,broker_account_identifier,screenshot_path,broker_verified,full_name,profile:profiles!student_user_id(full_name,email,phone),connection:trader_broker_accounts(broker_id,verification_method,broker:brokers(name))",
         { count: "exact" },
       )
       .eq("trader_id", traderId);
 
     if (statuses) fallback = fallback.in("status", statuses);
+    if (proofOnly) fallback = fallback.or(HAS_PROOF_FILTER);
     if (method) {
       fallback = fallback.eq("connection.verification_method", method);
     }
@@ -213,7 +234,7 @@ export default async function StudentsPage({
         status_reason: application.status_reason,
         submitted_at: application.submitted_at,
         reviewed_at: application.reviewed_at,
-        review_version: 0,
+        review_version: application.review_version ?? 0,
         phone_number: application.phone_number,
         trading_account_number: application.trading_account_number,
         platform_account_number: application.platform_account_number,
@@ -293,6 +314,7 @@ export default async function StudentsPage({
     total: total.count ?? 0,
     verified: verified.count ?? 0,
     pending: pending.count ?? 0,
+    picturesToCheck: picturesToCheck.count ?? 0,
     needsInformation: needsInformation.count ?? 0,
     rejected: rejected.count ?? 0,
   };

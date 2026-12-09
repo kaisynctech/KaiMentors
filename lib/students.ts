@@ -6,6 +6,7 @@ import type {
 export type StudentTab =
   | "all"
   | "pending"
+  | "pictures"
   | "needs_information"
   | "verified"
   | "rejected";
@@ -50,6 +51,7 @@ export function studentBrokerAccountDisplay(row: {
 export interface StudentCounts {
   total: number;
   pending: number;
+  picturesToCheck: number;
   needsInformation: number;
   verified: number;
   rejected: number;
@@ -60,6 +62,8 @@ export const studentTabStatuses: Record<
   VerificationStatus[]
 > = {
   pending: ["pending", "manual_review", "processing"],
+  // Unverified students who sent a picture; the page adds the proof filter.
+  pictures: ["pending", "manual_review", "processing"],
   needs_information: ["needs_more_information"],
   verified: ["verified"],
   rejected: ["rejected"],
@@ -79,3 +83,26 @@ export const statusLabels: Record<VerificationStatus, string> = {
   manual_review: "Manual review",
   needs_more_information: "Needs information",
 };
+
+/** Shown instead of "Pending" when a student has sent a picture to check. */
+export const PICTURE_UPLOADED_LABEL = "Picture uploaded – needs verification";
+
+/** Statuses where an uploaded picture is still waiting for the mentor. */
+export const pictureAwaitingStatuses: VerificationStatus[] = [
+  "pending",
+  "manual_review",
+  "processing",
+];
+
+export function isPictureAwaitingReview(row: {
+  status: VerificationStatus;
+  hasProof: boolean;
+}) {
+  return row.hasProof && pictureAwaitingStatuses.includes(row.status);
+}
+
+/**
+ * Stored in status_reason when a student sends a picture after the mentor
+ * asked for more information, so the mentor sees why the row came back.
+ */
+export const PROOF_RESUBMITTED_REASON = "PROOF_RESUBMITTED";

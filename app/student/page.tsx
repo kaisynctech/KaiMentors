@@ -37,6 +37,7 @@ import {
   isAffiliateMismatchReason,
   isDuplicateBrokerIdReason,
   isXmBrokerName,
+  mentorNoteForStudent,
 } from "@/lib/broker-verify-copy";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -307,17 +308,25 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
     manual_review: {
       icon: <AlertCircle size={22} />,
       iconClass: styles.statusIconInfo,
-      title: "More information is needed.",
+      title: "Your mentor is reviewing your details.",
       body:
-        application.status_reason ??
-        "Your mentor has requested additional details before approving your access.",
+        mentorNoteForStudent(application.status_reason) ??
+        "Your mentor will check your details and approve your access.",
+    },
+    needs_more_information: {
+      icon: <AlertCircle size={22} />,
+      iconClass: styles.statusIconInfo,
+      title: "Your mentor needs more information.",
+      body: mentorNoteForStudent(application.status_reason)
+        ? `Your mentor says: "${mentorNoteForStudent(application.status_reason)}" Upload a picture below that clearly shows your account ID.`
+        : "Upload a picture below that clearly shows your account ID.",
     },
     rejected: {
       icon: <AlertCircle size={22} />,
       iconClass: styles.statusIconRejected,
       title: "Your application could not be approved.",
       body:
-        application.status_reason ??
+        mentorNoteForStudent(application.status_reason) ??
         "Please contact the academy for support.",
     },
     verified: {

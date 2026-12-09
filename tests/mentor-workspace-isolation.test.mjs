@@ -64,3 +64,60 @@ test("automatic review codes read as sentences; mentor notes stay unchanged", ()
   assert.match(reviewNoteLabel("SOME_NEW_CODE", false), /^Automatic check: Some new code\.$/);
   assert.equal(reviewNoteLabel("Please resend a clearer screenshot", true), "Please resend a clearer screenshot");
 });
+
+test("pictures awaiting review get their own label; verified ones do not", async () => {
+  const { isPictureAwaitingReview, PICTURE_UPLOADED_LABEL } = await import(
+    "../lib/students.ts"
+  );
+  assert.equal(isPictureAwaitingReview({ status: "pending", hasProof: true }), true);
+  assert.equal(isPictureAwaitingReview({ status: "manual_review", hasProof: true }), true);
+  assert.equal(isPictureAwaitingReview({ status: "pending", hasProof: false }), false);
+  assert.equal(isPictureAwaitingReview({ status: "verified", hasProof: true }), false);
+  assert.equal(
+    isPictureAwaitingReview({ status: "needs_more_information", hasProof: true }),
+    false,
+  );
+  assert.match(PICTURE_UPLOADED_LABEL, /needs verification/);
+});
+
+test("IDs read from pictures are digits only and never partial", async () => {
+  const { normalizeDetectedAccountId, proofMediaTypeFromPath } = await import(
+    "../lib/proof-id-format.ts"
+  );
+  assert.equal(normalizeDetectedAccountId("335 615-808"), "335615808");
+  assert.equal(normalizeDetectedAccountId("1234"), null);
+  assert.equal(normalizeDetectedAccountId("ABC12345"), null);
+  assert.equal(normalizeDetectedAccountId(null), null);
+  assert.equal(proofMediaTypeFromPath("a/b/resubmission/verification.JPG"), "image/jpeg");
+  assert.equal(proofMediaTypeFromPath("a/b/resubmission/verification.pdf"), null);
+});
+
+test("students never see automatic-check codes as their mentor's note", async () => {
+  const { mentorNoteForStudent } = await import("../lib/broker-verify-copy.ts");
+  assert.equal(mentorNoteForStudent("AFFILIATE_MISMATCH"), null);
+  assert.equal(mentorNoteForStudent("PROOF_RESUBMITTED"), null);
+  assert.equal(mentorNoteForStudent("  "), null);
+  assert.equal(
+    mentorNoteForStudent("Please send a picture of your XM ID"),
+    "Please send a picture of your XM ID",
+  );
+});
+
+test("a picture sent after a mentor's request is accepted and requeued", async () => {
+  const source = await readFile(
+    path.join(root, "app/api/student/verification-screenshot/route.ts"),
+    "utf8",
+  );
+  assert.match(source, /"needs_more_information"\]/);
+  assert.match(source, /status: "pending"/);
+  assert.match(source, /\.eq\("trader_id", application\.trader_id\)/);
+});
+
+test("requesting information emails the student", async () => {
+  const source = await readFile(
+    path.join(root, "app/api/students/review/route.ts"),
+    "utf8",
+  );
+  assert.match(source, /sendMoreInformationRequested/);
+  assert.match(source, /traderIds\.size !== 1/);
+});
