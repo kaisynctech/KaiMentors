@@ -36,6 +36,7 @@ export interface ConversationSummary {
   postPolicy: ConversationPostPolicy;
   createdBy: string;
   isAllStudents: boolean;
+  isMuted?: boolean;
 }
 
 export interface DailySignalSummary {
@@ -72,4 +73,16 @@ export interface ConversationMessage {
   }>;
   reactions?: Array<{ emoji: string; count: number; mine: boolean }>;
   seenCount?: number;
+  replyTo?: {
+    id: string;
+    senderName: string;
+    body: string;
+    deleted: boolean;
+  } | null;
+  mentionedUserIds?: string[];
+  pinned?: boolean;
+  requiresAck?: boolean;
+  ackedByMe?: boolean;
+  ackCount?: number;
+  ackTotal?: number;
 }

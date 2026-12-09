@@ -208,17 +208,18 @@
   min-height: 430px;
   overflow-y: auto;
   flex-direction: column;
-  gap: 11px;
-  padding: 22px;
+  gap: 6px;
+  padding: 14px 16px;
 }
 
 .messageList article {
   position: relative;
   width: fit-content;
-  max-width: min(64%, 440px);
+  min-width: 120px;
+  max-width: min(60%, 380px);
   border: 1px solid #e0e4e6;
   border-radius: 4px 12px 12px;
-  padding: 7px 10px;
+  padding: 5px 9px 6px;
   background: white;
 }
 
@@ -233,8 +234,11 @@
 .messageList article > div {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 8px;
+}
+
+.messageList article > div time {
+  margin-right: auto;
 }
 
 .messageList article strong,
@@ -251,7 +255,7 @@
 }
 
 .messageList article p {
-  margin: 4px 0 0;
+  margin: 2px 0 0;
   font-size: 11px;
   line-height: 1.55;
   white-space: pre-wrap;
@@ -298,29 +302,34 @@
 }
 
 .composer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
-  align-items: end;
-  gap: 9px;
-  padding: 14px;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 7px;
+  padding: 10px 12px;
   border-top: 1px solid var(--border);
   background: white;
 }
 
 .composer textarea {
-  width: 100%;
+  flex: 1 1 180px;
+  min-width: 0;
+  max-height: 120px;
   resize: none;
   border: 1px solid #dce1e4;
-  border-radius: 11px;
+  border-radius: 18px;
   outline: 0;
-  padding: 10px 12px;
+  padding: 9px 13px;
   font-size: 11px;
+  line-height: 1.4;
+  field-sizing: content;
 }
 
 .composer label {
   display: grid;
-  width: 42px;
-  height: 42px;
+  width: 36px;
+  height: 36px;
   place-items: center;
   border: 1px solid #dce1e4;
   border-radius: 10px;
@@ -334,7 +343,6 @@
   opacity: 0;
 }
 
-.composer > button,
 .modal > button {
   display: inline-flex;
   min-height: 42px;
@@ -566,15 +574,15 @@
 .mediaVideo {
   display: block;
   width: 100%;
-  max-width: 220px;
-  max-height: 220px;
+  max-width: 180px;
+  max-height: 150px;
   border-radius: 8px;
   object-fit: cover;
   background: #0b0d0e;
 }
 
 .mediaVideo {
-  max-width: 240px;
+  max-width: 200px;
   margin-top: 6px;
   object-fit: contain;
 }
@@ -587,21 +595,21 @@
 }
 
 .voiceNote audio {
-  width: 190px;
+  width: 170px;
   max-width: 100%;
-  height: 28px;
+  height: 26px;
 }
 
 .messageList article > .documentCard {
   display: flex;
-  width: 200px;
+  width: 180px;
   max-width: 100%;
   align-items: center;
-  gap: 7px;
-  margin-top: 5px;
+  gap: 6px;
+  margin-top: 4px;
   border: 1px solid #dce1e4;
-  border-radius: 8px;
-  padding: 5px 8px;
+  border-radius: 7px;
+  padding: 3px 7px;
   color: #22272b;
   background: #f5f7f7;
   text-align: left;
@@ -611,7 +619,8 @@
 .documentCard span {
   display: grid;
   min-width: 0;
-  gap: 2px;
+  gap: 0;
+  line-height: 1.3;
 }
 
 .messageList article .documentCard strong {
@@ -628,9 +637,9 @@
 
 .pendingFiles {
   display: flex;
+  flex-basis: 100%;
   flex-wrap: wrap;
   gap: 6px;
-  grid-column: 1 / -1;
 }
 
 .pendingFiles > span {
@@ -661,8 +670,6 @@
 }
 
 .composer > .micButton {
-  width: 42px;
-  padding: 0;
   color: #22272b;
   border: 1px solid #dce1e4;
   background: white;
@@ -774,9 +781,19 @@
   font-weight: 800;
 }
 
-.composer > .sendButton {
-  width: 42px;
+.composer > button {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
   padding: 0;
+  color: white;
+  background: #111315;
+  cursor: pointer;
 }
 
 .messageFooter {
@@ -857,4 +874,260 @@
 .memberList time {
   color: #6b747a;
   font-size: 10px;
+}
+
+/* Round 3: replies, mentions, pins, mute, Got it */
+.messageActions {
+  display: inline-flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.messageList article:hover .messageActions,
+.messageList article:focus-within .messageActions {
+  opacity: 1;
+}
+
+.messageActions button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  padding: 2px;
+  color: inherit;
+  background: transparent;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.messageActions button:hover {
+  opacity: 1;
+  background: rgb(127 127 127 / 18%);
+}
+
+.messageList article > div .deleteButton {
+  margin-left: 0;
+}
+
+.pinnedMark {
+  margin-left: 4px;
+  vertical-align: -1px;
+}
+
+.mention {
+  border-radius: 4px;
+  padding: 0 2px;
+  color: #15803d;
+  background: #dcfce7;
+  font-weight: 700;
+}
+
+.ownMessage .mention {
+  color: #bbf7d0;
+  background: rgb(34 197 94 / 22%);
+}
+
+.messageList article > .replyQuote {
+  display: grid;
+  width: 100%;
+  margin-top: 4px;
+  border: 0;
+  border-left: 3px solid #16a34a;
+  border-radius: 6px;
+  padding: 3px 7px;
+  color: inherit;
+  background: rgb(127 127 127 / 12%);
+  text-align: left;
+  cursor: pointer;
+}
+
+.replyQuote strong {
+  color: #16a34a;
+  font-size: 8px;
+}
+
+.replyQuote span {
+  overflow: hidden;
+  font-size: 9px;
+  opacity: 0.8;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flash {
+  outline: 2px solid #16a34a;
+  outline-offset: 2px;
+}
+
+.pinnedBar {
+  display: grid;
+  gap: 2px;
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--border);
+  background: #f7faf8;
+}
+
+.pinnedBar > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pinnedBar > div > button:first-child {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  padding: 2px 0;
+  color: #22272b;
+  background: transparent;
+  font-size: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pinnedBar span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unpinButton {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  padding: 3px;
+  color: #6b747a;
+  background: transparent;
+  cursor: pointer;
+}
+
+.replyBar {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 8px;
+  border-left: 3px solid #16a34a;
+  border-radius: 8px;
+  padding: 5px 8px;
+  background: #f5f7f7;
+}
+
+.replyBar span {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+
+.replyBar strong {
+  color: #16a34a;
+  font-size: 9px;
+}
+
+.replyBar small {
+  overflow: hidden;
+  color: #4b5359;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.replyBar button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  padding: 3px;
+  background: #e3e7e9;
+  cursor: pointer;
+}
+
+.mentionMenu {
+  position: absolute;
+  z-index: 6;
+  bottom: calc(100% - 4px);
+  left: 12px;
+  display: grid;
+  min-width: 200px;
+  overflow: hidden;
+  border: 1px solid #e0e4e6;
+  border-radius: 10px;
+  background: white;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+}
+
+.mentionMenu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 0;
+  padding: 7px 10px;
+  background: white;
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mentionMenu button:hover {
+  background: #f1f4f5;
+}
+
+.mentionMenu small {
+  color: #6b747a;
+  font-size: 9px;
+}
+
+.ackRow {
+  margin-top: 5px;
+}
+
+.ackButton,
+.ackStatus,
+.ackDone {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.ackButton {
+  color: white;
+  background: #16a34a;
+  cursor: pointer;
+}
+
+.ackStatus {
+  color: #15803d;
+  background: #dcfce7;
+  cursor: pointer;
+}
+
+.ackDone {
+  color: #15803d;
+  background: #dcfce7;
+}
+
+.composer > .ackToggleOn {
+  border-color: #16a34a;
+  color: white;
+  background: #16a34a;
+}
+
+.notYet {
+  color: #b45309 !important;
+  background: #fef3c7 !important;
+}
+
+.mutedIcon {
+  flex: none;
+  color: #8a9399;
 }
