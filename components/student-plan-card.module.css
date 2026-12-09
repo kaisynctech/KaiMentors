@@ -1,0 +1,80 @@
+.card {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding: 22px 24px;
+  border: 1px solid var(--border, #e4e7ec);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--muted, #667085);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.planName {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.price {
+  margin: 2px 0 0;
+  color: var(--muted, #667085);
+  font-size: 13px;
+}
+
+.status {
+  margin: 0;
+  font-weight: 600;
+}
+
+.features {
+  margin: 0;
+  padding-left: 18px;
+  color: #475467;
+  font-size: 14px;
+}
+
+.upgrades {
+  display: grid;
+  gap: 10px;
+}
+
+.upgradeGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.upgrade {
+  padding: 14px;
+  border: 1px solid #d7e3f4;
+  border-radius: 12px;
+  background: #f6f9fe;
+}
+
+.desc {
+  margin: 6px 0 0;
+  color: #475467;
+  font-size: 13px;
+}
+
+.note {
+  margin: 0;
+  color: #475467;
+  font-size: 14px;
+}
