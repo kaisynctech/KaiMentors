@@ -40,7 +40,9 @@ export interface XmConnection {
 type Admin = SupabaseClient;
 
 export function normalizeXmId(value: string | null | undefined) {
-  const id = String(value ?? "").replace(/\s+/g, "").trim();
+  // Students sometimes type the ID as "#391693107" (how XM shows it), so drop
+  // the leading "#" and any spaces before checking it.
+  const id = String(value ?? "").replace(/\s+/g, "").replace(/^#+/, "");
   return /^[A-Za-z0-9-]{3,40}$/.test(id) ? id : null;
 }
 
@@ -93,7 +95,13 @@ export async function findIdInUse(
     .eq("trader_id", params.traderId)
     .neq("id", params.excludeApplicationId)
     .or(
-      `trading_account_number.eq.${params.accountId},broker_account_identifier.eq.${params.accountId}`,
+      // Match the ID as saved with or without the "#" XM shows in front of it.
+      [params.accountId, `#${params.accountId}`]
+        .flatMap((value) => [
+          `trading_account_number.eq.${value}`,
+          `broker_account_identifier.eq.${value}`,
+        ])
+        .join(","),
     )
     .order("status", { ascending: false })
     .limit(5);

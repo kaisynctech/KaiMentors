@@ -163,3 +163,11 @@ test("mentor XM checks stay inside the active academy", async () => {
   assert.match(lib, /verify-broker-account\/adapters\/xm-mypartners/);
   assert.match(lib, /\.eq\("trader_id", params\.traderId\)/);
 });
+
+test("mentor XM check reads IDs saved as #391693107", async () => {
+  const lib = await readFile(path.join(root, "lib/xm-mentor-check.ts"), "utf8");
+  // A leading "#" is dropped before the ID is checked...
+  assert.match(lib, /\.replace\(\/\^#\+\/, ""\)/);
+  // ...and duplicates are found whether the other student saved "#" or not.
+  assert.match(lib, /\[params\.accountId, `#\$\{params\.accountId\}`\]/);
+});
