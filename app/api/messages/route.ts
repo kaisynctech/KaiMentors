@@ -102,6 +102,44 @@ export async function GET(request: Request) {
     }
   }
 
+  // Emoji reactions, grouped per message.
+  const messageIds = (data ?? []).map((message) => message.id);
+  const reactionsByMessage = new Map<
+    string,
+    Map<string, { count: number; mine: boolean }>
+  >();
+  if (messageIds.length) {
+    const { data: reactionRows } = await supabase
+      .from("message_reactions")
+      .select("message_id,user_id,emoji")
+      .eq("conversation_id", parsed.data.conversationId)
+      .in("message_id", messageIds);
+    for (const row of reactionRows ?? []) {
+      const byEmoji =
+        reactionsByMessage.get(row.message_id) ??
+        new Map<string, { count: number; mine: boolean }>();
+      const entry = byEmoji.get(row.emoji) ?? { count: 0, mine: false };
+      entry.count += 1;
+      if (row.user_id === user.id) entry.mine = true;
+      byEmoji.set(row.emoji, entry);
+      reactionsByMessage.set(row.message_id, byEmoji);
+    }
+  }
+
+  // Mentors see how many people opened the chat after each message.
+  let readTimes: Array<{ userId: string; lastReadAt: string }> = [];
+  if (isMentor) {
+    const { data: memberRows } = await supabase
+      .from("conversation_members")
+      .select("user_id,last_read_at")
+      .eq("conversation_id", parsed.data.conversationId)
+      .not("last_read_at", "is", null);
+    readTimes = (memberRows ?? []).map((row) => ({
+      userId: row.user_id as string,
+      lastReadAt: row.last_read_at as string,
+    }));
+  }
+
   const messages = [...(data ?? [])].reverse().map((message) => {
     const sender = Array.isArray(message.sender)
       ? message.sender[0] ?? null
@@ -122,6 +160,16 @@ export async function GET(request: Request) {
             fileSize: Number(attachment.file_size ?? 0),
             url: urlByPath.get(attachment.storage_path) ?? null,
           })),
+      reactions: [...(reactionsByMessage.get(message.id) ?? new Map())].map(
+        ([emoji, entry]) => ({ emoji, count: entry.count, mine: entry.mine }),
+      ),
+      seenCount: isMentor
+        ? readTimes.filter(
+            (row) =>
+              row.userId !== message.sender_user_id &&
+              new Date(row.lastReadAt) >= new Date(message.created_at),
+          ).length
+        : undefined,
     };
   });
 

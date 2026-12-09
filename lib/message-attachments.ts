@@ -152,3 +152,6 @@ export function messageErrorText(raw: string | undefined) {
     return "The file did not finish uploading. Please try again.";
   return "The message could not be sent.";
 }
+
+/** Keep in step with message_reactions' check in the database. */
+export const MESSAGE_REACTIONS = ["👍", "❤️", "😂", "😮", "🙏", "🔥"] as const;
