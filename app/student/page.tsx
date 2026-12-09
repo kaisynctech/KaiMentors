@@ -43,6 +43,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getStudentAcademyContext, getStudentLoginHref } from "@/lib/student-routing";
 import { discordConfig, discordNotice, SHARESWORLDWIDE_SLUG } from "@/lib/discord";
+import { VerificationReplyForm } from "@/components/verification-reply-form";
+import { STUDENT_REPLIED_REASON } from "@/lib/students";
 import styles from "./student.module.css";
 
 export const dynamic = "force-dynamic";
@@ -262,6 +264,23 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
     application.broker_account_identifier ??
     ""
   ).trim();
+  // Picture from the join form (screenshot_path) or sent later, and the
+  // student's typed reply to a "more information" request.
+  const extrasAdmin = createAdminClient();
+  const { data: extras } =
+    extrasAdmin && !ctx.isAcademyStaff
+      ? await extrasAdmin
+          .from("student_applications")
+          .select("screenshot_path,student_reply")
+          .eq("id", application.id)
+          .eq("student_user_id", user.id)
+          .maybeSingle()
+      : { data: null };
+  const hasPictureWithMentor = Boolean(
+    application.verification_screenshot_path || extras?.screenshot_path,
+  );
+  const studentReplied = application.status_reason === STUDENT_REPLIED_REASON;
+  const studentReply = (extras?.student_reply as string | null | undefined) ?? null;
   const shouldAutoVerify =
     savedAccountNumber.length >= 3 &&
     showBrokerVerification &&
@@ -284,6 +303,10 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
         ? isXmAcademy
           ? "This XM ID is not under this academy."
           : "This account is not under this academy."
+        : studentReplied
+          ? "Your reply is with your mentor."
+        : awaitingXmId && hasPictureWithMentor
+          ? "Your mentor is checking your picture."
         : awaitingXmId
           ? "You're not verified yet."
           : isXmAcademy
@@ -293,6 +316,10 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
         ? duplicateBrokerIdMessage(isXmAcademy)
         : isAffiliateMismatch
         ? affiliateMismatchMessage(isXmAcademy)
+        : studentReplied
+          ? `${studentReply ? `You wrote: "${studentReply}" ` : ""}Your mentor will read it and get back to you here.`
+        : awaitingXmId && hasPictureWithMentor
+          ? `You sent a picture of your account. Your mentor will check it and approve your access. If you have your ${isXmAcademy ? "XM ID" : "account number"}, you can also enter it below to be verified automatically.`
         : awaitingXmId
           ? isXmAcademy
             ? "Enter your XM client ID below. We check it automatically — your mentor does not review it."
@@ -318,8 +345,8 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
       iconClass: styles.statusIconInfo,
       title: "Your mentor needs more information.",
       body: mentorNoteForStudent(application.status_reason)
-        ? `Your mentor says: "${mentorNoteForStudent(application.status_reason)}" Upload a picture below that clearly shows your account ID.`
-        : "Upload a picture below that clearly shows your account ID.",
+        ? `Your mentor says: "${mentorNoteForStudent(application.status_reason)}" Type your answer below, or upload a picture that clearly shows your account ID.`
+        : "Type your answer below, or upload a picture that clearly shows your account ID.",
     },
     rejected: {
       icon: <AlertCircle size={22} />,
@@ -423,6 +450,10 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
               <p className={styles.statusBody}>{statusDisplay.body}</p>
             </div>
           </div>
+        ) : null}
+
+        {!isSubscriptionPortal && status === "needs_more_information" && !ctx.isAcademyStaff ? (
+          <VerificationReplyForm applicationId={application.id} />
         ) : null}
 
         {portal.slug === SHARESWORLDWIDE_SLUG ? (

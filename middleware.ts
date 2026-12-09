@@ -101,18 +101,16 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(destination, 308);
   }
 
-  // Account setup and password recovery are served in the academy's own
-  // branding on custom domains (see app/domain-sites/[hostname]/).
+  // An academy's custom domain never sends anyone to the platform address:
+  // the platform console and mentor onboarding don't exist here, so they open
+  // this academy's own dashboard instead (which checks sign-in and membership).
   if (
     customDomain &&
     (path.startsWith("/admin") || path.startsWith("/onboarding"))
   ) {
-    const platformUrl = process.env.NEXT_PUBLIC_SITE_URL;
-    if (platformUrl) {
-      return NextResponse.redirect(new URL(path, platformUrl));
-    }
     const destination = request.nextUrl.clone();
-    destination.pathname = "/login";
+    destination.pathname = "/dashboard";
+    destination.search = "";
     return NextResponse.redirect(destination);
   }
 
@@ -338,8 +336,9 @@ export async function middleware(request: NextRequest) {
     const platformUrl =
       process.env.NEXT_PUBLIC_SITE_URL ??
       `${request.nextUrl.protocol}//${request.nextUrl.host}`;
+    // On a custom domain stay on it: its dashboard, never the platform console.
     const destination =
-      profile?.role === "super_admin" ? "/admin" : "/dashboard";
+      !customDomain && profile?.role === "super_admin" ? "/admin" : "/dashboard";
     return copyCookies(
       response,
       NextResponse.redirect(new URL(destination, customDomain ? request.url : platformUrl)),

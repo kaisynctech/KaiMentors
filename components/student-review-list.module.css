@@ -1077,3 +1077,29 @@ p.xmBad {
   font-size: 12px;
   margin-top: 4px;
 }
+
+.studentReply {
+  background: #eff8ff;
+  border: 1px solid #b2ddff;
+  border-radius: 12px;
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+}
+
+.studentReply p {
+  font-size: 14px;
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.studentReply small {
+  color: #667085;
+  font-size: 12px;
+}
+
+.studentReplyQuestion {
+  color: #475467;
+  font-size: 13px !important;
+  font-style: italic;
+}

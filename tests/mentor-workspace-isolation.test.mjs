@@ -227,3 +227,47 @@ test("student profile: only their own application, never the XM ID or status", a
   assert.equal(profileOptionLabel(PROFILE_YEARS_TRADING, "1_to_3"), "1–3 years");
   assert.equal(profileOptionLabel(PROFILE_YEARS_TRADING, "nope"), null);
 });
+
+test("custom domains never send anyone to the platform address", async () => {
+  const middleware = await readFile(path.join(root, "middleware.ts"), "utf8");
+  const block = middleware.slice(
+    middleware.indexOf('(path.startsWith("/admin") || path.startsWith("/onboarding"))'),
+    middleware.indexOf('(path === "/student" || path.startsWith("/student/"))'),
+  );
+  assert.doesNotMatch(block, /NEXT_PUBLIC_SITE_URL/);
+  assert.match(block, /destination\.pathname = "\/dashboard"/);
+  assert.match(middleware, /!customDomain && profile\?\.role === "super_admin" \? "\/admin" : "\/dashboard"/);
+});
+
+test("students can type a reply to a request for more information", async () => {
+  const route = await readFile(
+    path.join(root, "app/api/student/verification-reply/route.ts"),
+    "utf8",
+  );
+  assert.match(route, /\.eq\("student_user_id", user\.id\)/);
+  assert.match(route, /\.eq\("trader_id", application\.trader_id\)/);
+  assert.match(route, /application\.status !== "needs_more_information"/);
+  assert.match(route, /status_reason: STUDENT_REPLIED_REASON/);
+  assert.match(route, /info_request: application\.status_reason/);
+  const migration = await readFile(
+    path.join(root, "supabase/migrations/20261209140000_student_verification_reply.sql"),
+    "utf8",
+  );
+  assert.match(migration, /student_reply text/);
+  assert.match(migration, /char_length\(student_reply\) <= 1000/);
+  const page = await readFile(path.join(root, "app/dashboard/students/page.tsx"), "utf8");
+  const replyQuery = page.slice(page.indexOf("student_reply,student_reply_at"), page.indexOf("student_reply,student_reply_at") + 200);
+  assert.match(replyQuery, /\.eq\("trader_id", traderId\)/);
+  const { hasStudentReplyToReview } = await import("../lib/students.ts");
+  assert.equal(hasStudentReplyToReview({ status: "pending", statusReason: "STUDENT_REPLIED" }), true);
+  assert.equal(hasStudentReplyToReview({ status: "verified", statusReason: "STUDENT_REPLIED" }), false);
+  const { mentorNoteForStudent } = await import("../lib/broker-verify-copy.ts");
+  assert.equal(mentorNoteForStudent("STUDENT_REPLIED"), null);
+});
+
+test("student card says the picture is with the mentor", async () => {
+  const page = await readFile(path.join(root, "app/student/page.tsx"), "utf8");
+  assert.match(page, /Your mentor is checking your picture\./);
+  assert.match(page, /Your reply is with your mentor\./);
+  assert.match(page, /<VerificationReplyForm applicationId=\{application\.id\} \/>/);
+});
