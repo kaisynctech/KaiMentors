@@ -194,11 +194,20 @@ export function MessagesWorkspace({
     setIsMentorServer(Boolean(payload.isMentor));
     if (payload.traderId) setConversationTraderId(String(payload.traderId));
     setSettings({ ...DEFAULT_SETTINGS, ...(payload.settings ?? {}) });
+    const latest = (payload.messages as ConversationMessage[]).at(-1);
     setConversationRows((current) =>
       current.map((conversation) =>
         conversation.id === conversationId
           ? {
               ...conversation,
+              ...(latest
+                ? {
+                    lastMessage: latest.deleted
+                      ? "This message was deleted"
+                      : latest.body,
+                    lastMessageAt: latest.createdAt,
+                  }
+                : {}),
               unread: false,
               postPolicy: payload.postPolicy ?? conversation.postPolicy,
             }
@@ -1454,7 +1463,9 @@ export function MessagesWorkspace({
               ))}
             </ul>
             <h3 className={styles.memberHeading}>
-              {members ? `${members.length} members` : "Members"}
+              {members
+                ? `${members.length} ${members.length === 1 ? "member" : "members"}`
+                : "Members"}
             </h3>
             <div className={styles.memberList}>
               {members === null ? (
