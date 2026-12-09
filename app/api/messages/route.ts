@@ -2,23 +2,16 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import {
+  attachmentKind,
+  MAX_MESSAGE_FILE_BYTES,
+  messageErrorText,
+  normalizeMimeType,
+} from "@/lib/message-attachments";
 
 const querySchema = z.object({
   conversationId: z.string().uuid(),
 });
-const allowedAttachmentTypes = new Set([
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-  "application/pdf",
-  "audio/mpeg",
-  "audio/mp4",
-  "audio/webm",
-]);
-
-function safeFileName(name: string) {
-  return name.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-120) || "attachment";
-}
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -48,7 +41,9 @@ export async function GET(request: Request) {
 
   const { data: conversation } = await supabase
     .from("conversations")
-    .select("id,trader_id,type,post_policy")
+    .select(
+      "id,trader_id,type,post_policy,allow_photos_videos,allow_documents,allow_voice_notes,slow_mode_seconds",
+    )
     .eq("id", parsed.data.conversationId)
     .maybeSingle();
 
@@ -59,10 +54,9 @@ export async function GET(request: Request) {
   const { data, error } = await supabase
     .from("messages")
     .select(
-      "id,body,sender_user_id,created_at,sender:profiles!sender_user_id(full_name),attachments:message_attachments(id,file_name,mime_type)",
+      "id,body,sender_user_id,created_at,deleted_at,sender:profiles!sender_user_id(full_name),attachments:message_attachments(id,file_name,mime_type,file_size,storage_path)",
     )
     .eq("conversation_id", parsed.data.conversationId)
-    .is("deleted_at", null)
     .order("created_at", { ascending: false })
     .limit(100);
 
@@ -90,21 +84,44 @@ export async function GET(request: Request) {
     target_conversation_id: parsed.data.conversationId,
   });
 
+  // One signed link per file (1 hour) so pictures, videos and voice notes
+  // play inside the chat. Signed with the reader's own session, so storage
+  // rules still decide who can see what.
+  const paths = (data ?? []).flatMap((message) =>
+    message.deleted_at
+      ? []
+      : (message.attachments ?? []).map((attachment) => attachment.storage_path),
+  );
+  const urlByPath = new Map<string, string>();
+  if (paths.length) {
+    const { data: signed } = await supabase.storage
+      .from("message-attachments")
+      .createSignedUrls(paths, 3600);
+    for (const entry of signed ?? []) {
+      if (entry.path && entry.signedUrl) urlByPath.set(entry.path, entry.signedUrl);
+    }
+  }
+
   const messages = [...(data ?? [])].reverse().map((message) => {
     const sender = Array.isArray(message.sender)
       ? message.sender[0] ?? null
       : message.sender;
     return {
       id: message.id,
-      body: message.body,
+      body: message.deleted_at ? "" : message.body,
+      deleted: Boolean(message.deleted_at),
       senderUserId: message.sender_user_id,
       senderName: sender?.full_name ?? "User",
       createdAt: message.created_at,
-      attachments: (message.attachments ?? []).map((attachment) => ({
-        id: attachment.id,
-        fileName: attachment.file_name,
-        mimeType: attachment.mime_type,
-      })),
+      attachments: message.deleted_at
+        ? []
+        : (message.attachments ?? []).map((attachment) => ({
+            id: attachment.id,
+            fileName: attachment.file_name,
+            mimeType: attachment.mime_type,
+            fileSize: Number(attachment.file_size ?? 0),
+            url: urlByPath.get(attachment.storage_path) ?? null,
+          })),
     };
   });
 
@@ -113,11 +130,50 @@ export async function GET(request: Request) {
     userId: user.id,
     canPost,
     postPolicy,
+    isMentor: Boolean(isMentor),
+    traderId: conversation.trader_id,
+    settings: {
+      postPolicy,
+      allowPhotosVideos: conversation.allow_photos_videos !== false,
+      allowDocuments: conversation.allow_documents !== false,
+      allowVoiceNotes: conversation.allow_voice_notes !== false,
+      slowModeSeconds: Number(conversation.slow_mode_seconds ?? 0),
+    },
     conversationType: conversation.type,
   });
 }
 
+const postSchema = z
+  .object({
+    conversationId: z.string().uuid(),
+    clientMessageId: z.string().uuid(),
+    body: z.string().trim().max(5000).default(""),
+    attachment: z
+      .object({
+        path: z.string().min(3).max(600),
+        name: z.string().trim().min(1).max(255),
+        mimeType: z.string().min(3).max(200),
+        size: z.number().int().positive().max(MAX_MESSAGE_FILE_BYTES),
+      })
+      .optional(),
+  })
+  .refine((value) => value.body || value.attachment, {
+    message: "A message or attachment is required.",
+  });
+
+// Files are uploaded by the browser straight to storage (so large videos
+// work); this only records the message. The database checks the path,
+// that the file exists and was uploaded by this person, and the group's
+// settings.
 export async function POST(request: Request) {
+  const parsed = postSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Write a message or attach a file." },
+      { status: 400 },
+    );
+  }
+
   const supabase = await createClient();
   if (!supabase) {
     return NextResponse.json(
@@ -132,120 +188,82 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
   }
 
-  const formData = await request.formData();
-  const parsed = z
-    .object({
-      conversationId: z.string().uuid(),
-      clientMessageId: z.string().uuid(),
-      body: z.string().trim().max(5000),
-    })
-    .superRefine((value, context) => {
-      const attachment = formData.get("attachment");
-      if (
-        !value.body &&
-        (!(attachment instanceof File) || attachment.size === 0)
-      ) {
-        context.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "A message or attachment is required.",
-        });
-      }
-    })
-    .safeParse({
-      conversationId: formData.get("conversationId"),
-      clientMessageId: formData.get("clientMessageId"),
-      body: formData.get("body") ?? "",
-    });
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Write a message or attach a file." },
-      { status: 400 },
-    );
-  }
-
-  const attachment = formData.get("attachment");
-  if (
-    attachment instanceof File &&
-    attachment.size > 0 &&
-    (!allowedAttachmentTypes.has(attachment.type) ||
-      attachment.size > 25 * 1024 * 1024)
-  ) {
+  const attachment = parsed.data.attachment;
+  const mimeType = attachment
+    ? normalizeMimeType(attachment.mimeType, attachment.name)
+    : null;
+  if (attachment && (!mimeType || !attachmentKind(mimeType))) {
     return NextResponse.json(
       {
         error:
-          "Attachments must be images, PDFs, or audio files smaller than 25 MB.",
+          "That file type can't be sent. Send pictures, videos, voice notes, PDFs or Office documents.",
       },
       { status: 400 },
     );
   }
 
-  const { data: conversation } = await supabase
-    .from("conversations")
-    .select("id,trader_id")
-    .eq("id", parsed.data.conversationId)
-    .maybeSingle();
-  if (!conversation) {
-    return NextResponse.json({ error: "Conversation not found." }, { status: 404 });
-  }
-
-  let storagePath: string | null = null;
-  if (attachment instanceof File && attachment.size > 0) {
-    const admin = createAdminClient();
-    if (!admin) {
-      return NextResponse.json(
-        { error: "Message attachments are not configured." },
-        { status: 503 },
-      );
-    }
-    const fileName = safeFileName(attachment.name);
-    storagePath = `${conversation.trader_id}/${conversation.id}/${parsed.data.clientMessageId}/${fileName}`;
-    const { error: uploadError } = await admin.storage
-      .from("message-attachments")
-      .upload(storagePath, attachment, {
-        cacheControl: "3600",
-        contentType: attachment.type,
-        upsert: false,
-      });
-    if (uploadError) {
-      return NextResponse.json(
-        { error: "The attachment could not be uploaded." },
-        { status: 400 },
-      );
-    }
-
-  }
-
   const { data: messageId, error: messageError } = await supabase.rpc(
     "create_conversation_message",
     {
-      target_conversation_id: conversation.id,
+      target_conversation_id: parsed.data.conversationId,
       target_client_message_id: parsed.data.clientMessageId,
       target_body: parsed.data.body,
-      target_attachment_path: storagePath,
-      target_attachment_name:
-        attachment instanceof File && attachment.size > 0
-          ? attachment.name.slice(0, 255)
-          : null,
-      target_attachment_mime_type:
-        attachment instanceof File && attachment.size > 0
-          ? attachment.type
-          : null,
-      target_attachment_size:
-        attachment instanceof File && attachment.size > 0
-          ? attachment.size
-          : null,
+      target_attachment_path: attachment?.path ?? null,
+      target_attachment_name: attachment?.name ?? null,
+      target_attachment_mime_type: mimeType,
+      target_attachment_size: attachment?.size ?? null,
     },
   );
   if (messageError || !messageId) {
-    if (storagePath) {
-      const admin = createAdminClient();
-      await admin?.storage.from("message-attachments").remove([storagePath]);
+    if (attachment) {
+      await supabase.storage.from("message-attachments").remove([attachment.path]);
     }
     return NextResponse.json(
-      { error: "The message could not be sent." },
+      { error: messageErrorText(messageError?.message) },
       { status: 400 },
     );
   }
 
   return NextResponse.json({ messageId }, { status: 201 });
+}
+
+export async function DELETE(request: Request) {
+  const parsed = z
+    .object({ messageId: z.string().uuid() })
+    .safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid message." }, { status: 400 });
+  }
+  const supabase = await createClient();
+  if (!supabase) {
+    return NextResponse.json(
+      { error: "Messaging is not configured." },
+      { status: 503 },
+    );
+  }
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
+  }
+
+  const { data: paths, error } = await supabase.rpc(
+    "delete_conversation_message",
+    { target_message_id: parsed.data.messageId },
+  );
+  if (error) {
+    return NextResponse.json(
+      { error: "You can't delete this message." },
+      { status: 403 },
+    );
+  }
+  const storagePaths = ((paths ?? []) as unknown[]).filter(
+    (path): path is string => typeof path === "string",
+  );
+  if (storagePaths.length) {
+    const admin = createAdminClient();
+    await admin?.storage.from("message-attachments").remove(storagePaths);
+  }
+  return NextResponse.json({ deleted: true });
 }

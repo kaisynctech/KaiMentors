@@ -48,9 +48,18 @@ export interface DailySignalSummary {
   createdAt: string;
 }
 
+export interface ConversationSettings {
+  postPolicy: ConversationPostPolicy;
+  allowPhotosVideos: boolean;
+  allowDocuments: boolean;
+  allowVoiceNotes: boolean;
+  slowModeSeconds: number;
+}
+
 export interface ConversationMessage {
   id: string;
   body: string;
+  deleted?: boolean;
   senderUserId: string;
   senderName: string;
   createdAt: string;
@@ -58,5 +67,7 @@ export interface ConversationMessage {
     id: string;
     fileName: string;
     mimeType: string;
+    fileSize?: number;
+    url?: string | null;
   }>;
 }

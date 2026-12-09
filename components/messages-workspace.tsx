@@ -2,12 +2,18 @@
 
 import {
   Bell,
+  FileText,
   FileUp,
+  Info,
   Loader2,
   MessageCircle,
+  Mic,
   Plus,
   Search,
   Send,
+  Settings,
+  Square,
+  Trash2,
   TrendingUp,
   UsersRound,
   X,
@@ -24,12 +30,62 @@ import {
 import type {
   CommunityStudent,
   ConversationMessage,
+  ConversationSettings,
   ConversationSummary,
   DailySignalSummary,
   WorkspaceMentor,
 } from "@/lib/community";
+import {
+  acceptList,
+  attachmentKind,
+  formatFileSize,
+  isKindAllowed,
+  MAX_MESSAGE_FILE_BYTES,
+  normalizeMimeType,
+  PLACEHOLDER_BODIES,
+  safeStorageFileName,
+} from "@/lib/message-attachments";
 import { createClient } from "@/lib/supabase/browser";
 import styles from "./messages-workspace.module.css";
+
+const DEFAULT_SETTINGS: ConversationSettings = {
+  postPolicy: "mentors_only",
+  allowPhotosVideos: true,
+  allowDocuments: true,
+  allowVoiceNotes: true,
+  slowModeSeconds: 0,
+};
+
+const SLOW_MODE_OPTIONS = [
+  { value: 0, label: "Off" },
+  { value: 10, label: "10 seconds" },
+  { value: 30, label: "30 seconds" },
+  { value: 60, label: "1 minute" },
+  { value: 300, label: "5 minutes" },
+  { value: 900, label: "15 minutes" },
+  { value: 3600, label: "1 hour" },
+];
+
+const MAX_VOICE_NOTE_SECONDS = 300;
+
+interface GroupMember {
+  userId: string;
+  fullName: string;
+  isMentor: boolean;
+  isYou: boolean;
+}
+
+function slowModeLabel(seconds: number) {
+  return (
+    SLOW_MODE_OPTIONS.find((option) => option.value === seconds)?.label ??
+    `${seconds} seconds`
+  );
+}
+
+function formatDuration(seconds: number) {
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
+}
 
 export function MessagesWorkspace({
   conversations,
@@ -76,6 +132,22 @@ export function MessagesWorkspace({
   const [search, setSearch] = useState("");
   const [threadSearch, setThreadSearch] = useState("");
   const [error, setError] = useState("");
+  const [settings, setSettings] = useState<ConversationSettings>(DEFAULT_SETTINGS);
+  const [isMentorServer, setIsMentorServer] = useState(mode === "mentor");
+  const [conversationTraderId, setConversationTraderId] = useState(traderId);
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [sendStatus, setSendStatus] = useState("");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [members, setMembers] = useState<GroupMember[] | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [recording, setRecording] = useState(false);
+  const [recordSeconds, setRecordSeconds] = useState(0);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const discardRecordingRef = useRef(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const conversationRowsRef = useRef(conversationRows);
@@ -119,6 +191,9 @@ export function MessagesWorkspace({
     }
     setMessages(payload.messages);
     setCanPostServer(Boolean(payload.canPost));
+    setIsMentorServer(Boolean(payload.isMentor));
+    if (payload.traderId) setConversationTraderId(String(payload.traderId));
+    setSettings({ ...DEFAULT_SETTINGS, ...(payload.settings ?? {}) });
     setConversationRows((current) =>
       current.map((conversation) =>
         conversation.id === conversationId
@@ -142,6 +217,11 @@ export function MessagesWorkspace({
 
   useEffect(() => {
     setThreadSearch("");
+    setPendingFiles([]);
+    setConfirmDeleteId(null);
+    setMembers(null);
+    setSettingsOpen(false);
+    setInfoOpen(false);
     if (activeId) void loadMessages(activeId);
     else setMessages([]);
   }, [activeId, loadMessages]);
@@ -228,27 +308,290 @@ export function MessagesWorkspace({
     };
   }, [activeId, loadMessages, traderId]);
 
-  async function sendMessage(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!activeId) return;
-    setSending(true);
-    setError("");
-    const formData = new FormData(event.currentTarget);
-    formData.set("conversationId", activeId);
-    formData.set("clientMessageId", crypto.randomUUID());
+  // Uploads each file straight to storage (so big videos work), then records
+  // the message. The text goes with the first file, like a caption.
+  async function postOne(body: string, file: File | null) {
+    const clientMessageId = crypto.randomUUID();
+    let attachment:
+      | { path: string; name: string; mimeType: string; size: number }
+      | undefined;
+    if (file) {
+      const mimeType = normalizeMimeType(file.type, file.name);
+      const kind = attachmentKind(mimeType);
+      if (!kind) {
+        throw new Error(
+          `${file.name} can't be sent. Send pictures, videos, voice notes, PDFs or Office documents.`,
+        );
+      }
+      if (file.size > MAX_MESSAGE_FILE_BYTES) {
+        throw new Error(`${file.name} is bigger than 50 MB.`);
+      }
+      if (!isKindAllowed(kind, settings, isMentorServer)) {
+        throw new Error(
+          kind === "document"
+            ? "Documents are switched off in this group."
+            : kind === "audio"
+              ? "Voice notes are switched off in this group."
+              : "Pictures and videos are switched off in this group.",
+        );
+      }
+      const path = `${conversationTraderId}/${activeId}/${clientMessageId}/${safeStorageFileName(file.name)}`;
+      const supabase = createClient();
+      const { error: uploadError } = await supabase.storage
+        .from("message-attachments")
+        .upload(path, file, {
+          cacheControl: "3600",
+          contentType: mimeType,
+          upsert: false,
+        });
+      if (uploadError) {
+        throw new Error(`${file.name} could not be uploaded. Please try again.`);
+      }
+      attachment = {
+        path,
+        name: file.name.slice(0, 255),
+        mimeType,
+        size: file.size,
+      };
+    }
     const response = await fetch("/api/messages", {
       method: "POST",
-      body: formData,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        conversationId: activeId,
+        clientMessageId,
+        body,
+        attachment,
+      }),
     });
-    const payload = await response.json();
-    setSending(false);
+    const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
-      setError(payload.error ?? "The message could not be sent.");
+      throw new Error(payload.error ?? "The message could not be sent.");
+    }
+  }
+
+  async function sendItems(body: string, files: File[]) {
+    if (!activeId || (!body && !files.length)) return false;
+    setSending(true);
+    setError("");
+    try {
+      if (!files.length) {
+        await postOne(body, null);
+      } else {
+        for (const [index, file] of files.entries()) {
+          setSendStatus(
+            files.length > 1
+              ? `Sending ${index + 1} of ${files.length}…`
+              : "Sending…",
+          );
+          await postOne(index === 0 ? body : "", file);
+        }
+      }
+      return true;
+    } catch (sendError) {
+      setError(
+        sendError instanceof Error
+          ? sendError.message
+          : "The message could not be sent.",
+      );
+      return false;
+    } finally {
+      setSending(false);
+      setSendStatus("");
+      await loadMessages(activeId);
+      router.refresh();
+    }
+  }
+
+  async function sendMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const body = String(
+      new FormData(event.currentTarget).get("body") ?? "",
+    ).trim();
+    const sent = await sendItems(body, pendingFiles);
+    if (sent) {
+      formRef.current?.reset();
+      setPendingFiles([]);
+    }
+  }
+
+  function addFiles(list: FileList | null) {
+    if (!list?.length) return;
+    setError("");
+    const next: File[] = [];
+    for (const file of Array.from(list)) {
+      const kind = attachmentKind(normalizeMimeType(file.type, file.name));
+      if (!kind) {
+        setError(`${file.name} can't be sent here.`);
+        continue;
+      }
+      if (file.size > MAX_MESSAGE_FILE_BYTES) {
+        setError(`${file.name} is bigger than 50 MB.`);
+        continue;
+      }
+      if (!isKindAllowed(kind, settings, isMentorServer)) {
+        setError(`${file.name}: that kind of file is switched off in this group.`);
+        continue;
+      }
+      next.push(file);
+    }
+    setPendingFiles((current) => [...current, ...next].slice(0, 10));
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
+  function stopRecordTimer() {
+    if (recordTimerRef.current) clearInterval(recordTimerRef.current);
+    recordTimerRef.current = null;
+  }
+
+  async function startRecording() {
+    setError("");
+    if (
+      typeof window === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === "undefined"
+    ) {
+      setError("This browser can't record voice notes.");
       return;
     }
-    formRef.current?.reset();
-    await loadMessages(activeId);
-    router.refresh();
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      setError("Allow the microphone to record a voice note.");
+      return;
+    }
+    const preferred = [
+      "audio/webm;codecs=opus",
+      "audio/webm",
+      "audio/mp4",
+      "audio/ogg;codecs=opus",
+    ].find((type) => MediaRecorder.isTypeSupported(type));
+    const recorder = new MediaRecorder(
+      stream,
+      preferred ? { mimeType: preferred } : undefined,
+    );
+    const chunks: Blob[] = [];
+    discardRecordingRef.current = false;
+    recorder.ondataavailable = (event) => {
+      if (event.data.size) chunks.push(event.data);
+    };
+    recorder.onstop = () => {
+      stream.getTracks().forEach((track) => track.stop());
+      stopRecordTimer();
+      setRecording(false);
+      recorderRef.current = null;
+      if (discardRecordingRef.current || !chunks.length) return;
+      const type = normalizeMimeType(recorder.mimeType || "audio/webm");
+      const extension =
+        type === "audio/mp4" ? "m4a" : type === "audio/ogg" ? "ogg" : "webm";
+      const file = new File(
+        [new Blob(chunks, { type })],
+        `voice-note-${new Date().toISOString().replace(/[:.]/g, "-")}.${extension}`,
+        { type },
+      );
+      void sendItems("", [file]);
+    };
+    recorderRef.current = recorder;
+    recorder.start(250);
+    setRecordSeconds(0);
+    setRecording(true);
+    recordTimerRef.current = setInterval(() => {
+      setRecordSeconds((seconds) => {
+        if (seconds + 1 >= MAX_VOICE_NOTE_SECONDS) {
+          recorderRef.current?.stop();
+        }
+        return seconds + 1;
+      });
+    }, 1000);
+  }
+
+  function finishRecording(discard: boolean) {
+    discardRecordingRef.current = discard;
+    if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+  }
+
+  useEffect(
+    () => () => {
+      discardRecordingRef.current = true;
+      if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+      stopRecordTimer();
+    },
+    [],
+  );
+
+  async function deleteMessage(messageId: string) {
+    if (confirmDeleteId !== messageId) {
+      setConfirmDeleteId(messageId);
+      return;
+    }
+    setConfirmDeleteId(null);
+    setError("");
+    const response = await fetch("/api/messages", {
+      method: "DELETE",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messageId }),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      setError(payload.error ?? "The message could not be deleted.");
+      return;
+    }
+    if (activeId) await loadMessages(activeId);
+  }
+
+  async function saveSettings(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!activeConversation) return;
+    const formData = new FormData(event.currentTarget);
+    const next: ConversationSettings = {
+      postPolicy:
+        formData.get("postPolicy") === "everyone" ? "everyone" : "mentors_only",
+      allowPhotosVideos: formData.get("allowPhotosVideos") === "on",
+      allowDocuments: formData.get("allowDocuments") === "on",
+      allowVoiceNotes: formData.get("allowVoiceNotes") === "on",
+      slowModeSeconds: Number(formData.get("slowModeSeconds") ?? 0),
+    };
+    setSavingSettings(true);
+    setError("");
+    const response = await fetch("/api/conversations/settings", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ conversationId: activeConversation.id, ...next }),
+    });
+    const payload = await response.json().catch(() => ({}));
+    setSavingSettings(false);
+    if (!response.ok) {
+      setError(payload.error ?? "Group settings could not be saved.");
+      return;
+    }
+    setSettings(next);
+    setConversationRows((current) =>
+      current.map((conversation) =>
+        conversation.id === activeConversation.id
+          ? { ...conversation, postPolicy: next.postPolicy }
+          : conversation,
+      ),
+    );
+    setCanPostServer(isMentorServer || next.postPolicy === "everyone");
+    setSettingsOpen(false);
+  }
+
+  async function openGroupInfo() {
+    if (!activeConversation) return;
+    setInfoOpen(true);
+    if (members) return;
+    const response = await fetch(
+      `/api/messages/members?conversationId=${encodeURIComponent(activeConversation.id)}`,
+      { cache: "no-store" },
+    );
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      setError(payload.error ?? "Group info could not be loaded.");
+      setMembers([]);
+      return;
+    }
+    setMembers(payload.members ?? []);
   }
 
   async function createConversation(event: FormEvent<HTMLFormElement>) {
@@ -423,37 +766,6 @@ export function MessagesWorkspace({
     router.refresh();
   }
 
-  async function togglePostPolicy() {
-    if (!activeConversation || activeConversation.type !== "group") return;
-    const nextPolicy =
-      activeConversation.postPolicy === "everyone"
-        ? "mentors_only"
-        : "everyone";
-    const response = await fetch("/api/conversations/post-policy", {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        conversationId: activeConversation.id,
-        postPolicy: nextPolicy,
-      }),
-    });
-    const payload = await response.json();
-    if (!response.ok) {
-      setError(payload.error ?? "Posting rules could not be updated.");
-      return;
-    }
-    setConversationRows((current) =>
-      current.map((conversation) =>
-        conversation.id === activeConversation.id
-          ? { ...conversation, postPolicy: nextPolicy }
-          : conversation,
-      ),
-    );
-    setCanPostServer(
-      mode === "mentor" || nextPolicy === "everyone",
-    );
-  }
-
   function conversationDisplayTitle(conversation: ConversationSummary) {
     if (mode === "student" && conversation.type === "direct") {
       return "Academy support";
@@ -467,13 +779,36 @@ export function MessagesWorkspace({
     return conversation.title;
   }
 
-  const canManagePostPolicy =
-    mode === "mentor" &&
-    activeConversation?.type === "group" &&
-    (activeConversation.isAllStudents ||
-      activeConversation.createdBy === userId);
-
+  const isGroup = activeConversation?.type === "group";
+  const canManageSettings = mode === "mentor" && isMentorServer && isGroup;
   const canPost = Boolean(activeConversation && canPostServer);
+  const fileAccept = acceptList(settings, isMentorServer);
+  const canAttach =
+    isMentorServer || settings.allowPhotosVideos || settings.allowDocuments;
+  const canRecord = isMentorServer || settings.allowVoiceNotes;
+  const groupRules = isGroup
+    ? [
+        settings.postPolicy === "everyone"
+          ? "Everyone can send messages"
+          : "Only mentors can send messages",
+        ...(settings.postPolicy === "everyone"
+          ? [
+              settings.allowPhotosVideos
+                ? "Students can send pictures and videos"
+                : "Students can't send pictures or videos",
+              settings.allowDocuments
+                ? "Students can send documents"
+                : "Students can't send documents",
+              settings.allowVoiceNotes
+                ? "Students can send voice notes"
+                : "Students can't send voice notes",
+              settings.slowModeSeconds > 0
+                ? `Slow mode: one message every ${slowModeLabel(settings.slowModeSeconds).toLowerCase()}`
+                : "No slow mode",
+            ]
+          : []),
+      ]
+    : [];
 
   return (
     <div className={styles.workspace}>
@@ -601,22 +936,34 @@ export function MessagesWorkspace({
                 <h2>{conversationDisplayTitle(activeConversation)}</h2>
               </div>
               <div className={styles.threadHeaderActions}>
-                {canManagePostPolicy ? (
-                  <label className={styles.policyToggle}>
-                    <input
-                      checked={activeConversation.postPolicy === "everyone"}
-                      onChange={() => void togglePostPolicy()}
-                      type="checkbox"
-                    />
-                    Allow student replies
-                  </label>
+                {isGroup ? (
+                  <button
+                    className={styles.headerButton}
+                    onClick={() => void openGroupInfo()}
+                    type="button"
+                  >
+                    <Info size={15} /> Group info
+                  </button>
+                ) : null}
+                {canManageSettings ? (
+                  <button
+                    className={styles.headerButton}
+                    onClick={() => setSettingsOpen(true)}
+                    type="button"
+                  >
+                    <Settings size={15} /> Group settings
+                  </button>
                 ) : null}
                 <small>
                   {activeConversation.type === "announcement"
                     ? "Legacy read-only channel"
-                    : activeConversation.postPolicy === "everyone"
-                      ? "Students can reply"
-                      : "Mentors only"}
+                    : activeConversation.type === "direct"
+                      ? "Private chat"
+                      : settings.postPolicy === "everyone"
+                        ? settings.slowModeSeconds > 0
+                          ? `Everyone can send · slow mode ${slowModeLabel(settings.slowModeSeconds).toLowerCase()}`
+                          : "Everyone can send"
+                        : "Only mentors can send"}
                 </small>
               </div>
             </header>
@@ -638,6 +985,14 @@ export function MessagesWorkspace({
               ) : visibleMessages.length ? (
                 visibleMessages.map((message) => {
                   const own = message.senderUserId === userId;
+                  const showBody =
+                    !message.deleted &&
+                    !(
+                      message.attachments.length &&
+                      PLACEHOLDER_BODIES.has(message.body)
+                    );
+                  const canDelete =
+                    !message.deleted && (own || isMentorServer);
                   return (
                     <article
                       className={own ? styles.ownMessage : ""}
@@ -653,17 +1008,88 @@ export function MessagesWorkspace({
                             month: "short",
                           }).format(new Date(message.createdAt))}
                         </time>
+                        {canDelete ? (
+                          <button
+                            aria-label="Delete message"
+                            className={styles.deleteButton}
+                            onClick={() => void deleteMessage(message.id)}
+                            type="button"
+                          >
+                            <Trash2 size={13} />
+                            {confirmDeleteId === message.id ? "Delete?" : null}
+                          </button>
+                        ) : null}
                       </div>
-                      <p>{message.body}</p>
-                      {message.attachments.map((attachment) => (
-                        <button
-                          key={attachment.id}
-                          onClick={() => openAttachment(attachment.id)}
-                          type="button"
-                        >
-                          <FileUp size={14} /> {attachment.fileName}
-                        </button>
-                      ))}
+                      {message.deleted ? (
+                        <p className={styles.deletedMessage}>
+                          This message was deleted
+                        </p>
+                      ) : null}
+                      {showBody ? <p>{message.body}</p> : null}
+                      {message.attachments.map((attachment) => {
+                        const kind = attachmentKind(attachment.mimeType);
+                        if (attachment.url && kind === "image") {
+                          return (
+                            <a
+                              className={styles.mediaLink}
+                              href={attachment.url}
+                              key={attachment.id}
+                              rel="noopener noreferrer"
+                              target="_blank"
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                alt={attachment.fileName}
+                                className={styles.mediaImage}
+                                loading="lazy"
+                                src={attachment.url}
+                              />
+                            </a>
+                          );
+                        }
+                        if (attachment.url && kind === "video") {
+                          return (
+                            <video
+                              className={styles.mediaVideo}
+                              controls
+                              key={attachment.id}
+                              playsInline
+                              preload="metadata"
+                              src={attachment.url}
+                            />
+                          );
+                        }
+                        if (attachment.url && kind === "audio") {
+                          return (
+                            <div className={styles.voiceNote} key={attachment.id}>
+                              <Mic size={15} />
+                              <audio
+                                controls
+                                preload="metadata"
+                                src={attachment.url}
+                              />
+                            </div>
+                          );
+                        }
+                        return (
+                          <button
+                            className={styles.documentCard}
+                            key={attachment.id}
+                            onClick={() => openAttachment(attachment.id)}
+                            type="button"
+                          >
+                            <FileText size={18} />
+                            <span>
+                              <strong>{attachment.fileName}</strong>
+                              <small>
+                                {attachment.fileSize
+                                  ? formatFileSize(attachment.fileSize)
+                                  : "Open file"}
+                              </small>
+                            </span>
+                          </button>
+                        );
+                      })}
                     </article>
                   );
                 })
@@ -677,12 +1103,52 @@ export function MessagesWorkspace({
               <div ref={bottomRef} />
             </div>
             {error ? <p className={styles.error}>{error}</p> : null}
-            {canPost ? (
+            {canPost && recording ? (
+              <div className={styles.recorder}>
+                <span className={styles.recordDot} />
+                <strong>Recording {formatDuration(recordSeconds)}</strong>
+                <button
+                  onClick={() => finishRecording(true)}
+                  type="button"
+                >
+                  <X size={16} /> Cancel
+                </button>
+                <button
+                  className={styles.recordSend}
+                  onClick={() => finishRecording(false)}
+                  type="button"
+                >
+                  <Square size={14} /> Stop and send
+                </button>
+              </div>
+            ) : canPost ? (
               <form
                 className={styles.composer}
                 onSubmit={sendMessage}
                 ref={formRef}
               >
+                {pendingFiles.length ? (
+                  <div className={styles.pendingFiles}>
+                    {pendingFiles.map((file, index) => (
+                      <span key={`${file.name}-${index}`}>
+                        <FileText size={13} />
+                        {file.name}
+                        <small>{formatFileSize(file.size)}</small>
+                        <button
+                          aria-label={`Remove ${file.name}`}
+                          onClick={() =>
+                            setPendingFiles((current) =>
+                              current.filter((_, i) => i !== index),
+                            )
+                          }
+                          type="button"
+                        >
+                          <X size={12} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
                 <textarea
                   aria-label="Message"
                   defaultValue={
@@ -691,31 +1157,49 @@ export function MessagesWorkspace({
                   key={`${activeId}-${activeId === initialConversationId ? initialDraft ?? "" : ""}`}
                   maxLength={5000}
                   name="body"
-                  placeholder="Write a message..."
+                  placeholder={
+                    pendingFiles.length ? "Add a caption..." : "Write a message..."
+                  }
                   rows={2}
                 />
-                <label title="Attach image, PDF, or audio">
-                  <FileUp size={18} />
-                  <input
-                    accept="image/png,image/jpeg,image/webp,application/pdf,audio/mpeg,audio/mp4,audio/webm"
-                    name="attachment"
-                    type="file"
-                  />
-                </label>
+                {canAttach ? (
+                  <label title="Send pictures, videos or documents">
+                    <FileUp size={18} />
+                    <input
+                      accept={fileAccept}
+                      multiple
+                      onChange={(event) => addFiles(event.target.files)}
+                      ref={fileInputRef}
+                      type="file"
+                    />
+                  </label>
+                ) : null}
+                {canRecord ? (
+                  <button
+                    aria-label="Record a voice note"
+                    className={styles.micButton}
+                    disabled={sending}
+                    onClick={() => void startRecording()}
+                    title="Record a voice note"
+                    type="button"
+                  >
+                    <Mic size={18} />
+                  </button>
+                ) : null}
                 <button disabled={sending} type="submit">
                   {sending ? (
                     <Loader2 className={styles.spin} size={17} />
                   ) : (
                     <Send size={17} />
                   )}
-                  Send
+                  {sending && sendStatus ? sendStatus : "Send"}
                 </button>
               </form>
             ) : (
               <p className={styles.readOnly}>
                 {activeConversation.type === "announcement"
                   ? "This is a legacy read-only announcement channel."
-                  : "Only mentors can post in this conversation."}
+                  : "Only mentors can send messages in this group."}
               </p>
             )}
           </>
@@ -849,6 +1333,146 @@ export function MessagesWorkspace({
               Create conversation
             </button>
           </form>
+        </div>
+      ) : null}
+
+      {settingsOpen && activeConversation ? (
+        <div className={styles.modalOverlay}>
+          <form className={styles.modal} onSubmit={saveSettings}>
+            <header>
+              <div>
+                <span>{conversationDisplayTitle(activeConversation)}</span>
+                <h2>Group settings</h2>
+              </div>
+              <button
+                aria-label="Close"
+                onClick={() => setSettingsOpen(false)}
+                type="button"
+              >
+                <X size={18} />
+              </button>
+            </header>
+            <fieldset className={styles.settingsGroup}>
+              <legend>Who can send messages</legend>
+              <label className={styles.checkboxLabel}>
+                <input
+                  defaultChecked={settings.postPolicy === "everyone"}
+                  name="postPolicy"
+                  type="radio"
+                  value="everyone"
+                />
+                Everyone in the group
+              </label>
+              <label className={styles.checkboxLabel}>
+                <input
+                  defaultChecked={settings.postPolicy !== "everyone"}
+                  name="postPolicy"
+                  type="radio"
+                  value="mentors_only"
+                />
+                Only mentors
+              </label>
+            </fieldset>
+            <fieldset className={styles.settingsGroup}>
+              <legend>What students can send</legend>
+              <label className={styles.checkboxLabel}>
+                <input
+                  defaultChecked={settings.allowPhotosVideos}
+                  name="allowPhotosVideos"
+                  type="checkbox"
+                />
+                Pictures and videos
+              </label>
+              <label className={styles.checkboxLabel}>
+                <input
+                  defaultChecked={settings.allowDocuments}
+                  name="allowDocuments"
+                  type="checkbox"
+                />
+                Documents (PDF, Word, Excel, PowerPoint)
+              </label>
+              <label className={styles.checkboxLabel}>
+                <input
+                  defaultChecked={settings.allowVoiceNotes}
+                  name="allowVoiceNotes"
+                  type="checkbox"
+                />
+                Voice notes
+              </label>
+              <small>
+                These apply when everyone can send. Mentors can always send
+                everything.
+              </small>
+            </fieldset>
+            <label>
+              Slow mode for students
+              <select
+                defaultValue={String(settings.slowModeSeconds)}
+                name="slowModeSeconds"
+              >
+                {SLOW_MODE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.value === 0
+                      ? "Off"
+                      : `One message every ${option.label}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {error ? <p className={styles.error}>{error}</p> : null}
+            <button disabled={savingSettings} type="submit">
+              {savingSettings ? (
+                <Loader2 className={styles.spin} size={17} />
+              ) : (
+                <Settings size={17} />
+              )}
+              Save settings
+            </button>
+          </form>
+        </div>
+      ) : null}
+
+      {infoOpen && activeConversation ? (
+        <div className={styles.modalOverlay}>
+          <div className={styles.modal}>
+            <header>
+              <div>
+                <span>Group info</span>
+                <h2>{conversationDisplayTitle(activeConversation)}</h2>
+              </div>
+              <button
+                aria-label="Close"
+                onClick={() => setInfoOpen(false)}
+                type="button"
+              >
+                <X size={18} />
+              </button>
+            </header>
+            <ul className={styles.ruleList}>
+              {groupRules.map((rule) => (
+                <li key={rule}>{rule}</li>
+              ))}
+            </ul>
+            <h3 className={styles.memberHeading}>
+              {members ? `${members.length} members` : "Members"}
+            </h3>
+            <div className={styles.memberList}>
+              {members === null ? (
+                <Loader2 className={styles.spin} size={20} />
+              ) : (
+                members.map((member) => (
+                  <div key={member.userId}>
+                    <span>
+                      {member.fullName}
+                      {member.isYou ? " (you)" : ""}
+                    </span>
+                    {member.isMentor ? <small>Mentor</small> : null}
+                  </div>
+                ))
+              )}
+            </div>
+            {error ? <p className={styles.error}>{error}</p> : null}
+          </div>
         </div>
       ) : null}
 
