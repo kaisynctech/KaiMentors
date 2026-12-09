@@ -678,11 +678,18 @@
   var COLORS=['255,240,255','182,155,255','236,228,255','0,196,216','139,92,246','120,235,255'],LEVELS=7,buckets=[];
   for(var b=0;b<COLORS.length*LEVELS;b++)buckets.push([]);
   var stars=[],wordPts=[],LANDV=[];
-  /* land dots come from land.js (lat*10, lon*10 pairs); fall back to an even sphere if it is missing */
-  (function(){var L=window.LAND||[];
+  /* land dots come from land.js (lat*10, lon*10 pairs). The portal renderer strips the page's own
+     <script> tags and only loads app.js, so if LAND is missing we fetch land.js from next to app.js
+     and rebuild the globe once it arrives. Until then (or if it fails) an even dotted sphere shows. */
+  var APP_SRC=(document.currentScript&&document.currentScript.src)||'';
+  if(!APP_SRC){var scs=document.getElementsByTagName('script');for(var si=scs.length-1;si>=0;si--){if(/\/app\.js(\?|$)/.test(scs[si].src||'')){APP_SRC=scs[si].src;break}}}
+  function buildLand(){LANDV=[];var L=window.LAND||[];
     for(var i=0;i+1<L.length;i+=2){var la=L[i]/10*Math.PI/180,lo=L[i+1]/10*Math.PI/180;LANDV.push([Math.cos(la)*Math.sin(lo),Math.sin(la),Math.cos(la)*Math.cos(lo)])}
     if(!LANDV.length)for(var j=0,n=2600;j<n;j++){var yy=1-2*(j+.5)/n,rr=Math.sqrt(1-yy*yy),ph=j*2.399963;LANDV.push([Math.cos(ph)*rr,yy,Math.sin(ph)*rr])}
-  })();
+  }
+  buildLand();
+  if(!window.LAND&&APP_SRC){var ls=document.createElement('script');ls.src=APP_SRC.replace(/app\.js(\?.*)?$/,'land.js?v=20261209');ls.async=true;
+    ls.onload=function(){if(window.LAND){buildLand();sizeGalaxy()}};document.head.appendChild(ls)}
   function V(la,lo){la*=Math.PI/180;lo*=Math.PI/180;return[Math.cos(la)*Math.sin(lo),Math.sin(la),Math.cos(la)*Math.cos(lo)]}
   var CITIES={JNB:V(-26.2,28),LDN:V(51.5,-.1),NYC:V(40.7,-74),SFO:V(37.8,-122.4),TYO:V(35.7,139.7),SGP:V(1.3,103.8),DXB:V(25.2,55.3),LOS:V(6.5,3.4),NBO:V(-1.3,36.8),SAO:V(-23.5,-46.6),SYD:V(-33.9,151.2),BLR:V(12.97,77.6)};
   var ARCS=[['JNB','LDN'],['JNB','NYC'],['JNB','DXB'],['JNB','LOS'],['JNB','NBO'],['LDN','NYC'],['NYC','SFO'],['SFO','TYO'],['DXB','BLR'],['BLR','SGP'],['SGP','SYD'],['SAO','NYC'],['LOS','LDN'],['TYO','SGP'],['JNB','SAO']].map(function(a,i){return{a:CITIES[a[0]],b:CITIES[a[1]],off:i*.37,sp:.13+(i%4)*.03,col:i%2?'0,196,216':'182,155,255'}});
