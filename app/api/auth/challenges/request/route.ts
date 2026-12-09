@@ -89,7 +89,19 @@ export async function POST(request: Request) {
       .eq("role", "owner")
       .limit(1)
       .maybeSingle();
-    if (!ownership) return NextResponse.json({ error: "Workspace owner access is required." }, { status: 403 });
+    // Students can change their own email too (e.g. they lost access to the
+    // one their verified account uses). Both codes are still required.
+    const { data: studentApplication } = ownership
+      ? { data: null }
+      : await admin
+          .from("student_applications")
+          .select("id")
+          .eq("student_user_id", user.id)
+          .limit(1)
+          .maybeSingle();
+    if (!ownership && !studentApplication) {
+      return NextResponse.json({ error: "Sign in to your academy account first." }, { status: 403 });
+    }
     const { data: duplicate } = await admin.from("profiles").select("id").ilike("email", input.email).neq("id", user.id).maybeSingle();
     if (duplicate) return NextResponse.json({ error: "That email address is already in use." }, { status: 409 });
     allowed = true;

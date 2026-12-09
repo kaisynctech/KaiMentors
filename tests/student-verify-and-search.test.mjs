@@ -116,7 +116,7 @@ test("student dashboard auto-verifies a saved XM ID without mentor review", asyn
   const page = await read("app", "student", "page.tsx");
   assert.match(page, /shouldAutoVerify/);
   assert.match(page, /autoSubmit=\{shouldAutoVerify\}/);
-  assert.match(page, /initialAccountNumber=\{savedAccountNumber\}/);
+  assert.match(page, /initialAccountNumber=\{isDuplicateBrokerId \? "" : savedAccountNumber\}/);
 });
 
 test("mentor student list shows every student, including those without an XM ID", async () => {

@@ -171,3 +171,45 @@ test("mentor XM check reads IDs saved as #391693107", async () => {
   // ...and duplicates are found whether the other student saved "#" or not.
   assert.match(lib, /\[params\.accountId, `#\$\{params\.accountId\}`\]/);
 });
+
+test("shared XM ID: student is told the ID is taken and asked for another", async () => {
+  const { duplicateBrokerIdTitle, duplicateBrokerIdMessage, mentorNoteForStudent } = await import(
+    "../lib/broker-verify-copy.ts"
+  );
+  assert.equal(duplicateBrokerIdTitle(true), "This XM ID is already linked to another account.");
+  assert.match(duplicateBrokerIdMessage(true), /can't use this XM ID/);
+  assert.match(duplicateBrokerIdMessage(true), /enter the correct one below/);
+  // No other student's email is ever shown to the student.
+  assert.doesNotMatch(duplicateBrokerIdMessage(true), /@|sign in with/i);
+  const { duplicateAccountClosedNote } = await import("../lib/duplicate-account-copy.ts");
+  assert.doesNotMatch(duplicateAccountClosedNote(), /@/);
+  assert.ok(mentorNoteForStudent(duplicateAccountClosedNote()));
+  const page = await readFile(path.join(root, "app/student/page.tsx"), "utf8");
+  assert.match(page, /initialAccountNumber=\{isDuplicateBrokerId \? "" : savedAccountNumber\}/);
+});
+
+test("closing an extra account stays inside the academy and keeps the verified one", async () => {
+  const source = await readFile(
+    path.join(root, "app/api/students/[applicationId]/close-duplicate/route.ts"),
+    "utf8",
+  );
+  assert.match(source, /resolveActiveTraderId/);
+  assert.match(source, /\.eq\("trader_id", traderId\)/);
+  // Only a waiting account, and only when another account is verified.
+  assert.match(source, /application\.status === "verified" \|\| application\.status === "rejected"/);
+  assert.match(source, /holder\.status !== "verified"/);
+  assert.match(source, /target_status: "rejected"/);
+});
+
+test("students can change their own email with both codes", async () => {
+  const request = await readFile(path.join(root, "app/api/auth/challenges/request/route.ts"), "utf8");
+  const complete = await readFile(path.join(root, "app/api/auth/email-change/complete/route.ts"), "utf8");
+  for (const source of [request, complete]) {
+    assert.match(source, /from\("student_applications"\)/);
+    assert.match(source, /\.eq\("student_user_id", user\.id\)/);
+  }
+  // The new email must already be confirmed on the auth user.
+  assert.match(complete, /user\.email\.toLowerCase\(\) !== parsed\.data\.newEmail/);
+  // The duplicate-email check still runs for everyone.
+  assert.match(request, /That email address is already in use/);
+});

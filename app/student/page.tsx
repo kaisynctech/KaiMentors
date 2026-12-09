@@ -776,7 +776,7 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
                 broker_name: g.broker_name,
                 verification_method: g.verification_method,
               }))}
-              initialAccountNumber={savedAccountNumber}
+              initialAccountNumber={isDuplicateBrokerId ? "" : savedAccountNumber}
               portalId={application.portal_id}
               studentHome={`${basePath}${querySuffix}`}
             />

@@ -18,6 +18,7 @@ import {
   MessageSquare,
   Newspaper,
   Sparkles,
+  UserCog,
   Users,
   Video,
   X,
@@ -161,6 +162,12 @@ export function StudentShellClient({
       icon: Landmark,
       locked: false,
       featureKey: "broker",
+    },
+    {
+      href: `${basePath}/account${querySuffix}`,
+      label: "My account",
+      icon: UserCog,
+      locked: false,
     },
   ];
   const navItems = allNavItems.filter(

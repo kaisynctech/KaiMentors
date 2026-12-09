@@ -210,6 +210,8 @@ export function StudentReviewList({
   const [bulkRows, setBulkRows] = useState<XmBulkRow[]>([]);
   const [bulkTotal, setBulkTotal] = useState(0);
   const [bulkError, setBulkError] = useState("");
+  const [closingId, setClosingId] = useState<string | null>(null);
+  const [closedIds, setClosedIds] = useState<Set<string>>(new Set());
   const [proofPreview, setProofPreview] = useState<{
     id: string;
     url: string | null;
@@ -504,6 +506,39 @@ export function StudentReviewList({
         setXmError(payload.approveError);
       }
     }
+  }
+
+  /** Reject a waiting extra account whose XM ID is verified on another account. */
+  async function closeDuplicate(applicationId: string, name: string) {
+    setClosingId(applicationId);
+    setXmError("");
+    setBulkError("");
+    const response = await fetch(`/api/students/${applicationId}/close-duplicate`, {
+      method: "POST",
+    }).catch(() => null);
+    const payload = response ? await response.json().catch(() => ({})) : {};
+    setClosingId(null);
+    if (!response?.ok) {
+      const message = payload.error ?? "The account could not be closed. Try again.";
+      if (bulkOpen) setBulkError(message);
+      else setXmError(message);
+      return;
+    }
+    setClosedIds((current) => new Set(current).add(applicationId));
+    setRows((current) =>
+      current
+        .map((row) =>
+          row.id === applicationId
+            ? { ...row, status: "rejected" as const, statusReason: payload.note ?? null, reviewVersion: row.reviewVersion + 1 }
+            : row,
+        )
+        .filter((row) => matchesTab(row, filters.tab)),
+    );
+    if (detail?.id === applicationId) {
+      setDetail({ ...detail, status: "rejected", statusReason: payload.note ?? null, reviewVersion: detail.reviewVersion + 1 });
+    }
+    setNotice(`${name}'s extra account was closed. ${payload.keptName ?? "Their verified account"} keeps the XM ID.`);
+    router.refresh();
   }
 
   async function runBulkCheck() {
@@ -1055,6 +1090,22 @@ export function StudentReviewList({
                   <Check size={16} /> Save XM ID {xmResult.check.accountId} and approve
                 </button>
               ) : null}
+              {xmResult?.id === detail.id &&
+              xmResult.check.outcome === "already_used" &&
+              xmResult.check.usedBy?.status === "verified" &&
+              detail.status !== "verified" &&
+              detail.status !== "rejected" &&
+              !closedIds.has(detail.id) ? (
+                <button
+                  className={styles.closeDuplicate}
+                  disabled={closingId === detail.id}
+                  onClick={() => closeDuplicate(detail.id, detail.studentName)}
+                  type="button"
+                >
+                  {closingId === detail.id ? <Loader2 className={styles.spin} size={15} /> : null}
+                  Close this extra account ({xmResult.check.usedBy.name} keeps the ID)
+                </button>
+              ) : null}
             </div>
             {detail.statusReason ? (
               <div className={styles.reviewNote}>
@@ -1273,6 +1324,26 @@ export function StudentReviewList({
                         <li key={row.applicationId}>
                           <strong>{row.name}</strong>
                           <small>{xmCheckSentence(row.check)}</small>
+                          {group.key === "used" &&
+                          row.statusBefore !== "verified" &&
+                          row.statusBefore !== "rejected" &&
+                          row.check.usedBy?.status === "verified" ? (
+                            closedIds.has(row.applicationId) ? (
+                              <em className={styles.closedNote}>Extra account closed.</em>
+                            ) : (
+                              <button
+                                className={styles.closeDuplicate}
+                                disabled={bulkRunning || closingId === row.applicationId}
+                                onClick={() => closeDuplicate(row.applicationId, row.name)}
+                                type="button"
+                              >
+                                {closingId === row.applicationId ? (
+                                  <Loader2 className={styles.spin} size={14} />
+                                ) : null}
+                                Close extra account
+                              </button>
+                            )
+                          ) : null}
                         </li>
                       ))}
                     </ul>
