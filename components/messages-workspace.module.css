@@ -213,11 +213,12 @@
 }
 
 .messageList article {
+  position: relative;
   width: fit-content;
-  max-width: min(72%, 620px);
+  max-width: min(64%, 440px);
   border: 1px solid #e0e4e6;
-  border-radius: 4px 14px 14px;
-  padding: 11px 13px;
+  border-radius: 4px 12px 12px;
+  padding: 7px 10px;
   background: white;
 }
 
@@ -225,7 +226,7 @@
   align-self: flex-end;
   color: white;
   border-color: #111315;
-  border-radius: 14px 4px 14px 14px;
+  border-radius: 12px 4px 12px 12px;
   background: #111315;
 }
 
@@ -250,7 +251,7 @@
 }
 
 .messageList article p {
-  margin: 7px 0 0;
+  margin: 4px 0 0;
   font-size: 11px;
   line-height: 1.55;
   white-space: pre-wrap;
@@ -558,48 +559,49 @@
 
 .mediaLink {
   display: block;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .mediaImage,
 .mediaVideo {
   display: block;
   width: 100%;
-  max-width: 320px;
-  max-height: 360px;
-  border-radius: 10px;
+  max-width: 220px;
+  max-height: 220px;
+  border-radius: 8px;
   object-fit: cover;
   background: #0b0d0e;
 }
 
 .mediaVideo {
-  margin-top: 8px;
+  max-width: 240px;
+  margin-top: 6px;
   object-fit: contain;
 }
 
 .voiceNote {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 8px;
+  gap: 6px;
+  margin-top: 5px;
 }
 
 .voiceNote audio {
-  width: 240px;
+  width: 190px;
   max-width: 100%;
-  height: 36px;
+  height: 28px;
 }
 
 .messageList article > .documentCard {
   display: flex;
-  width: 260px;
+  width: 200px;
   max-width: 100%;
   align-items: center;
-  gap: 10px;
-  margin-top: 8px;
+  gap: 7px;
+  margin-top: 5px;
   border: 1px solid #dce1e4;
-  border-radius: 10px;
-  padding: 9px 11px;
+  border-radius: 8px;
+  padding: 5px 8px;
   color: #22272b;
   background: #f5f7f7;
   text-align: left;
@@ -614,14 +616,14 @@
 
 .messageList article .documentCard strong {
   overflow: hidden;
-  font-size: 10px;
+  font-size: 9px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .documentCard small {
   color: #6b747a;
-  font-size: 9px;
+  font-size: 8px;
 }
 
 .pendingFiles {
@@ -770,4 +772,89 @@
   background: #111315;
   font-size: 9px;
   font-weight: 800;
+}
+
+.composer > .sendButton {
+  width: 42px;
+  padding: 0;
+}
+
+.messageFooter {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.reactionChip,
+.reactButton,
+.seenButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border: 1px solid #e0e4e6;
+  border-radius: 999px;
+  padding: 1px 6px;
+  color: #22272b;
+  background: #f5f7f7;
+  font-size: 9px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.reactionMine {
+  border-color: #16a34a;
+  background: #ecfdf3;
+}
+
+.reactButton,
+.seenButton {
+  border-color: transparent;
+  color: inherit;
+  background: transparent;
+  opacity: 0.55;
+}
+
+.reactButton:hover,
+.seenButton:hover {
+  opacity: 1;
+}
+
+.reactionPicker {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 4px);
+  left: 0;
+  display: flex;
+  gap: 2px;
+  border: 1px solid #e0e4e6;
+  border-radius: 999px;
+  padding: 3px 6px;
+  background: white;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 12%);
+}
+
+.ownMessage .reactionPicker {
+  right: 0;
+  left: auto;
+}
+
+.reactionPicker button {
+  border: 0;
+  border-radius: 999px;
+  padding: 2px 4px;
+  background: transparent;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.reactionPicker button:hover {
+  background: #f1f4f5;
+}
+
+.memberList time {
+  color: #6b747a;
+  font-size: 10px;
 }

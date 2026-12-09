@@ -60,3 +60,12 @@ test("the database and the app accept the same file types", () => {
     assert.ok(kindFn.includes(`'${mime}'`), mime);
   }
 });
+
+test("the app and the database allow the same reaction emojis", async () => {
+  const { MESSAGE_REACTIONS } = await import("../lib/message-attachments.ts");
+  const sql = readFileSync(
+    new URL("../supabase/migrations/20261209220000_chat_reactions_seen_by.sql", import.meta.url),
+    "utf8",
+  );
+  for (const emoji of MESSAGE_REACTIONS) assert.ok(sql.includes(`'${emoji}'`), emoji);
+});

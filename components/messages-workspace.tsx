@@ -2,6 +2,7 @@
 
 import {
   Bell,
+  Eye,
   FileText,
   FileUp,
   Info,
@@ -12,6 +13,7 @@ import {
   Search,
   Send,
   Settings,
+  SmilePlus,
   Square,
   Trash2,
   TrendingUp,
@@ -41,6 +43,7 @@ import {
   formatFileSize,
   isKindAllowed,
   MAX_MESSAGE_FILE_BYTES,
+  MESSAGE_REACTIONS,
   normalizeMimeType,
   PLACEHOLDER_BODIES,
   safeStorageFileName,
@@ -56,16 +59,6 @@ const DEFAULT_SETTINGS: ConversationSettings = {
   slowModeSeconds: 0,
 };
 
-const SLOW_MODE_OPTIONS = [
-  { value: 0, label: "Off" },
-  { value: 10, label: "10 seconds" },
-  { value: 30, label: "30 seconds" },
-  { value: 60, label: "1 minute" },
-  { value: 300, label: "5 minutes" },
-  { value: 900, label: "15 minutes" },
-  { value: 3600, label: "1 hour" },
-];
-
 const MAX_VOICE_NOTE_SECONDS = 300;
 
 interface GroupMember {
@@ -73,13 +66,6 @@ interface GroupMember {
   fullName: string;
   isMentor: boolean;
   isYou: boolean;
-}
-
-function slowModeLabel(seconds: number) {
-  return (
-    SLOW_MODE_OPTIONS.find((option) => option.value === seconds)?.label ??
-    `${seconds} seconds`
-  );
 }
 
 function formatDuration(seconds: number) {
@@ -142,6 +128,11 @@ export function MessagesWorkspace({
   const [infoOpen, setInfoOpen] = useState(false);
   const [members, setMembers] = useState<GroupMember[] | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [pickerFor, setPickerFor] = useState<string | null>(null);
+  const [seenFor, setSeenFor] = useState<{
+    messageId: string;
+    people: Array<{ userId: string; fullName: string; seenAt: string }> | null;
+  } | null>(null);
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -231,6 +222,8 @@ export function MessagesWorkspace({
     setMembers(null);
     setSettingsOpen(false);
     setInfoOpen(false);
+    setPickerFor(null);
+    setSeenFor(null);
     if (activeId) void loadMessages(activeId);
     else setMessages([]);
   }, [activeId, loadMessages]);
@@ -559,7 +552,7 @@ export function MessagesWorkspace({
       allowPhotosVideos: formData.get("allowPhotosVideos") === "on",
       allowDocuments: formData.get("allowDocuments") === "on",
       allowVoiceNotes: formData.get("allowVoiceNotes") === "on",
-      slowModeSeconds: Number(formData.get("slowModeSeconds") ?? 0),
+      slowModeSeconds: 0,
     };
     setSavingSettings(true);
     setError("");
@@ -584,6 +577,51 @@ export function MessagesWorkspace({
     );
     setCanPostServer(isMentorServer || next.postPolicy === "everyone");
     setSettingsOpen(false);
+  }
+
+  async function toggleReaction(messageId: string, emoji: string) {
+    setPickerFor(null);
+    setMessages((current) =>
+      current.map((message) => {
+        if (message.id !== messageId) return message;
+        const reactions = [...(message.reactions ?? [])];
+        const index = reactions.findIndex((entry) => entry.emoji === emoji);
+        if (index === -1) {
+          reactions.push({ emoji, count: 1, mine: true });
+        } else {
+          const entry = reactions[index];
+          const count = entry.count + (entry.mine ? -1 : 1);
+          if (count <= 0) reactions.splice(index, 1);
+          else reactions[index] = { emoji, count, mine: !entry.mine };
+        }
+        return { ...message, reactions };
+      }),
+    );
+    const response = await fetch("/api/messages/reactions", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messageId, emoji }),
+    });
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      setError(payload.error ?? "The reaction could not be saved.");
+      if (activeId) void loadMessages(activeId);
+    }
+  }
+
+  async function openSeenBy(messageId: string) {
+    setSeenFor({ messageId, people: null });
+    const response = await fetch(
+      `/api/messages/seen?messageId=${encodeURIComponent(messageId)}`,
+      { cache: "no-store" },
+    );
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      setError(payload.error ?? "Could not load who saw this message.");
+      setSeenFor(null);
+      return;
+    }
+    setSeenFor({ messageId, people: payload.seenBy ?? [] });
   }
 
   async function openGroupInfo() {
@@ -811,9 +849,6 @@ export function MessagesWorkspace({
               settings.allowVoiceNotes
                 ? "Students can send voice notes"
                 : "Students can't send voice notes",
-              settings.slowModeSeconds > 0
-                ? `Slow mode: one message every ${slowModeLabel(settings.slowModeSeconds).toLowerCase()}`
-                : "No slow mode",
             ]
           : []),
       ]
@@ -969,9 +1004,7 @@ export function MessagesWorkspace({
                     : activeConversation.type === "direct"
                       ? "Private chat"
                       : settings.postPolicy === "everyone"
-                        ? settings.slowModeSeconds > 0
-                          ? `Everyone can send · slow mode ${slowModeLabel(settings.slowModeSeconds).toLowerCase()}`
-                          : "Everyone can send"
+                        ? "Everyone can send"
                         : "Only mentors can send"}
                 </small>
               </div>
@@ -1099,6 +1132,65 @@ export function MessagesWorkspace({
                           </button>
                         );
                       })}
+                      {!message.deleted ? (
+                        <div className={styles.messageFooter}>
+                          {(message.reactions ?? []).map((reaction) => (
+                            <button
+                              className={
+                                reaction.mine
+                                  ? `${styles.reactionChip} ${styles.reactionMine}`
+                                  : styles.reactionChip
+                              }
+                              key={reaction.emoji}
+                              onClick={() =>
+                                void toggleReaction(message.id, reaction.emoji)
+                              }
+                              type="button"
+                            >
+                              {reaction.emoji} {reaction.count}
+                            </button>
+                          ))}
+                          <button
+                            aria-label="React"
+                            className={styles.reactButton}
+                            onClick={() =>
+                              setPickerFor((current) =>
+                                current === message.id ? null : message.id,
+                              )
+                            }
+                            type="button"
+                          >
+                            <SmilePlus size={13} />
+                          </button>
+                          {isMentorServer &&
+                          own &&
+                          typeof message.seenCount === "number" ? (
+                            <button
+                              className={styles.seenButton}
+                              onClick={() => void openSeenBy(message.id)}
+                              type="button"
+                            >
+                              <Eye size={12} /> Seen by {message.seenCount}
+                            </button>
+                          ) : null}
+                          {pickerFor === message.id ? (
+                            <div className={styles.reactionPicker}>
+                              {MESSAGE_REACTIONS.map((emoji) => (
+                                <button
+                                  aria-label={`React ${emoji}`}
+                                  key={emoji}
+                                  onClick={() =>
+                                    void toggleReaction(message.id, emoji)
+                                  }
+                                  type="button"
+                                >
+                                  {emoji}
+                                </button>
+                              ))}
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : null}
                     </article>
                   );
                 })
@@ -1195,13 +1287,18 @@ export function MessagesWorkspace({
                     <Mic size={18} />
                   </button>
                 ) : null}
-                <button disabled={sending} type="submit">
+                <button
+                  aria-label="Send"
+                  className={styles.sendButton}
+                  disabled={sending}
+                  title={sending && sendStatus ? sendStatus : "Send"}
+                  type="submit"
+                >
                   {sending ? (
                     <Loader2 className={styles.spin} size={17} />
                   ) : (
                     <Send size={17} />
                   )}
-                  {sending && sendStatus ? sendStatus : "Send"}
                 </button>
               </form>
             ) : (
@@ -1413,21 +1510,6 @@ export function MessagesWorkspace({
                 everything.
               </small>
             </fieldset>
-            <label>
-              Slow mode for students
-              <select
-                defaultValue={String(settings.slowModeSeconds)}
-                name="slowModeSeconds"
-              >
-                {SLOW_MODE_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.value === 0
-                      ? "Off"
-                      : `One message every ${option.label}`}
-                  </option>
-                ))}
-              </select>
-            </label>
             {error ? <p className={styles.error}>{error}</p> : null}
             <button disabled={savingSettings} type="submit">
               {savingSettings ? (
@@ -1438,6 +1520,47 @@ export function MessagesWorkspace({
               Save settings
             </button>
           </form>
+        </div>
+      ) : null}
+
+      {seenFor ? (
+        <div className={styles.modalOverlay}>
+          <div className={styles.modal}>
+            <header>
+              <div>
+                <span>Message info</span>
+                <h2>Seen by</h2>
+              </div>
+              <button
+                aria-label="Close"
+                onClick={() => setSeenFor(null)}
+                type="button"
+              >
+                <X size={18} />
+              </button>
+            </header>
+            <div className={styles.memberList}>
+              {seenFor.people === null ? (
+                <Loader2 className={styles.spin} size={20} />
+              ) : seenFor.people.length ? (
+                seenFor.people.map((person) => (
+                  <div key={person.userId}>
+                    <span>{person.fullName}</span>
+                    <time>
+                      {new Intl.DateTimeFormat("en", {
+                        day: "2-digit",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        month: "short",
+                      }).format(new Date(person.seenAt))}
+                    </time>
+                  </div>
+                ))
+              ) : (
+                <p>Nobody has opened this chat since you sent it.</p>
+              )}
+            </div>
+          </div>
         </div>
       ) : null}
 

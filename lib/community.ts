@@ -70,4 +70,6 @@ export interface ConversationMessage {
     fileSize?: number;
     url?: string | null;
   }>;
+  reactions?: Array<{ emoji: string; count: number; mine: boolean }>;
+  seenCount?: number;
 }
