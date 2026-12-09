@@ -41,14 +41,13 @@ export function isDuplicateBrokerIdReason(reason: string | null | undefined) {
 
 export function duplicateBrokerIdTitle(isXm: boolean) {
   return isXm
-    ? "This XM account number belongs to another student."
-    : "This account number belongs to another student.";
+    ? "This XM ID is already linked to another account."
+    : "This account number is already linked to another account.";
 }
 
 export function duplicateBrokerIdMessage(isXm: boolean) {
-  return isXm
-    ? "This XM account number is already linked to another student in this academy. Please enter your own XM account number below to regain access."
-    : "This account number is already linked to another student in this academy. Please enter your own account number below to regain access.";
+  const what = isXm ? "XM ID" : "account number";
+  return `You can't use this ${what} because it is already linked to another account in this academy. Please give us a different ${what}: if you typed it wrong, enter the correct one below and we'll check it again.`;
 }
 
 // Codes the automatic broker check stores in student_applications.status_reason.
