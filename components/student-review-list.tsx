@@ -270,6 +270,7 @@ export function StudentReviewList({
   } | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const isSubscription = academyMode === "subscription";
   const [approveAllOpen, setApproveAllOpen] = useState(false);
   const [approveAllLoading, setApproveAllLoading] = useState(false);
   const [approveAllPreview, setApproveAllPreview] = useState<ApproveAllPreview | null>(null);
@@ -799,7 +800,11 @@ export function StudentReviewList({
         <div>
           <p className={styles.eyebrow}>Student operations</p>
           <h2>Applications and access</h2>
-          <p>Review evidence, manage verification, and control academy access.</p>
+          <p>
+            {isSubscription
+              ? "See each student's plan, check proofs of payment, and switch plans on."
+              : "Review evidence, manage verification, and control academy access."}
+          </p>
         </div>
         <div className={styles.headerActions}>
           {academyMode === "xm" ? (
@@ -839,7 +844,12 @@ export function StudentReviewList({
       ) : null}
 
       <nav aria-label="Student status" className={styles.tabs}>
-        {tabs.map((tab) => (
+        {tabs
+          .filter(
+            (tab) =>
+              !isSubscription || (tab.key !== "pictures" && tab.key !== "needs_information"),
+          )
+          .map((tab) => (
           <button
             aria-current={filters.tab === tab.key ? "page" : undefined}
             className={filters.tab === tab.key ? styles.activeTab : ""}
@@ -869,6 +879,8 @@ export function StudentReviewList({
         </form>
         <div className={styles.filters}>
           <Filter size={16} />
+          {isSubscription ? null : (
+          <>
           <select
             aria-label="Filter by broker"
             onChange={(event) =>
@@ -895,6 +907,8 @@ export function StudentReviewList({
             <option value="manual_review">Manual review</option>
             <option value="screenshot_upload">Screenshot upload</option>
           </select>
+          </>
+          )}
           <select
             aria-label="Rows per page"
             onChange={(event) =>
@@ -972,8 +986,8 @@ export function StudentReviewList({
                 />
               </th>
               <th>Student</th>
-              <th>Broker account</th>
-              <th>Verification</th>
+              {isSubscription ? null : <th>Broker account</th>}
+              {isSubscription ? null : <th>Verification</th>}
               <th>Status</th>
               <th>Submitted</th>
               <th className={styles.actionsHeading}>Actions</th>
@@ -1024,6 +1038,7 @@ export function StudentReviewList({
                       </div>
                     </div>
                   </td>
+                  {isSubscription ? null : (
                   <td>
                     <div className={styles.stackedCell}>
                       <strong>{application.brokerName ?? "—"}</strong>
@@ -1033,9 +1048,12 @@ export function StudentReviewList({
                       </small>
                     </div>
                   </td>
+                  )}
+                  {isSubscription ? null : (
                   <td className={styles.capitalize}>
                     {application.verificationMethod ? formatMethod(application.verificationMethod) : "—"}
                   </td>
+                  )}
                   <td>
                     <span
                       className={`${styles.status} ${statusPresentation(application, academyMode).className}`}
@@ -1190,6 +1208,8 @@ export function StudentReviewList({
                     "Not provided"}
                 </dd>
               </div>
+              {isSubscription ? null : (
+              <>
               <div>
                 <dt>Broker</dt>
                 <dd>{detail.brokerName ?? "—"}</dd>
@@ -1210,6 +1230,8 @@ export function StudentReviewList({
                   {detail.verificationMethod ? formatMethod(detail.verificationMethod) : "—"}
                 </dd>
               </div>
+              </>
+              )}
               <div>
                 <dt>Submitted</dt>
                 <dd>{formatDate(detail.submittedAt)}</dd>
@@ -1408,6 +1430,7 @@ export function StudentReviewList({
                 )}
               </div>
             ) : null}
+            {isSubscription && !detail.hasProof ? null : (
             <div className={styles.proofBlock}>
               <div>
                 <strong>Screenshot proof</strong>
@@ -1430,6 +1453,7 @@ export function StudentReviewList({
                 {detail.hasProof ? "Open proof" : "No proof supplied"}
               </button>
             </div>
+            )}
             {reviewableStatuses.includes(detail.status) ? (
               <div className={styles.drawerActions}>
                 <button

@@ -415,16 +415,85 @@ export default async function StudentsPage({
     rejected: rejected.count ?? 0,
   };
 
+  // Subscription academies count plans instead of verification states.
+  let planCounts: { onPlan: number; proofsToCheck: number } | null = null;
+  if (isSubscriptionAcademy) {
+    const nowIso = new Date().toISOString();
+    const [{ data: runningPlans }, { data: proofRows }, { data: allPlans }] = await Promise.all([
+      supabase
+        .from("student_subscriptions")
+        .select("student_application_id")
+        .eq("trader_id", traderId)
+        .in("status", ["active", "cancelled", "payment_failed"])
+        .gt("current_period_end", nowIso),
+      supabase
+        .from("student_applications")
+        .select("id,payment_proof_at")
+        .eq("trader_id", traderId)
+        .not("payment_proof_at", "is", null),
+      supabase
+        .from("student_subscriptions")
+        .select("student_application_id,created_at")
+        .eq("trader_id", traderId)
+        .neq("status", "pending"),
+    ]);
+    const latestPlan = new Map<string, number>();
+    for (const row of allPlans ?? []) {
+      if (!row.student_application_id) continue;
+      const at = new Date(row.created_at).getTime();
+      latestPlan.set(row.student_application_id, Math.max(at, latestPlan.get(row.student_application_id) ?? 0));
+    }
+    planCounts = {
+      onPlan: new Set((runningPlans ?? []).map((row) => row.student_application_id)).size,
+      proofsToCheck: (proofRows ?? []).filter(
+        (row) =>
+          new Date(row.payment_proof_at as string).getTime() > (latestPlan.get(row.id) ?? 0),
+      ).length,
+    };
+  }
+
   return (
     <DashboardShell
       activePath="/dashboard/students"
-      description="Review broker evidence and control access to your private academy."
+      description={
+        isSubscriptionAcademy
+          ? "See your students' plans, check proofs of payment, and switch plans on."
+          : "Review broker evidence and control access to your private academy."
+      }
       title="Students"
       userLabel={displayName}
       traderId={traderId}
       portalName={portal.portal_name}
       portalSlug={portal.slug}
     >
+      {planCounts ? (
+      <section className={styles.metrics}>
+        <MetricCard
+          icon={Users}
+          label="Total students"
+          note="Everyone who joined"
+          value={counts.total}
+        />
+        <MetricCard
+          icon={CheckCircle2}
+          label="On a plan"
+          note="Paid and active"
+          value={planCounts.onPlan}
+        />
+        <MetricCard
+          icon={Clock3}
+          label="Proofs to check"
+          note="Proof of payment sent"
+          value={planCounts.proofsToCheck}
+        />
+        <MetricCard
+          icon={UserRoundX}
+          label="No plan"
+          note="Not paying yet"
+          value={Math.max(counts.total - planCounts.onPlan, 0)}
+        />
+      </section>
+      ) : (
       <section className={styles.metrics}>
         <MetricCard
           icon={Users}
@@ -451,6 +520,7 @@ export default async function StudentsPage({
           value={counts.rejected}
         />
       </section>
+      )}
       {uniqueBrokers.some((broker) => /\bxm\b/i.test(broker.name)) ? (
         <p style={{ margin: "0 0 18px" }}>
           <Link href="/dashboard/students/xm-activity">
