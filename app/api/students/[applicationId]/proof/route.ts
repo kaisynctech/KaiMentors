@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { resolveActiveTraderId } from "@/lib/active-workspace";
 import { createClient } from "@/lib/supabase/server";
 
 const paramsSchema = z.object({
@@ -30,13 +31,23 @@ export async function GET(
     return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
   }
 
+  // Only open proof for a student of the academy being worked in.
+  const traderId = await resolveActiveTraderId(supabase, user.id);
+  if (!traderId) {
+    return NextResponse.json({ error: "Workspace not found." }, { status: 403 });
+  }
+
   const { data: application } = await supabase
     .from("student_applications")
-    .select("screenshot_path")
+    .select("screenshot_path,verification_screenshot_path")
     .eq("id", parsed.data.applicationId)
+    .eq("trader_id", traderId)
     .maybeSingle();
 
-  if (!application?.screenshot_path) {
+  // A resubmission from the student portal is the newest proof, so prefer it.
+  const proofPath =
+    application?.verification_screenshot_path ?? application?.screenshot_path;
+  if (!proofPath) {
     return NextResponse.json(
       { error: "No screenshot proof was supplied." },
       { status: 404 },
@@ -45,7 +56,7 @@ export async function GET(
 
   const { data, error } = await supabase.storage
     .from("verification-proofs")
-    .createSignedUrl(application.screenshot_path, 300);
+    .createSignedUrl(proofPath, 300);
 
   if (error || !data?.signedUrl) {
     return NextResponse.json(

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requirePlatformAdminApi } from "@/lib/admin-api";
+import { resolveActiveTraderId } from "@/lib/active-workspace";
 
 const mediaType = z.enum(["logo", "hero", "image"]);
 const allowedTypes = new Map([
@@ -30,13 +31,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
   }
 
-  const { data: membership } = await supabase
-    .from("trader_members")
-    .select("trader_id")
-    .eq("user_id", user.id)
-    .order("created_at")
-    .limit(1)
-    .maybeSingle();
+  const activeTraderId = await resolveActiveTraderId(supabase, user.id);
+  const membership = activeTraderId ? { trader_id: activeTraderId } : null;
   if (!membership) {
     return NextResponse.json(
       { error: "No mentor workspace was found." },

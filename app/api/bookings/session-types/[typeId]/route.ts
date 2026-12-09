@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { resolveActiveTraderId } from "@/lib/active-workspace";
 
 const VALID_DURATIONS = [15, 30, 45, 60, 90, 120] as const;
 const VALID_BUFFERS = [0, 5, 10, 15, 30] as const;
@@ -40,13 +41,8 @@ async function getContext(context: { params: Promise<{ typeId: string }> }) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
-  const { data: membership } = await supabase
-    .from("trader_members")
-    .select("trader_id")
-    .eq("user_id", user.id)
-    .order("created_at")
-    .limit(1)
-    .maybeSingle();
+  const activeTraderId = await resolveActiveTraderId(supabase, user.id);
+  const membership = activeTraderId ? { trader_id: activeTraderId } : null;
   if (!membership) return null;
   return { supabase, tid: membership.trader_id, typeId: params.data.typeId };
 }
