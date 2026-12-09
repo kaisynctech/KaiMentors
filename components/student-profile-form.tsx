@@ -22,6 +22,8 @@ export interface StudentProfileFacts {
   email: string;
   academyName: string;
   xmId: string | null;
+  /** Subscription academies don't use broker IDs. */
+  hideXmId?: boolean;
   statusLabel: string;
   joinedAt: string | null;
   verifiedAt: string | null;
@@ -85,10 +87,12 @@ export function StudentProfileForm({
             <dt>Status</dt>
             <dd>{facts.statusLabel}</dd>
           </div>
-          <div>
-            <dt>XM ID</dt>
-            <dd>{facts.xmId ?? "Not added yet"}</dd>
-          </div>
+          {facts.hideXmId ? null : (
+            <div>
+              <dt>XM ID</dt>
+              <dd>{facts.xmId ?? "Not added yet"}</dd>
+            </div>
+          )}
           <div>
             <dt>Email</dt>
             <dd>{facts.email}</dd>

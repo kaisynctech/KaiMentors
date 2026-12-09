@@ -1,6 +1,9 @@
 import { redirect } from "next/navigation";
 import { OwnerEmailChangeForm } from "@/components/owner-email-change-form";
+import { StudentPlanCard } from "@/components/student-plan-card";
 import { StudentProfileForm } from "@/components/student-profile-form";
+import { loadPaymentProofWaiting } from "@/lib/payment-proof-server";
+import { getPlanById } from "@/lib/subscription-plans";
 import { StudentShell } from "@/components/student-shell";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -35,7 +38,8 @@ export default async function StudentAccountPage({
 
   const ctx = await loadStudentSessionContext(supabase, user.id, academy);
   if (!ctx) redirect(academy.joinAcademyPath);
-  const { application, portal, hasModuleAccess, isAcademyStaff } = ctx;
+  const { application, portal, hasModuleAccess, isAcademyStaff, activeSubscription } = ctx;
+  const isSubscriptionPortal = portal.access_model === "subscription";
   const displayName = ctx.fullName?.trim() || user.email?.split("@")[0] || "Student";
 
   // Staff previewing the academy have no application of their own.
@@ -52,6 +56,15 @@ export default async function StudentAccountPage({
           .eq("trader_id", application.trader_id)
           .maybeSingle()
       : { data: null };
+  const paymentProofWaiting =
+    isSubscriptionPortal && !isAcademyStaff && admin
+      ? await loadPaymentProofWaiting(admin, {
+          applicationId: application.id,
+          traderId: application.trader_id,
+          userId: user.id,
+          portalId: application.portal_id,
+        })
+      : null;
 
   return (
     <StudentShell
@@ -73,13 +86,26 @@ export default async function StudentAccountPage({
           Your details for {portal.portal_name}. Keep them up to date so your
           mentor can reach you.
         </p>
+        {isSubscriptionPortal && !isAcademyStaff ? (
+          <StudentPlanCard
+            paymentProofWaiting={paymentProofWaiting}
+            plansHref={`${academy.basePath}${academy.querySuffix}`}
+            portalId={application.portal_id}
+            subscription={activeSubscription}
+          />
+        ) : null}
         {profile ? (
           <StudentProfileForm
             facts={{
               academyName: portal.portal_name,
               email: user.email ?? "",
+              hideXmId: isSubscriptionPortal,
               joinedAt: profile.created_at,
-              statusLabel: STATUS_LABELS[profile.status] ?? profile.status,
+              statusLabel: isSubscriptionPortal
+                ? activeSubscription
+                  ? `${getPlanById(activeSubscription.plan_id)?.label ?? activeSubscription.plan_id} plan`
+                  : "No plan yet"
+                : STATUS_LABELS[profile.status] ?? profile.status,
               verifiedAt: profile.verified_at,
               xmId:
                 (profile.trading_account_number ?? profile.broker_account_identifier ?? "")
