@@ -121,3 +121,16 @@ test("requesting information emails the student", async () => {
   assert.match(source, /sendMoreInformationRequested/);
   assert.match(source, /traderIds\.size !== 1/);
 });
+
+test("students may upload a picture after the mentor asks for more information", async () => {
+  const dir = path.join(root, "supabase", "migrations");
+  const files = (await readdir(dir)).filter((f) => f.endsWith(".sql")).sort();
+  let latest = "";
+  for (const file of files) {
+    const sql = await readFile(path.join(dir, file), "utf8");
+    if (sql.includes('CREATE POLICY "students upload resubmission verification proofs"')) {
+      latest = sql;
+    }
+  }
+  assert.match(latest, /'needs_more_information'::public\.verification_status/);
+});
