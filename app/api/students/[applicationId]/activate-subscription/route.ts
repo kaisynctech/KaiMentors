@@ -106,6 +106,15 @@ export async function POST(
     return NextResponse.json({ error: "The plan could not be switched on." }, { status: 500 });
   }
 
+  // Same as a card payment: a paying student counts as an approved member,
+  // so they join All Students, groups and chats.
+  await admin
+    .from("student_applications")
+    .update({ status: "verified" })
+    .eq("id", application.id)
+    .eq("trader_id", traderId)
+    .neq("status", "verified");
+
   await admin.from("audit_logs").insert({
     trader_id: traderId,
     actor_user_id: user.id,

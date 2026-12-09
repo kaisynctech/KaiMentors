@@ -23,8 +23,10 @@ export async function POST(request: Request) {
   const workspace = workspaceResult.workspace;
 
   const { data: signalId, error } = await workspace.supabase.rpc(
-    "post_daily_signal",
+    "post_daily_signal_in",
     {
+      // The signal goes to the academy being worked in, never another one.
+      target_trader_id: workspace.traderId,
       target_title: parsed.data.title,
       target_body: parsed.data.body,
     },
