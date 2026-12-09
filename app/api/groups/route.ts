@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { resolveActiveTraderId } from "@/lib/active-workspace";
 import { createClient } from "@/lib/supabase/server";
 
 const createSchema = z.object({
@@ -32,12 +33,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
   }
 
+  // The group belongs to the academy being worked in, never another one.
+  const traderId = await resolveActiveTraderId(supabase, user.id);
+  if (!traderId) {
+    return NextResponse.json({ error: "Workspace not found." }, { status: 403 });
+  }
+
   const { data, error } = await supabase.rpc(
-    "create_student_group_with_members",
+    "create_student_group_with_members_in",
     {
-    target_name: parsed.data.name,
-    target_description: parsed.data.description,
-    target_color: parsed.data.color,
+      target_trader_id: traderId,
+      target_name: parsed.data.name,
+      target_description: parsed.data.description,
+      target_color: parsed.data.color,
       target_application_ids: parsed.data.applicationIds,
     },
   );

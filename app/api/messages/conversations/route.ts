@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { resolveActiveTraderId } from "@/lib/active-workspace";
 import { createClient } from "@/lib/supabase/server";
 
 const conversationSchema = z.discriminatedUnion("type", [
@@ -45,6 +46,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
   }
 
+  // Group chats belong to the academy being worked in, never another one.
+  const activeTraderId =
+    parsed.data.type === "group" ? await resolveActiveTraderId(supabase, user.id) : null;
+  if (parsed.data.type === "group" && !activeTraderId) {
+    return NextResponse.json({ error: "Workspace not found." }, { status: 403 });
+  }
+
   const result =
     parsed.data.type === "direct"
       ? await supabase.rpc("create_direct_conversation", {
@@ -55,7 +63,8 @@ export async function POST(request: Request) {
             target_application_id: parsed.data.applicationId,
             target_mentor_user_id: parsed.data.mentorUserId ?? null,
           })
-        : await supabase.rpc("create_group_conversation", {
+        : await supabase.rpc("create_group_conversation_in", {
+            target_trader_id: activeTraderId as string,
             target_title: parsed.data.title,
             target_application_ids: parsed.data.applicationIds,
             target_post_policy: parsed.data.allowStudentReplies
