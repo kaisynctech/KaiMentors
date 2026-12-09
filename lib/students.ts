@@ -40,6 +40,18 @@ export interface StudentApplicationRow {
   studentReplyAt?: string | null;
   /** The mentor's question the student answered. */
   infoRequest?: string | null;
+  /** Subscription academies: the student's current plan, if any. */
+  subscription?: {
+    planId: string;
+    status: string;
+    periodEnd: string | null;
+    createdAt?: string;
+  } | null;
+  /** Subscription academies: an EFT proof of payment waiting for the mentor. */
+  paymentProof?: {
+    planId: string | null;
+    uploadedAt: string | null;
+  } | null;
 }
 
 export function studentBrokerAccountDisplay(row: {
@@ -134,4 +146,12 @@ export function isVerifiedWithoutBrokerId(row: {
   brokerAccountIdentifier?: string | null;
 }) {
   return row.status === "verified" && !studentBrokerAccountDisplay(row);
+}
+
+/** Subscription academies: proof of payment sent after the latest plan. */
+export function hasPaymentProofToCheck(row: Pick<StudentApplicationRow, "paymentProof" | "subscription">) {
+  const uploadedAt = row.paymentProof?.uploadedAt;
+  if (!row.paymentProof) return false;
+  if (!row.subscription?.createdAt || !uploadedAt) return !row.subscription;
+  return new Date(uploadedAt).getTime() > new Date(row.subscription.createdAt).getTime();
 }

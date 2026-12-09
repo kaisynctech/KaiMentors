@@ -1,12 +1,16 @@
 "use client";
 
-import { CheckCircle2, Loader2 } from "lucide-react";
+import { CheckCircle2, Loader2, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { SUBSCRIPTION_PLANS, type PlanId } from "@/lib/subscription-plans";
+import { getPlanById, SUBSCRIPTION_PLANS, type PlanId } from "@/lib/subscription-plans";
 import styles from "./subscription-paywall.module.css";
 
 interface SubscriptionPaywallProps {
   portalSlug: string;
+  /** Needed for sending proof of payment. */
+  portalId?: string;
+  /** Proof of payment the mentor has not acted on yet. */
+  paymentProofWaiting?: { planId: string | null; sentAt: string } | null;
   justSubscribed?: boolean;
   justCancelled?: boolean;
 }
@@ -16,6 +20,8 @@ const POLL_TIMEOUT_MS = 60000;
 
 export function SubscriptionPaywall({
   portalSlug,
+  portalId,
+  paymentProofWaiting = null,
   justSubscribed = false,
   justCancelled = false,
 }: SubscriptionPaywallProps) {
@@ -27,6 +33,39 @@ export function SubscriptionPaywall({
   const [actionUrl, setActionUrl] = useState("");
   const [pendingSubmit, setPendingSubmit] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const [proofPlan, setProofPlan] = useState<PlanId>(
+    (SUBSCRIPTION_PLANS.find((plan) => plan.id === paymentProofWaiting?.planId)?.id ??
+      "library") as PlanId,
+  );
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofSending, setProofSending] = useState(false);
+  const [proofError, setProofError] = useState("");
+  const [proofWaiting, setProofWaiting] = useState(paymentProofWaiting);
+
+  async function sendProof(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!portalId || !proofFile) {
+      setProofError("Choose the file with your proof of payment.");
+      return;
+    }
+    setProofSending(true);
+    setProofError("");
+    const body = new FormData();
+    body.set("planId", proofPlan);
+    body.set("portalId", portalId);
+    body.set("file", proofFile);
+    const response = await fetch("/api/student/payment-proof", { method: "POST", body }).catch(
+      () => null,
+    );
+    const data = response ? await response.json().catch(() => ({})) : {};
+    setProofSending(false);
+    if (!response?.ok) {
+      setProofError(data.error ?? "The proof could not be sent. Try again.");
+      return;
+    }
+    setProofFile(null);
+    setProofWaiting({ planId: proofPlan, sentAt: new Date().toISOString() });
+  }
 
   useEffect(() => {
     if (!polling) return;
@@ -146,6 +185,49 @@ export function SubscriptionPaywall({
           </div>
         ))}
       </div>
+
+      {portalId ? (
+        <div className={styles.proofCard}>
+          <strong>Paid by EFT or bank deposit?</strong>
+          {proofWaiting ? (
+            <p className={styles.proofWaiting} role="status">
+              Your mentor is checking your proof of payment for the{" "}
+              {getPlanById(proofWaiting.planId ?? "")?.label ?? "chosen"} plan. Your
+              access opens as soon as they confirm it. You can send a new file below if
+              you need to.
+            </p>
+          ) : (
+            <p>
+              Send your proof of payment here. Your mentor checks it and switches your
+              plan on.
+            </p>
+          )}
+          <form className={styles.proofForm} onSubmit={sendProof}>
+            <select
+              aria-label="Plan you paid for"
+              onChange={(event) => setProofPlan(event.target.value as PlanId)}
+              value={proofPlan}
+            >
+              {SUBSCRIPTION_PLANS.map((plan) => (
+                <option key={plan.id} value={plan.id}>
+                  {plan.label} – R{plan.amountZAR}/month
+                </option>
+              ))}
+            </select>
+            <input
+              accept="image/png,image/jpeg,image/webp,application/pdf"
+              aria-label="Proof of payment file"
+              onChange={(event) => setProofFile(event.target.files?.[0] ?? null)}
+              type="file"
+            />
+            <button disabled={proofSending || !proofFile} type="submit">
+              {proofSending ? <Loader2 className={styles.spin} size={16} /> : <Upload size={16} />}
+              Send proof of payment
+            </button>
+          </form>
+          {proofError ? <p className={styles.error}>{proofError}</p> : null}
+        </div>
+      ) : null}
 
       <form action={actionUrl} method="POST" ref={formRef} style={{ display: "none" }}>
         {Object.entries(formFields).map(([key, value]) => (
