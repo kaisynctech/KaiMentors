@@ -29,6 +29,8 @@ import {
 } from "@/lib/broker-verify-copy";
 import {
   isPictureAwaitingReview,
+  isVerifiedWithoutBrokerId,
+  VERIFIED_NO_XM_ID_LABEL,
   PICTURE_UPLOADED_LABEL,
   reviewableStatuses,
   statusLabels,
@@ -55,6 +57,56 @@ interface StudentReviewListProps {
   };
   totalCount: number;
   isFallback?: boolean;
+}
+
+type XmOutcome =
+  | "under_academy"
+  | "not_under_academy"
+  | "already_used"
+  | "no_id"
+  | "unavailable"
+  | "no_xm_connection";
+
+interface XmCheck {
+  outcome: XmOutcome;
+  accountId: string | null;
+  code: string | null;
+  xmMatched: boolean | null;
+  usedBy: { applicationId: string; name: string; email: string | null; status: string } | null;
+}
+
+interface XmBulkRow {
+  applicationId: string;
+  name: string;
+  statusBefore: string;
+  check: XmCheck;
+  approved: boolean;
+}
+
+function xmCheckSentence(check: XmCheck) {
+  const id = check.accountId ? `XM ID ${check.accountId}` : "This ID";
+  switch (check.outcome) {
+    case "under_academy":
+      return `${id} is under your academy on XM.`;
+    case "not_under_academy":
+      return `${id} is NOT under your academy on XM.`;
+    case "already_used":
+      return `${id} is already used by ${check.usedBy?.name ?? "another student"}${
+        check.usedBy?.email ? ` (${check.usedBy.email})` : ""
+      }, who is ${check.usedBy?.status === "verified" ? "verified" : `still ${check.usedBy?.status ?? "waiting"}`}.${
+        check.xmMatched === true
+          ? " XM says the ID is under your academy."
+          : check.xmMatched === false
+            ? " XM says the ID is not under your academy."
+            : ""
+      }`;
+    case "no_id":
+      return "No XM ID to check. Type one in first.";
+    case "no_xm_connection":
+      return "This academy has no XM connection to check against.";
+    default:
+      return `XM could not be reached just now${check.code ? ` (${check.code})` : ""}. Try again in a minute.`;
+  }
 }
 
 interface ReviewDialogState {
@@ -107,6 +159,9 @@ function statusPresentation(application: StudentApplicationRow) {
   if (isPictureAwaitingReview(application)) {
     return { label: PICTURE_UPLOADED_LABEL, className: styles.pictureUploaded };
   }
+  if (isVerifiedWithoutBrokerId(application)) {
+    return { label: VERIFIED_NO_XM_ID_LABEL, className: styles.verifiedNoId };
+  }
   if (isAffiliateMismatchReason(application.statusReason)) {
     return {
       label: affiliateMismatchStatusLabel(isXmBrokerName(application.brokerName)),
@@ -146,6 +201,15 @@ export function StudentReviewList({
   const [deleteError, setDeleteError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [proofLoading, setProofLoading] = useState(false);
+  const [xmId, setXmId] = useState("");
+  const [xmChecking, setXmChecking] = useState(false);
+  const [xmResult, setXmResult] = useState<{ id: string; check: XmCheck } | null>(null);
+  const [xmError, setXmError] = useState("");
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkRunning, setBulkRunning] = useState(false);
+  const [bulkRows, setBulkRows] = useState<XmBulkRow[]>([]);
+  const [bulkTotal, setBulkTotal] = useState(0);
+  const [bulkError, setBulkError] = useState("");
   const [proofPreview, setProofPreview] = useState<{
     id: string;
     url: string | null;
@@ -162,6 +226,12 @@ export function StudentReviewList({
   useEffect(() => {
     setSearch(filters.search);
   }, [filters.search]);
+
+  useEffect(() => {
+    setXmId(detail ? studentBrokerAccountDisplay(detail) ?? "" : "");
+    setXmResult(null);
+    setXmError("");
+  }, [detail?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Load the student's picture into the details box as soon as it opens.
   useEffect(() => {
@@ -396,6 +466,130 @@ export function StudentReviewList({
     link.click();
   }
 
+  async function runXmCheck(approve: boolean) {
+    if (!detail) return;
+    setXmChecking(true);
+    setXmError("");
+    const response = await fetch(`/api/students/${detail.id}/xm-check`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ accountId: xmId.trim() || undefined, approve }),
+    }).catch(() => null);
+    const payload = response ? await response.json().catch(() => ({})) : {};
+    setXmChecking(false);
+    if (!response?.ok || !payload.check) {
+      setXmError(payload.error ?? "The XM check could not run. Try again.");
+      return;
+    }
+    setXmResult({ id: detail.id, check: payload.check });
+    if (approve) {
+      if (payload.approved) {
+        const verifiedRow = {
+          ...detail,
+          status: "verified" as const,
+          statusReason: null,
+          reviewVersion: detail.reviewVersion + 1,
+          tradingAccountNumber: payload.check.accountId,
+          brokerAccountIdentifier: payload.check.accountId,
+        };
+        setDetail(verifiedRow);
+        setRows((current) =>
+          current
+            .map((row) => (row.id === detail.id ? verifiedRow : row))
+            .filter((row) => matchesTab(row, filters.tab)),
+        );
+        setNotice(`${detail.studentName} was approved with XM ID ${payload.check.accountId}.`);
+        router.refresh();
+      } else if (payload.approveError) {
+        setXmError(payload.approveError);
+      }
+    }
+  }
+
+  async function runBulkCheck() {
+    setBulkOpen(true);
+    setBulkRunning(true);
+    setBulkRows([]);
+    setBulkError("");
+    let offset: number | null = 0;
+    while (offset !== null) {
+      const response: Response | null = await fetch("/api/students/xm-check-all", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ offset }),
+      }).catch(() => null);
+      const payload: {
+        error?: string;
+        total?: number;
+        results?: XmBulkRow[];
+        nextOffset?: number | null;
+      } = response ? await response.json().catch(() => ({})) : {};
+      if (!response?.ok) {
+        setBulkError(payload.error ?? "The check stopped. Run it again to continue.");
+        break;
+      }
+      setBulkTotal(payload.total ?? 0);
+      setBulkRows((current) => [...current, ...(payload.results ?? [])]);
+      offset = payload.nextOffset ?? null;
+    }
+    setBulkRunning(false);
+    router.refresh();
+  }
+
+  const bulkGroups = useMemo(() => {
+    const waiting = (row: XmBulkRow) => row.statusBefore !== "verified";
+    return [
+      {
+        key: "approved",
+        title: "Approved now – XM confirms they are under your academy",
+        rows: bulkRows.filter((row) => row.approved),
+      },
+      {
+        key: "verified-not-under",
+        title: "Verified, but XM says their ID is NOT under your academy",
+        rows: bulkRows.filter(
+          (row) => !waiting(row) && row.check.outcome === "not_under_academy",
+        ),
+      },
+      {
+        key: "verified-no-id",
+        title: "Verified with no XM ID",
+        rows: bulkRows.filter((row) => !waiting(row) && row.check.outcome === "no_id"),
+      },
+      {
+        key: "used",
+        title: "ID used by more than one student",
+        rows: bulkRows.filter((row) => row.check.outcome === "already_used"),
+      },
+      {
+        key: "waiting-not-under",
+        title: "Waiting – ID is NOT under your academy",
+        rows: bulkRows.filter(
+          (row) => waiting(row) && row.check.outcome === "not_under_academy",
+        ),
+      },
+      {
+        key: "waiting-no-id",
+        title: "Waiting – no XM ID yet",
+        rows: bulkRows.filter((row) => waiting(row) && row.check.outcome === "no_id"),
+      },
+      {
+        key: "unavailable",
+        title: "Could not be checked – try again later",
+        rows: bulkRows.filter(
+          (row) => row.check.outcome === "unavailable" || row.check.outcome === "no_xm_connection",
+        ),
+      },
+      {
+        key: "ok",
+        title: "Verified and confirmed under your academy",
+        rows: bulkRows.filter(
+          (row) => !row.approved && !waiting(row) && row.check.outcome === "under_academy",
+        ),
+      },
+    ];
+  }, [bulkRows]);
+
   const tabCount = (tab: StudentTab) => {
     if (tab === "all") return counts.total;
     if (tab === "pending") return counts.pending;
@@ -413,7 +607,19 @@ export function StudentReviewList({
           <h2>Applications and access</h2>
           <p>Review evidence, manage verification, and control academy access.</p>
         </div>
-        <span className={styles.resultCount}>{totalCount} results</span>
+        <div className={styles.headerActions}>
+          <button
+            className={styles.bulkXmButton}
+            disabled={bulkRunning}
+            onClick={runBulkCheck}
+            title="Check every student's XM ID against your academy"
+            type="button"
+          >
+            {bulkRunning ? <Loader2 className={styles.spin} size={15} /> : <Check size={15} />}
+            Check all students with XM
+          </button>
+          <span className={styles.resultCount}>{totalCount} results</span>
+        </div>
       </div>
 
       {isFallback ? (
@@ -801,6 +1007,55 @@ export function StudentReviewList({
                 <dd>{formatDate(detail.submittedAt)}</dd>
               </div>
             </dl>
+            <div className={styles.xmCheck}>
+              <strong>Check XM ID</strong>
+              <p>
+                Type the ID from the student&apos;s picture (or keep the one
+                they entered) to see if it is under your academy, and whether
+                another student already uses it.
+              </p>
+              <div className={styles.xmCheckRow}>
+                <input
+                  aria-label="XM ID to check"
+                  inputMode="numeric"
+                  onChange={(event) => setXmId(event.target.value)}
+                  placeholder="XM ID"
+                  value={xmId}
+                />
+                <button
+                  disabled={xmChecking || !xmId.trim()}
+                  onClick={() => runXmCheck(false)}
+                  type="button"
+                >
+                  {xmChecking ? <Loader2 className={styles.spin} size={15} /> : null}
+                  Check with XM
+                </button>
+              </div>
+              {xmResult?.id === detail.id ? (
+                <p
+                  className={
+                    xmResult.check.outcome === "under_academy"
+                      ? styles.xmGood
+                      : styles.xmBad
+                  }
+                >
+                  {xmCheckSentence(xmResult.check)}
+                </p>
+              ) : null}
+              {xmError ? <p className={styles.error}>{xmError}</p> : null}
+              {xmResult?.id === detail.id &&
+              xmResult.check.outcome === "under_academy" &&
+              reviewableStatuses.includes(detail.status) ? (
+                <button
+                  className={styles.primaryAction}
+                  disabled={xmChecking}
+                  onClick={() => runXmCheck(true)}
+                  type="button"
+                >
+                  <Check size={16} /> Save XM ID {xmResult.check.accountId} and approve
+                </button>
+              ) : null}
+            </div>
             {detail.statusReason ? (
               <div className={styles.reviewNote}>
                 <strong>Latest review note</strong>
@@ -972,6 +1227,57 @@ export function StudentReviewList({
                 ) : null}
                 Confirm {actionLabels[dialog.action].toLowerCase()}
               </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {bulkOpen ? (
+        <div
+          aria-labelledby="xm-bulk-title"
+          aria-modal="true"
+          className={styles.modalOverlay}
+          role="dialog"
+        >
+          <div className={`${styles.modal} ${styles.bulkModal}`}>
+            <div className={styles.modalHeader}>
+              <div>
+                <p className={styles.eyebrow}>XM check</p>
+                <h2 id="xm-bulk-title">All students</h2>
+              </div>
+              <button
+                aria-label="Close XM check"
+                disabled={bulkRunning}
+                onClick={() => setBulkOpen(false)}
+                type="button"
+              >
+                <X size={19} />
+              </button>
+            </div>
+            <p className={styles.modalCopy}>
+              {bulkRunning
+                ? `Checking ${bulkRows.length} of ${bulkTotal || "…"} students with XM…`
+                : `Checked ${bulkRows.length} students. Only students waiting for review whose ID XM confirms under your academy were approved; nobody else was changed.`}
+            </p>
+            {bulkError ? <p className={styles.error}>{bulkError}</p> : null}
+            <div className={styles.bulkGroups}>
+              {bulkGroups
+                .filter((group) => group.rows.length > 0)
+                .map((group) => (
+                  <details key={group.key} open={group.key !== "ok"}>
+                    <summary>
+                      {group.title} <span>{group.rows.length}</span>
+                    </summary>
+                    <ul>
+                      {group.rows.map((row) => (
+                        <li key={row.applicationId}>
+                          <strong>{row.name}</strong>
+                          <small>{xmCheckSentence(row.check)}</small>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ))}
             </div>
           </div>
         </div>

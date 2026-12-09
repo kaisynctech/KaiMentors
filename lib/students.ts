@@ -106,3 +106,14 @@ export function isPictureAwaitingReview(row: {
  * asked for more information, so the mentor sees why the row came back.
  */
 export const PROOF_RESUBMITTED_REASON = "PROOF_RESUBMITTED";
+
+/** A student a mentor approved without any broker account ID on file. */
+export const VERIFIED_NO_XM_ID_LABEL = "Verified – no XM ID";
+
+export function isVerifiedWithoutBrokerId(row: {
+  status: VerificationStatus;
+  tradingAccountNumber?: string | null;
+  brokerAccountIdentifier?: string | null;
+}) {
+  return row.status === "verified" && !studentBrokerAccountDisplay(row);
+}

@@ -899,3 +899,153 @@
   color: #5f686e;
   font-size: 11px;
 }
+
+/* Approved by a mentor with no broker account ID on file. */
+.verifiedNoId {
+  color: #8a5a00;
+  background: #fff6db;
+  text-transform: none;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.bulkXmButton {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 9px;
+  padding: 0 12px;
+  color: white;
+  background: #111314;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bulkXmButton:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.xmCheck {
+  margin-top: 18px;
+  border: 1px solid #e0e4e6;
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.xmCheck strong {
+  display: block;
+  font-size: 11px;
+}
+
+.xmCheck p {
+  margin: 6px 0 0;
+  color: #5f686e;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.xmCheckRow {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.xmCheckRow input {
+  flex: 1;
+  min-width: 0;
+  min-height: 37px;
+  border: 1px solid #dce0e3;
+  border-radius: 9px;
+  padding: 0 11px;
+  font-size: 13px;
+}
+
+.xmCheckRow button {
+  display: inline-flex;
+  min-height: 37px;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #dce0e3;
+  border-radius: 9px;
+  padding: 0 11px;
+  background: white;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.xmCheck .primaryAction {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 10px;
+  width: 100%;
+  border: 1px solid #176c42;
+  border-radius: 9px;
+  color: white;
+  background: #176c42;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+p.xmGood {
+  color: #15803d;
+  font-weight: 700;
+}
+
+p.xmBad {
+  color: #a52b2b;
+  font-weight: 700;
+}
+
+.bulkModal {
+  width: min(640px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  overflow: auto;
+}
+
+.bulkGroups details {
+  margin-top: 10px;
+  border: 1px solid #e0e4e6;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.bulkGroups summary {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bulkGroups ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bulkGroups li {
+  display: grid;
+  gap: 2px;
+  padding: 6px 0;
+  border-top: 1px solid #f0f2f3;
+  font-size: 12px;
+}
+
+.bulkGroups li small {
+  color: #5f686e;
+}
