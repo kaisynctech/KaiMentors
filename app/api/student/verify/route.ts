@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   affiliateMismatchMessage,
+  duplicateBrokerIdMessage,
+  duplicateBrokerIdTitle,
   isXmAdapterKey,
   isXmBrokerName,
 } from "@/lib/broker-verify-copy";
@@ -33,16 +35,21 @@ function mismatchResponse(broker: BrokerRow | null) {
 
 const DUPLICATE_BROKER_ID_CODE = "BROKER_ID_ALREADY_VERIFIED";
 
-function duplicateBrokerIdResponse() {
+function duplicateBrokerIdResponse(isXm: boolean) {
   return NextResponse.json(
     {
       status: "duplicate",
       code: DUPLICATE_BROKER_ID_CODE,
-      error:
-        "This account number is already verified for another student in this academy. Check the number, or contact your mentor.",
+      // Same words as the dashboard card: the ID is taken, give us another one.
+      error: `${duplicateBrokerIdTitle(isXm)} ${duplicateBrokerIdMessage(isXm)}`,
     },
     { status: 409 },
   );
+}
+
+function isXmConnection(connection: unknown) {
+  const broker = connectionBroker(connection as Parameters<typeof connectionBroker>[0]);
+  return isXmAdapterKey(broker?.adapter_key) || isXmBrokerName(broker?.name);
 }
 
 function escapeLikePattern(value: string) {
@@ -228,7 +235,7 @@ export async function POST(request: Request) {
           code: DUPLICATE_BROKER_ID_CODE,
         },
       });
-      return duplicateBrokerIdResponse();
+      return duplicateBrokerIdResponse(isXmConnection(connection));
     }
 
     // Pre-set the broker connection on the application — EF reads trader_broker_account_id
@@ -255,7 +262,7 @@ export async function POST(request: Request) {
     const result = (efResult ?? {}) as { status?: string; code?: string };
     if (result.code === DUPLICATE_BROKER_ID_CODE) {
       // Another student was verified with this ID between our check and the EF update.
-      return duplicateBrokerIdResponse();
+      return duplicateBrokerIdResponse(isXmConnection(connection));
     }
     if (result.status === "verified") {
       await admin
