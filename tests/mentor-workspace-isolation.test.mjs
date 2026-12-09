@@ -134,3 +134,32 @@ test("students may upload a picture after the mentor asks for more information",
   }
   assert.match(latest, /'needs_more_information'::public\.verification_status/);
 });
+
+test("verified students with no broker ID get their own label", async () => {
+  const { isVerifiedWithoutBrokerId, VERIFIED_NO_XM_ID_LABEL } = await import(
+    "../lib/students.ts"
+  );
+  assert.equal(isVerifiedWithoutBrokerId({ status: "verified" }), true);
+  assert.equal(
+    isVerifiedWithoutBrokerId({ status: "verified", tradingAccountNumber: "335615808" }),
+    false,
+  );
+  assert.equal(isVerifiedWithoutBrokerId({ status: "pending" }), false);
+  assert.match(VERIFIED_NO_XM_ID_LABEL, /no XM ID/);
+});
+
+test("mentor XM checks stay inside the active academy", async () => {
+  for (const rel of [
+    "app/api/students/[applicationId]/xm-check/route.ts",
+    "app/api/students/xm-check-all/route.ts",
+  ]) {
+    const source = await readFile(path.join(root, rel), "utf8");
+    assert.match(source, /resolveActiveTraderId/);
+    assert.match(source, /\.eq\("trader_id", traderId\)/);
+  }
+  const lib = await readFile(path.join(root, "lib/xm-mentor-check.ts"), "utf8");
+  // Same XM adapter as the automatic student check, and duplicates are
+  // looked up only inside one academy.
+  assert.match(lib, /verify-broker-account\/adapters\/xm-mypartners/);
+  assert.match(lib, /\.eq\("trader_id", params\.traderId\)/);
+});
