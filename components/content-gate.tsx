@@ -6,12 +6,14 @@ interface ContentGateProps {
   applicationStatus: string | null;
   returnPath: string;
   mode?: "broker_verify" | "generic";
+  /** Subscription academies unlock sections with a plan, not verification. */
+  accessModel?: string | null;
 }
 
 const gateMessages: Record<string, { title: string; body: string }> = {
   pending: {
     title: "Access pending",
-    body: "Your application is under review. This section unlocks once your broker account is verified.",
+    body: "Your application is under review.",
   },
   processing: {
     title: "Verification in progress",
@@ -35,7 +37,9 @@ export function ContentGate({
   applicationStatus,
   returnPath,
   mode = "broker_verify",
+  accessModel = null,
 }: ContentGateProps) {
+  const isSubscription = accessModel === "subscription";
   const defaultMessage =
     mode === "generic"
       ? {
@@ -47,8 +51,12 @@ export function ContentGate({
           body: "Complete broker verification to unlock your courses and academy content.",
         };
 
-  const message =
-    (applicationStatus ? gateMessages[applicationStatus] : null) ?? defaultMessage;
+  const message = isSubscription
+    ? {
+        title: "Included in a plan",
+        body: "This section unlocks with your subscription. Choose a plan on your dashboard, or upgrade on My account.",
+      }
+    : (applicationStatus ? gateMessages[applicationStatus] : null) ?? defaultMessage;
 
   return (
     <div className={styles.wrapper}>
@@ -68,9 +76,11 @@ export function ContentGate({
           <h2>{message.title}</h2>
           <p>{message.body}</p>
           <Link className={styles.link} href={returnPath}>
-            {mode === "broker_verify"
-              ? "Check verification status"
-              : "Back to dashboard"}
+            {isSubscription
+              ? "See the plans"
+              : mode === "broker_verify"
+                ? "Check verification status"
+                : "Back to dashboard"}
           </Link>
         </div>
       </div>

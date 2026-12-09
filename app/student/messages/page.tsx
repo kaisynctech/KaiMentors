@@ -72,6 +72,7 @@ export default async function StudentMessagesPage({
             <p>Private support, group conversations, and today&apos;s trade signals.</p>
           </header>
           <ContentGate
+            accessModel={portal.access_model}
             applicationStatus={application.status}
             returnPath={`${basePath}${suffix}`}
           />

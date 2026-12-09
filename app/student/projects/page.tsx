@@ -69,6 +69,7 @@ export default async function StudentProjectsPage({
             Projects
           </h1>
           <ContentGate
+            accessModel={portal.access_model}
             applicationStatus={application.status}
             returnPath={`${basePath}${querySuffix}`}
           />

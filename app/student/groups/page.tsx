@@ -69,6 +69,7 @@ export default async function StudentGroupsPage({
             <h1>Groups</h1>
           </div>
           <ContentGate
+            accessModel={portal.access_model}
             applicationStatus={app.status}
             returnPath={`${base}${suffix}`}
           />

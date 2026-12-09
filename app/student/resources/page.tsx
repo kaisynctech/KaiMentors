@@ -70,6 +70,7 @@ export default async function StudentResourcesPage({
             Resources
           </h1>
           <ContentGate
+            accessModel={portal.access_model}
             applicationStatus={app.status}
             returnPath={`${base}${suffix}`}
           />

@@ -68,6 +68,7 @@ export default async function StudentLiveClassesPage({
             <h1>Live Classes</h1>
           </div>
           <ContentGate
+            accessModel={portal.access_model}
             applicationStatus={app.status}
             returnPath={`${base}${suffix}`}
           />
