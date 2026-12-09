@@ -28,6 +28,8 @@ import {
   reviewNoteLabel,
 } from "@/lib/broker-verify-copy";
 import {
+  isPictureAwaitingReview,
+  PICTURE_UPLOADED_LABEL,
   reviewableStatuses,
   statusLabels,
   studentBrokerAccountDisplay,
@@ -63,6 +65,7 @@ interface ReviewDialogState {
 const tabs: Array<{ key: StudentTab; label: string }> = [
   { key: "all", label: "All students" },
   { key: "pending", label: "Pending review" },
+  { key: "pictures", label: "Pictures to check" },
   { key: "needs_information", label: "Needs information" },
   { key: "verified", label: "Verified" },
   { key: "rejected", label: "Rejected" },
@@ -101,6 +104,9 @@ function formatDate(value: string) {
 }
 
 function statusPresentation(application: StudentApplicationRow) {
+  if (isPictureAwaitingReview(application)) {
+    return { label: PICTURE_UPLOADED_LABEL, className: styles.pictureUploaded };
+  }
   if (isAffiliateMismatchReason(application.statusReason)) {
     return {
       label: affiliateMismatchStatusLabel(isXmBrokerName(application.brokerName)),
@@ -113,8 +119,10 @@ function statusPresentation(application: StudentApplicationRow) {
   };
 }
 
-function matchesTab(status: StudentApplicationRow["status"], tab: StudentTab) {
-  return tab === "all" || studentTabStatuses[tab].includes(status);
+function matchesTab(row: StudentApplicationRow, tab: StudentTab) {
+  if (tab === "all") return true;
+  if (tab === "pictures") return isPictureAwaitingReview(row);
+  return studentTabStatuses[tab].includes(row.status);
 }
 
 export function StudentReviewList({
@@ -138,6 +146,11 @@ export function StudentReviewList({
   const [deleteError, setDeleteError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [proofLoading, setProofLoading] = useState(false);
+  const [proofPreview, setProofPreview] = useState<{
+    id: string;
+    url: string | null;
+    failed: boolean;
+  } | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -149,6 +162,33 @@ export function StudentReviewList({
   useEffect(() => {
     setSearch(filters.search);
   }, [filters.search]);
+
+  // Load the student's picture into the details box as soon as it opens.
+  useEffect(() => {
+    if (!detail?.hasProof) {
+      setProofPreview(null);
+      return;
+    }
+    const id = detail.id;
+    let cancelled = false;
+    setProofPreview({ id, url: null, failed: false });
+    fetch(`/api/students/${id}/proof`)
+      .then((response) => response.json().then((payload) => ({ response, payload })))
+      .then(({ response, payload }) => {
+        if (cancelled) return;
+        setProofPreview(
+          response.ok && payload.url
+            ? { id, url: payload.url, failed: false }
+            : { id, url: null, failed: true },
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setProofPreview({ id, url: null, failed: true });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [detail?.id, detail?.hasProof]);
 
   useEffect(() => {
     const next = search.trim();
@@ -286,7 +326,7 @@ export function StudentReviewList({
               }
             : row,
         )
-        .filter((row) => matchesTab(row.status, filters.tab)),
+        .filter((row) => matchesTab(row, filters.tab)),
     );
     if (detail && changedIds.has(detail.id)) {
       setDetail({
@@ -299,10 +339,20 @@ export function StudentReviewList({
     }
     setSelected(new Set());
     setDialog(null);
+    const updated = `${dialog.applications.length} student${
+      dialog.applications.length === 1 ? "" : "s"
+    } updated successfully.`;
+    const emailed = Number(payload.emailedCount ?? 0);
     setNotice(
-      `${dialog.applications.length} student${
-        dialog.applications.length === 1 ? "" : "s"
-      } updated successfully.`,
+      dialog.action === "needs_more_information"
+        ? `${updated} ${
+            emailed === dialog.applications.length
+              ? "Your note was emailed to the student" +
+                (emailed === 1 ? "" : "s") +
+                " and shows on their academy page."
+              : `Your note shows on their academy page. ${emailed} of ${dialog.applications.length} could be emailed.`
+          }`
+        : updated,
     );
     router.refresh();
   }
@@ -349,6 +399,7 @@ export function StudentReviewList({
   const tabCount = (tab: StudentTab) => {
     if (tab === "all") return counts.total;
     if (tab === "pending") return counts.pending;
+    if (tab === "pictures") return counts.picturesToCheck;
     if (tab === "needs_information") return counts.needsInformation;
     if (tab === "verified") return counts.verified;
     return counts.rejected;
@@ -761,12 +812,42 @@ export function StudentReviewList({
                 </p>
               </div>
             ) : null}
+            {detail.hasProof ? (
+              <div className={styles.proofPreview}>
+                <strong>
+                  {isPictureAwaitingReview(detail)
+                    ? "Picture sent – check it before approving"
+                    : "Picture sent"}
+                </strong>
+                {proofPreview?.id === detail.id && proofPreview.url ? (
+                  <a
+                    href={proofPreview.url}
+                    rel="noreferrer"
+                    target="_blank"
+                    title="Open full size"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      alt={`Picture sent by ${detail.studentName}`}
+                      src={proofPreview.url}
+                    />
+                  </a>
+                ) : proofPreview?.id === detail.id && proofPreview.failed ? (
+                  <p>The picture could not be loaded. Try Open proof.</p>
+                ) : (
+                  <p>
+                    <Loader2 className={styles.spin} size={16} /> Loading picture…
+                  </p>
+                )}
+              </div>
+            ) : null}
             <div className={styles.proofBlock}>
               <div>
                 <strong>Screenshot proof</strong>
                 <p>
-                  Proof links are generated securely and expire after five
-                  minutes.
+                  {detail.hasProof
+                    ? "Click the picture or Open proof to see it full size. Links expire after five minutes."
+                    : "This student has not sent a picture."}
                 </p>
               </div>
               <button

@@ -853,3 +853,49 @@
 .deleteConfirmButton:hover:not(:disabled) {
   background: #b3261e !important;
 }
+
+/* A student sent a picture that is still waiting for the mentor. */
+.pictureUploaded {
+  color: #1d4ed8;
+  background: #e8f0ff;
+  text-transform: none;
+}
+
+.proofPreview {
+  margin-top: 18px;
+  border: 1px solid #c9d8ff;
+  border-radius: 12px;
+  padding: 14px;
+  background: #f7f9ff;
+}
+
+.proofPreview strong {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 11px;
+}
+
+.proofPreview a {
+  display: block;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1px solid #dce0e3;
+  background: white;
+  cursor: zoom-in;
+}
+
+.proofPreview img {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+}
+
+.proofPreview p {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: #5f686e;
+  font-size: 11px;
+}

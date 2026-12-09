@@ -1,7 +1,15 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import {
+  proofMediaTypeFromPath,
+  readBrokerIdFromImage,
+} from "@/lib/proof-id-reader";
+import { PROOF_RESUBMITTED_REASON } from "@/lib/students";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+
+// Reading the ID from the picture can take several seconds.
+export const maxDuration = 60;
 
 const patchSchema = z.object({
   storagePath: z
@@ -47,10 +55,11 @@ export async function PATCH(request: Request) {
   // Find the application scoped to this portal + student.
   const { data: application } = await supabase
     .from("student_applications")
-    .select("id, trader_id, status")
+    .select("id, trader_id, status, review_version, trader_broker_account_id")
     .eq("student_user_id", user.id)
     .eq("portal_id", portalId)
-    .in("status", ["pending", "manual_review"])
+    // needs_more_information: the mentor asked for this picture.
+    .in("status", ["pending", "manual_review", "needs_more_information"])
     .order("submitted_at", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -75,10 +84,24 @@ export async function PATCH(request: Request) {
     );
   }
 
+  // A picture sent after the mentor asked for more information puts the
+  // student back in the mentor's Pending queue. review_version moves on so a
+  // mentor holding the old state gets "refresh and try again".
+  const answeringRequest = application.status === "needs_more_information";
   const { error: updateError } = await admin
     .from("student_applications")
-    .update({ verification_screenshot_path: storagePath })
-    .eq("id", application.id);
+    .update(
+      answeringRequest
+        ? {
+            verification_screenshot_path: storagePath,
+            status: "pending",
+            status_reason: PROOF_RESUBMITTED_REASON,
+            review_version: (application.review_version ?? 0) + 1,
+          }
+        : { verification_screenshot_path: storagePath },
+    )
+    .eq("id", application.id)
+    .eq("trader_id", application.trader_id);
 
   if (updateError) {
     return NextResponse.json(
@@ -93,8 +116,64 @@ export async function PATCH(request: Request) {
     action: "student.verification_screenshot.submitted",
     entity_type: "student_applications",
     entity_id: application.id,
-    metadata: { portal_id: portalId },
+    metadata: { portal_id: portalId, answering_request: answeringRequest },
   });
 
-  return NextResponse.json({ success: true });
+  const detectedAccountId = await detectAccountId(admin, {
+    storagePath,
+    traderId: application.trader_id,
+    brokerAccountId: application.trader_broker_account_id ?? null,
+  });
+
+  if (detectedAccountId) {
+    await admin.from("audit_logs").insert({
+      trader_id: application.trader_id,
+      actor_user_id: user.id,
+      action: "student.verification_screenshot.id_detected",
+      entity_type: "student_applications",
+      entity_id: application.id,
+      metadata: { portal_id: portalId },
+    });
+  }
+
+  // The client sends detectedAccountId through /api/student/verify, the same
+  // automatic broker check a typed ID goes through.
+  return NextResponse.json({ success: true, detectedAccountId });
+}
+
+async function detectAccountId(
+  admin: NonNullable<ReturnType<typeof createAdminClient>>,
+  params: { storagePath: string; traderId: string; brokerAccountId: string | null },
+): Promise<string | null> {
+  const mediaType = proofMediaTypeFromPath(params.storagePath);
+  if (!mediaType || !process.env.ANTHROPIC_API_KEY) return null;
+
+  const { data: file } = await admin.storage
+    .from("verification-proofs")
+    .download(params.storagePath);
+  if (!file) return null;
+
+  let brokerName: string | null = null;
+  const connectionQuery = admin
+    .from("trader_broker_accounts")
+    .select("broker:brokers(name)")
+    .eq("trader_id", params.traderId)
+    .eq("is_active", true)
+    .order("created_at")
+    .limit(1);
+  const { data: connections } = params.brokerAccountId
+    ? await connectionQuery.eq("id", params.brokerAccountId)
+    : await connectionQuery;
+  const broker = connections?.[0]?.broker as
+    | { name?: string | null }
+    | Array<{ name?: string | null }>
+    | null
+    | undefined;
+  brokerName = (Array.isArray(broker) ? broker[0]?.name : broker?.name) ?? null;
+
+  return readBrokerIdFromImage({
+    image: await file.arrayBuffer(),
+    mediaType,
+    brokerName,
+  });
 }

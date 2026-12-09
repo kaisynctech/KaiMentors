@@ -66,6 +66,8 @@ const REVIEW_NOTE_CODES: Record<string, (isXm: boolean) => string> = {
       ? "This XM account number is already verified for another student in this academy."
       : "This account number is already verified for another student in this academy.",
   ACCOUNT_ID_REQUIRED: () => "No account number was entered.",
+  PROOF_RESUBMITTED: () =>
+    "The student sent a new picture after you asked for more information.",
   ADAPTER_ERROR: () =>
     "The automatic broker check failed. Review this student manually.",
   ADAPTER_CONFIGURATION_INCOMPLETE: () =>
@@ -89,4 +91,14 @@ export function reviewNoteLabel(reason: string, isXm: boolean) {
     return `Automatic check: ${words.charAt(0).toUpperCase()}${words.slice(1)}.`;
   }
   return reason;
+}
+
+/**
+ * A note the mentor typed, for the student to read. Automatic-check codes
+ * (UPPER_SNAKE) are internal and are never shown to students.
+ */
+export function mentorNoteForStudent(reason: string | null | undefined) {
+  const note = (reason ?? "").trim();
+  if (!note || /^[A-Z][A-Z0-9_]+$/.test(note)) return null;
+  return note;
 }

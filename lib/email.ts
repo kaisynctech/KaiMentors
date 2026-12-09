@@ -179,3 +179,65 @@ export async function sendWorkspaceAdded({
     8000,
   );
 }
+
+function escapeHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+/** Tells a student their mentor needs more information, with the mentor's note. */
+export async function sendMoreInformationRequested({
+  to,
+  studentName,
+  academyName,
+  note,
+  dashboardUrl,
+}: {
+  to: string;
+  studentName: string;
+  academyName: string;
+  note: string;
+  dashboardUrl: string;
+}) {
+  if (!resend) return;
+  const safeAcademy = escapeHtml(academyName);
+  await withTimeout(
+    resend.emails.send({
+      from: FROM,
+      to,
+      subject: `${academyName}: your mentor needs more information`,
+      html: `
+<!DOCTYPE html>
+<html>
+<body style="font-family:sans-serif;background:#f3f4f6;margin:0;padding:40px 0;">
+  <div style="background:#fff;max-width:480px;margin:0 auto;border-radius:16px;padding:40px;border:1px solid #e5e7eb;">
+    <p style="font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#6b7280;margin:0 0 12px;">
+      ${safeAcademy}
+    </p>
+    <h1 style="font-size:22px;font-weight:800;color:#111314;margin:0 0 16px;letter-spacing:-0.03em;">
+      Your mentor needs more information
+    </h1>
+    <p style="font-size:15px;color:#374151;line-height:1.6;margin:0 0 12px;">
+      Hi ${escapeHtml(studentName)}, before your access can be approved your mentor asked:
+    </p>
+    <blockquote style="margin:0 0 24px;padding:12px 16px;background:#f9fafb;border-left:3px solid #111314;font-size:15px;color:#111314;line-height:1.6;">
+      ${escapeHtml(note)}
+    </blockquote>
+    <p style="font-size:15px;color:#374151;line-height:1.6;margin:0 0 28px;">
+      Open your academy page and upload a picture that clearly shows your account ID.
+    </p>
+    <a href="${encodeURI(dashboardUrl)}"
+       style="display:inline-block;background:#111314;color:#fff;text-decoration:none;padding:12px 24px;border-radius:8px;font-size:15px;font-weight:700;">
+      Open my academy →
+    </a>
+  </div>
+</body>
+</html>`,
+    }),
+    8000,
+  );
+}
