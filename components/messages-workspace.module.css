@@ -1534,3 +1534,42 @@ button.mediaLink {
 .messageList article > div .editedMark {
   margin-right: auto;
 }
+
+/* Hover actions float above the bubble so they never widen it. */
+.messageList article .messageActions {
+  position: absolute;
+  z-index: 3;
+  top: -13px;
+  right: 8px;
+  border: 1px solid #e0e4e6;
+  border-radius: 999px;
+  padding: 2px 4px;
+  color: #111315;
+  background: white;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+  pointer-events: none;
+}
+
+.messageList article:hover .messageActions,
+.messageList article:focus-within .messageActions {
+  pointer-events: auto;
+}
+
+.messageList {
+  overflow-x: hidden;
+}
+
+/* Composer: keep the send button on the same line. */
+.composer textarea {
+  flex: 1 1 70px;
+}
+
+.composer > button,
+.composer label {
+  width: 32px;
+  height: 32px;
+}
+
+.composer {
+  gap: 5px;
+}
