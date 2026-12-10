@@ -4,10 +4,27 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { communityError, requireCommunityAccess, type CommunityCaller } from "@/lib/community-access";
 import { COMMUNITY_BUCKET, removeAcademyFiles } from "@/lib/community-feed";
 import { loadCommunityPeople, loadCommunityPost } from "@/lib/community-posts";
-import { COMMUNITY_REACTIONS, COMMUNITY_TOPICS } from "@/lib/community-types";
+import {
+  COMMUNITY_REACTIONS,
+  COMMUNITY_TOPICS,
+  MAX_POST_IMAGE_BYTES,
+  MAX_POST_MEDIA,
+  MAX_POST_VIDEO_BYTES,
+} from "@/lib/community-types";
+import { resumableUploadUrl } from "@/lib/media-limits";
 import { createNotification } from "@/lib/notifications";
 
 const uuid = z.string().uuid();
+
+const EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+  "video/quicktime": "mov",
+};
 const topic = z.enum(COMMUNITY_TOPICS);
 
 const schema = z.discriminatedUnion("action", [
@@ -15,15 +32,18 @@ const schema = z.discriminatedUnion("action", [
     action: z.literal("upload"),
     traderId: uuid,
     fileName: z.string().min(1).max(200),
-    contentType: z.enum(["image/jpeg", "image/png", "image/webp", "image/gif"]),
-    sizeBytes: z.number().int().positive().max(10 * 1024 * 1024),
+    contentType: z.enum([
+      "image/jpeg", "image/png", "image/webp", "image/gif",
+      "video/mp4", "video/webm", "video/quicktime",
+    ]),
+    sizeBytes: z.number().int().positive(),
   }),
   z.object({
     action: z.literal("post"),
     traderId: uuid,
     topic,
     body: z.string().max(5000),
-    imagePaths: z.array(z.string().max(400)).max(4).default([]),
+    mediaPaths: z.array(z.string().max(400)).max(MAX_POST_MEDIA).default([]),
   }),
   z.object({ action: z.literal("edit_post"), traderId: uuid, postId: uuid, topic, body: z.string().max(5000) }),
   z.object({ action: z.literal("delete_post"), traderId: uuid, postId: uuid }),
@@ -104,14 +124,21 @@ export async function POST(request: Request) {
 
   switch (input.action) {
     case "upload": {
-      // Each person uploads into their own folder inside this academy.
-      const admin = createAdminClient();
-      if (!admin) return NextResponse.json({ error: "Storage not configured." }, { status: 503 });
-      const ext = (input.fileName.split(".").pop() ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "jpg";
+      // Each person uploads into their own folder inside this academy; the
+      // storage rules only allow that folder.
+      const isVideo = input.contentType.startsWith("video/");
+      const max = isVideo ? MAX_POST_VIDEO_BYTES : MAX_POST_IMAGE_BYTES;
+      if (input.sizeBytes > max) {
+        return NextResponse.json(
+          { error: isVideo ? "Videos can be up to 500 MB." : "Photos can be up to 20 MB." },
+          { status: 400 },
+        );
+      }
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      if (!supabaseUrl) return NextResponse.json({ error: "Storage not configured." }, { status: 503 });
+      const ext = EXTENSIONS[input.contentType];
       const path = `${traderId}/community/${user.id}/${crypto.randomUUID()}.${ext}`;
-      const { data, error } = await admin.storage.from(COMMUNITY_BUCKET).createSignedUploadUrl(path);
-      if (error || !data) return NextResponse.json({ error: "Could not start the upload." }, { status: 500 });
-      return NextResponse.json({ bucket: COMMUNITY_BUCKET, path: data.path, token: data.token });
+      return NextResponse.json({ bucket: COMMUNITY_BUCKET, path, uploadUrl: resumableUploadUrl(supabaseUrl) });
     }
 
     case "post": {
@@ -119,7 +146,7 @@ export async function POST(request: Request) {
         target_trader_id: traderId,
         post_topic: input.topic,
         post_body: input.body,
-        post_image_paths: input.imagePaths,
+        post_media_paths: input.mediaPaths,
       });
       if (error) return communityError(error, "Could not publish your post.");
       const row = (data as { post_id: string; post_status: string }[] | null)?.[0];
@@ -129,7 +156,7 @@ export async function POST(request: Request) {
         await notifyMentors(
           caller,
           `${people.get(user.id)?.name ?? "A student"} posted in the community`,
-          `Waiting for your approval: ${excerpt(input.body)}`,
+          `Waiting for your approval: ${excerpt(input.body) || "photos or videos"}`,
           row.post_id,
         );
       }

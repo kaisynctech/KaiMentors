@@ -102,19 +102,14 @@ export default async function DashboardCommunityPage({
       portalName={portal.portal_name}
       portalSlug={portal.slug}
     >
-      <MentorCommunity
-        albums={albums}
-        itemsByAlbum={itemsByAlbum}
-        feed={
-          <CommunityFeed
-            focusPostId={query?.post ?? null}
-            initial={feed}
-            moderation={moderation}
-            settings={settings}
-            traderId={traderId}
-            viewer={{ userId: user.id, isMentor: true, muted: false }}
-          />
-        }
+      <CommunityFeed
+        focusPostId={query?.post ?? null}
+        initial={feed}
+        moderation={moderation}
+        photos={<MentorCommunity albums={albums} itemsByAlbum={itemsByAlbum} />}
+        settings={settings}
+        traderId={traderId}
+        viewer={{ userId: user.id, isMentor: true, muted: false }}
       />
     </DashboardShell>
   );

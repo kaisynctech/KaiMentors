@@ -41,8 +41,8 @@ const FRIENDLY: Record<string, string> = {
   announcements_mentors_only: "Only mentors can post announcements.",
   comments_off: "Comments are turned off for this post.",
   empty: "Write something first.",
-  too_many_images: "You can add up to 4 photos.",
-  invalid_image: "That photo couldn't be used. Please upload it again.",
+  too_many_media: "You can add up to 10 photos or videos.",
+  invalid_media: "A photo or video couldn't be used. Please upload it again.",
   invalid_parent: "That comment is no longer there.",
   not_found: "This was already removed.",
   cannot_mute_mentor: "Mentors can't be muted.",
@@ -51,6 +51,6 @@ const FRIENDLY: Record<string, string> = {
 
 export function communityError(error: { message?: string } | null, fallback: string) {
   const key = Object.keys(FRIENDLY).find((code) => error?.message?.includes(code));
-  const status = key === "not_found" ? 404 : key && ["empty", "too_many_images", "invalid_image", "invalid_parent", "invalid_action"].includes(key) ? 400 : 403;
+  const status = key === "not_found" ? 404 : key && ["empty", "too_many_media", "invalid_media", "invalid_parent", "invalid_action"].includes(key) ? 400 : 403;
   return NextResponse.json({ error: key ? FRIENDLY[key] : fallback }, { status: key ? status : 500 });
 }

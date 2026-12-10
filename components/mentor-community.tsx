@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { type FormEvent, type ReactNode, useRef, useState } from "react";
-import { Heart, ImageIcon, Loader2, MessageCircle, Plus, Trash2, UploadCloud } from "lucide-react";
+import { type FormEvent, useRef, useState } from "react";
+import { Heart, ImageIcon, Loader2, Plus, Trash2, UploadCloud } from "lucide-react";
 import { videoEmbedUrl } from "@/lib/community-media";
 import {
   fileTooLargeMessage,
@@ -49,7 +49,6 @@ async function sendDelete(url: string, id: string): Promise<string | null> {
 
 interface MentorCommunityProps {
   albums: Album[];
-  feed: ReactNode;
   itemsByAlbum: Record<string, GalleryItem[]>;
 }
 
@@ -99,10 +98,8 @@ async function uploadFile(
 
 export function MentorCommunity({
   albums: initialAlbums,
-  feed,
   itemsByAlbum: initialItems,
 }: MentorCommunityProps) {
-  const [tab, setTab] = useState<"feed" | "gallery">("feed");
   const [albums, setAlbums] = useState(initialAlbums);
   const [itemsByAlbum, setItemsByAlbum] = useState(initialItems);
   const [activeAlbum, setActiveAlbum] = useState<string | null>(null);
@@ -249,22 +246,6 @@ export function MentorCommunity({
   return (
     <div className={styles.wrapper}>
       {/* Tabs */}
-      <div className={styles.tabs}>
-        <button
-          className={`${styles.tab} ${tab === "feed" ? styles.tabActive : ""}`}
-          onClick={() => setTab("feed")}
-          type="button"
-        >
-          <MessageCircle size={15} /> Feed
-        </button>
-        <button
-          className={`${styles.tab} ${tab === "gallery" ? styles.tabActive : ""}`}
-          onClick={() => setTab("gallery")}
-          type="button"
-        >
-          <ImageIcon size={15} /> Photos
-        </button>
-      </div>
 
       {error ? <p className={styles.error}>{error}</p> : null}
 
@@ -287,8 +268,7 @@ export function MentorCommunity({
         </div>
       ) : null}
 
-      {/* ── Gallery tab ── */}
-      {tab === "gallery" ? (
+      {(
         !activeAlbum ? (
           <div>
             <div className={styles.actionRow}>
@@ -469,9 +449,8 @@ export function MentorCommunity({
             )}
           </div>
         )
-      ) : null}
+      )}
 
-      {tab === "feed" ? feed : null}
     </div>
   );
 }

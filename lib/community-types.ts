@@ -28,6 +28,17 @@ export type ReactionSummary = {
   mine: string | null;
 };
 
+export type CommunityMedia = { url: string; kind: "image" | "video" };
+
+// Photos and videos are told apart by their file extension.
+export function mediaKindFromPath(path: string): "image" | "video" {
+  return /\.(mp4|webm|mov)$/i.test(path) ? "video" : "image";
+}
+
+export const MAX_POST_MEDIA = 10;
+export const MAX_POST_IMAGE_BYTES = 20 * 1024 * 1024;
+export const MAX_POST_VIDEO_BYTES = 500 * 1024 * 1024;
+
 export type CommunityComment = {
   id: string;
   postId: string;
@@ -49,7 +60,7 @@ export type CommunityPost = {
   authorIsMentor: boolean;
   topic: CommunityTopic;
   body: string;
-  images: string[];
+  media: CommunityMedia[];
   status: "published" | "pending" | "hidden";
   pinned: boolean;
   commentsLocked: boolean;
