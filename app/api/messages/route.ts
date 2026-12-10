@@ -42,7 +42,7 @@ export async function GET(request: Request) {
   const { data: conversation } = await supabase
     .from("conversations")
     .select(
-      "id,trader_id,type,post_policy,allow_photos_videos,allow_documents,allow_voice_notes,slow_mode_seconds",
+      "id,trader_id,type,post_policy,allow_photos_videos,allow_documents,allow_voice_notes,slow_mode_seconds,auto_join_new_students",
     )
     .eq("id", parsed.data.conversationId)
     .maybeSingle();
@@ -54,7 +54,7 @@ export async function GET(request: Request) {
   const { data, error } = await supabase
     .from("messages")
     .select(
-      "id,body,sender_user_id,created_at,deleted_at,reply_to_id,mentioned_user_ids,pinned_at,requires_ack,sender:profiles!sender_user_id(full_name),attachments:message_attachments(id,file_name,mime_type,file_size,storage_path)",
+      "id,body,sender_user_id,created_at,edited_at,deleted_at,reply_to_id,mentioned_user_ids,pinned_at,requires_ack,sender:profiles!sender_user_id(full_name),attachments:message_attachments(id,file_name,mime_type,file_size,storage_path)",
     )
     .eq("conversation_id", parsed.data.conversationId)
     .order("created_at", { ascending: false })
@@ -146,7 +146,7 @@ export async function GET(request: Request) {
     const { data: older } = await supabase
       .from("messages")
       .select(
-        "id,body,sender_user_id,created_at,deleted_at,reply_to_id,mentioned_user_ids,pinned_at,requires_ack,sender:profiles!sender_user_id(full_name),attachments:message_attachments(id,file_name,mime_type,file_size,storage_path)",
+        "id,body,sender_user_id,created_at,edited_at,deleted_at,reply_to_id,mentioned_user_ids,pinned_at,requires_ack,sender:profiles!sender_user_id(full_name),attachments:message_attachments(id,file_name,mime_type,file_size,storage_path)",
       )
       .eq("conversation_id", parsed.data.conversationId)
       .in("id", missingReplyIds);
@@ -219,9 +219,64 @@ export async function GET(request: Request) {
     }
   }
 
+  // Polls: options with vote counts, and what I picked.
+  const pollByMessage = new Map<
+    string,
+    {
+      question: string;
+      allowMultiple: boolean;
+      options: Array<{ text: string; count: number; mine: boolean }>;
+      voterCount: number;
+    }
+  >();
+  const starredIds = new Set<string>();
+  if (messageIds.length) {
+    const [{ data: pollRows }, { data: voteRows }, { data: starRows }] =
+      await Promise.all([
+        supabase
+          .from("message_polls")
+          .select("message_id,question,options,allow_multiple")
+          .eq("conversation_id", parsed.data.conversationId)
+          .in("message_id", messageIds),
+        supabase
+          .from("message_poll_votes")
+          .select("message_id,user_id,option_index")
+          .eq("conversation_id", parsed.data.conversationId)
+          .in("message_id", messageIds),
+        supabase
+          .from("message_stars")
+          .select("message_id")
+          .eq("user_id", user.id)
+          .in("message_id", messageIds),
+      ]);
+    for (const poll of pollRows ?? []) {
+      const options = ((poll.options ?? []) as string[]).map((text) => ({
+        text,
+        count: 0,
+        mine: false,
+      }));
+      const voters = new Set<string>();
+      for (const vote of voteRows ?? []) {
+        if (vote.message_id !== poll.message_id) continue;
+        const option = options[vote.option_index as number];
+        if (!option) continue;
+        option.count += 1;
+        if (vote.user_id === user.id) option.mine = true;
+        voters.add(vote.user_id as string);
+      }
+      pollByMessage.set(poll.message_id as string, {
+        question: poll.question as string,
+        allowMultiple: Boolean(poll.allow_multiple),
+        options,
+        voterCount: voters.size,
+      });
+    }
+    for (const row of starRows ?? []) starredIds.add(row.message_id as string);
+  }
+
   const { data: myMembership } = await supabase
     .from("conversation_members")
-    .select("is_muted")
+    .select("is_muted,is_admin")
     .eq("conversation_id", parsed.data.conversationId)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -279,6 +334,9 @@ export async function GET(request: Request) {
       ackedByMe: ackedByMe.has(message.id),
       ackCount: isMentor ? ackCountByMessage.get(message.id) ?? 0 : undefined,
       ackTotal: isMentor ? studentMemberCount : undefined,
+      editedAt: message.deleted_at ? null : (message.edited_at as string | null),
+      starred: starredIds.has(message.id),
+      poll: message.deleted_at ? null : pollByMessage.get(message.id) ?? null,
       seenCount: isMentor
         ? readTimes.filter(
             (row) =>
@@ -292,10 +350,13 @@ export async function GET(request: Request) {
   return NextResponse.json({
     messages,
     userId: user.id,
-    canPost,
+    canPost:
+      canPost ||
+      (conversation.type !== "announcement" && Boolean(myMembership?.is_admin)),
     postPolicy,
     isMentor: Boolean(isMentor),
     isMuted: Boolean(myMembership?.is_muted),
+    isAdmin: Boolean(myMembership?.is_admin),
     pinned,
     traderId: conversation.trader_id,
     settings: {
@@ -304,6 +365,7 @@ export async function GET(request: Request) {
       allowDocuments: conversation.allow_documents !== false,
       allowVoiceNotes: conversation.allow_voice_notes !== false,
       slowModeSeconds: Number(conversation.slow_mode_seconds ?? 0),
+      autoJoinNewStudents: Boolean(conversation.auto_join_new_students),
     },
     conversationType: conversation.type,
   });

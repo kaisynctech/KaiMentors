@@ -43,7 +43,7 @@ export async function GET(request: Request) {
   const [{ data: members }, { data: mentors }] = await Promise.all([
     admin
       .from("conversation_members")
-      .select("user_id,joined_at,profile:profiles!user_id(full_name)")
+      .select("user_id,joined_at,is_admin,profile:profiles!user_id(full_name)")
       .eq("conversation_id", conversation.id)
       .eq("trader_id", conversation.trader_id)
       .order("joined_at", { ascending: true })
@@ -64,6 +64,7 @@ export async function GET(request: Request) {
       fullName: (profile?.full_name as string | null) ?? "Member",
       isMentor: mentorIds.has(member.user_id as string),
       isYou: member.user_id === user.id,
+      isAdmin: Boolean(member.is_admin),
     };
   });
   list.sort(

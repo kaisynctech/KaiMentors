@@ -1,8 +1,11 @@
 "use client";
 
 import {
+  BarChart3,
   Bell,
   BellOff,
+  ChevronLeft,
+  ChevronRight,
   CheckCheck,
   CornerUpLeft,
   Eye,
@@ -14,13 +17,16 @@ import {
   Loader2,
   MessageCircle,
   Mic,
+  Pencil,
   Pin,
   PinOff,
   Plus,
   Search,
   Send,
   Settings,
+  ShieldCheck,
   SmilePlus,
+  Star,
   Square,
   Trash2,
   TrendingUp,
@@ -74,6 +80,7 @@ interface GroupMember {
   fullName: string;
   isMentor: boolean;
   isYou: boolean;
+  isAdmin?: boolean;
 }
 
 interface SharedFile {
@@ -97,11 +104,22 @@ interface SharedLink {
   createdAt: string;
 }
 
+interface SharedStar {
+  id: string;
+  messageId: string;
+  body: string;
+  sender: string;
+  createdAt: string;
+}
+
 interface SharedContent {
   media: SharedFile[];
   docs: SharedFile[];
   links: SharedLink[];
+  starred: SharedStar[];
 }
+
+const EDIT_WINDOW_MS = 15 * 60 * 1000;
 
 function formatSharedDate(value: string) {
   return new Date(value).toLocaleDateString(undefined, {
@@ -170,9 +188,21 @@ export function MessagesWorkspace({
   const [savingSettings, setSavingSettings] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [members, setMembers] = useState<GroupMember[] | null>(null);
-  const [infoTab, setInfoTab] = useState<"members" | "media" | "docs" | "links">(
-    "members",
-  );
+  const [infoTab, setInfoTab] = useState<
+    "members" | "media" | "docs" | "links" | "starred"
+  >("members");
+  const [isAdminServer, setIsAdminServer] = useState(false);
+  const [editing, setEditing] = useState<ConversationMessage | null>(null);
+  const [pollOpen, setPollOpen] = useState(false);
+  const [pollOptions, setPollOptions] = useState<string[]>(["", ""]);
+  const [creatingPoll, setCreatingPoll] = useState(false);
+  const [lightbox, setLightbox] = useState<number | null>(null);
+  const [typingNames, setTypingNames] = useState<Record<string, { name: string; at: number }>>({});
+  const typingChannelRef = useRef<ReturnType<
+    ReturnType<typeof createClient>["channel"]
+  > | null>(null);
+  const lastTypingSentRef = useRef(0);
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [shared, setShared] = useState<SharedContent | null>(null);
   const [sharedLoading, setSharedLoading] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -262,6 +292,7 @@ export function MessagesWorkspace({
     setIsMuted(Boolean(payload.isMuted));
     setCanPostServer(Boolean(payload.canPost));
     setIsMentorServer(Boolean(payload.isMentor));
+    setIsAdminServer(Boolean(payload.isAdmin));
     if (payload.traderId) setConversationTraderId(String(payload.traderId));
     setSettings({ ...DEFAULT_SETTINGS, ...(payload.settings ?? {}) });
     const latest = (payload.messages as ConversationMessage[]).at(-1);
@@ -304,6 +335,10 @@ export function MessagesWorkspace({
     setMembers(null);
     setShared(null);
     setInfoTab("members");
+    setEditing(null);
+    setPollOpen(false);
+    setLightbox(null);
+    setTypingNames({});
     setSettingsOpen(false);
     setInfoOpen(false);
     setPickerFor(null);
@@ -420,6 +455,89 @@ export function MessagesWorkspace({
       void supabase.removeChannel(channel);
     };
   }, [activeId, loadMessages, traderId]);
+
+  // Live updates for the open chat: edits, deletes, pins, reactions and
+  // poll votes refresh it within a moment (several changes at once are
+  // batched into one refresh).
+  useEffect(() => {
+    if (!activeId) return;
+    const supabase = createClient();
+    const refresh = () => {
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = setTimeout(() => {
+        void loadMessages(activeId, true);
+      }, 400);
+    };
+    const filter = `conversation_id=eq.${activeId}`;
+    const channel = supabase
+      .channel(`live:${activeId}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "messages", filter },
+        refresh,
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "message_reactions", filter },
+        refresh,
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "message_poll_votes", filter },
+        refresh,
+      )
+      .subscribe();
+    return () => {
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+      void supabase.removeChannel(channel);
+    };
+  }, [activeId, loadMessages]);
+
+  // "typing…": a private channel per chat. The database only lets members
+  // of that chat join it, so typing never shows outside the chat.
+  useEffect(() => {
+    if (!activeId) return;
+    const supabase = createClient();
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let cancelled = false;
+    void (async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (cancelled || !session) return;
+      await supabase.realtime.setAuth(session.access_token);
+      if (cancelled) return;
+      channel = supabase
+        .channel(`typing:${activeId}`, { config: { private: true } })
+        .on("broadcast", { event: "typing" }, ({ payload }) => {
+          const who = payload as { userId?: string; name?: string };
+          if (!who.userId || who.userId === userId) return;
+          setTypingNames((current) => ({
+            ...current,
+            [who.userId!]: { name: String(who.name ?? "Someone"), at: Date.now() },
+          }));
+        })
+        .subscribe();
+      typingChannelRef.current = channel;
+    })();
+    const sweep = setInterval(() => {
+      setTypingNames((current) => {
+        const now = Date.now();
+        const next = Object.fromEntries(
+          Object.entries(current).filter(([, entry]) => now - entry.at < 4000),
+        );
+        return Object.keys(next).length === Object.keys(current).length
+          ? current
+          : next;
+      });
+    }, 1000);
+    return () => {
+      cancelled = true;
+      clearInterval(sweep);
+      typingChannelRef.current = null;
+      if (channel) void supabase.removeChannel(channel);
+    };
+  }, [activeId, userId]);
 
   // Uploads each file straight to storage (so big videos work), then records
   // the message. The text goes with the first file, like a caption.
@@ -539,6 +657,10 @@ export function MessagesWorkspace({
 
   async function sendMessage(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
+    if (editing) {
+      await saveEdit();
+      return;
+    }
     const body = draft.trim();
     const sent = await sendItems(body, pendingFiles);
     if (sent) {
@@ -551,8 +673,156 @@ export function MessagesWorkspace({
     }
   }
 
+  function startEdit(message: ConversationMessage) {
+    setReplyTo(null);
+    setPendingFiles([]);
+    setEditing(message);
+    setDraft(message.body);
+    requestAnimationFrame(() => textareaRef.current?.focus());
+  }
+
+  function cancelEdit() {
+    setEditing(null);
+    setDraft("");
+  }
+
+  async function saveEdit() {
+    if (!editing) return;
+    const body = draft.trim();
+    if (!body || body === editing.body) {
+      cancelEdit();
+      return;
+    }
+    const target = editing;
+    setMessages((current) =>
+      current.map((message) =>
+        message.id === target.id
+          ? { ...message, body, editedAt: new Date().toISOString() }
+          : message,
+      ),
+    );
+    cancelEdit();
+    const ok = await runAction({ action: "edit", messageId: target.id, body });
+    if (!ok && activeId) await loadMessages(activeId, true);
+  }
+
+  async function toggleStar(message: ConversationMessage) {
+    setMessages((current) =>
+      current.map((item) =>
+        item.id === message.id ? { ...item, starred: !item.starred } : item,
+      ),
+    );
+    setShared(null);
+    if (!(await runAction({ action: "star", messageId: message.id })) && activeId) {
+      await loadMessages(activeId, true);
+    }
+  }
+
+  async function votePoll(message: ConversationMessage, optionIndex: number) {
+    if (!message.poll) return;
+    const mine = message.poll.options
+      .map((option, index) => (option.mine ? index : -1))
+      .filter((index) => index >= 0);
+    const next = message.poll.allowMultiple
+      ? mine.includes(optionIndex)
+        ? mine.filter((index) => index !== optionIndex)
+        : [...mine, optionIndex]
+      : mine.includes(optionIndex)
+        ? []
+        : [optionIndex];
+    setMessages((current) =>
+      current.map((item) => {
+        if (item.id !== message.id || !item.poll) return item;
+        const hadVote = mine.length > 0;
+        const hasVote = next.length > 0;
+        return {
+          ...item,
+          poll: {
+            ...item.poll,
+            voterCount:
+              item.poll.voterCount + (hasVote && !hadVote ? 1 : 0) - (!hasVote && hadVote ? 1 : 0),
+            options: item.poll.options.map((option, index) => {
+              const was = mine.includes(index);
+              const now = next.includes(index);
+              return {
+                ...option,
+                mine: now,
+                count: option.count + (now && !was ? 1 : 0) - (!now && was ? 1 : 0),
+              };
+            }),
+          },
+        };
+      }),
+    );
+    if (!(await runAction({ action: "vote", messageId: message.id, optionIndexes: next })) && activeId) {
+      await loadMessages(activeId, true);
+    }
+  }
+
+  async function createPoll(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!activeConversation) return;
+    const formData = new FormData(event.currentTarget);
+    const options = pollOptions.map((option) => option.trim()).filter(Boolean);
+    if (options.length < 2) {
+      setError("A poll needs at least 2 options.");
+      return;
+    }
+    setCreatingPoll(true);
+    const ok = await runAction({
+      action: "poll",
+      conversationId: activeConversation.id,
+      clientMessageId: crypto.randomUUID(),
+      question: String(formData.get("question") ?? ""),
+      options,
+      allowMultiple: formData.get("allowMultiple") === "on",
+    });
+    setCreatingPoll(false);
+    if (ok) {
+      setPollOpen(false);
+      setPollOptions(["", ""]);
+      await loadMessages(activeConversation.id);
+    }
+  }
+
+  async function setMemberAdmin(member: GroupMember, isAdmin: boolean) {
+    if (!activeConversation) return;
+    setMembers((current) =>
+      (current ?? []).map((item) =>
+        item.userId === member.userId ? { ...item, isAdmin } : item,
+      ),
+    );
+    const ok = await runAction({
+      action: "admin",
+      conversationId: activeConversation.id,
+      userId: member.userId,
+      isAdmin,
+    });
+    if (!ok) {
+      setMembers((current) =>
+        (current ?? []).map((item) =>
+          item.userId === member.userId ? { ...item, isAdmin: !isAdmin } : item,
+        ),
+      );
+    }
+  }
+
+  function sendTyping() {
+    const channel = typingChannelRef.current;
+    const now = Date.now();
+    if (!channel || now - lastTypingSentRef.current < 2500) return;
+    lastTypingSentRef.current = now;
+    const me = members?.find((member) => member.isYou);
+    void channel.send({
+      type: "broadcast",
+      event: "typing",
+      payload: { userId, name: me?.fullName ?? "Someone" },
+    });
+  }
+
   function onDraftChange(value: string, caret: number) {
     setDraft(value);
+    if (value.trim()) sendTyping();
     const match = /(^|\s)@([^@\n]{0,30})$/.exec(value.slice(0, caret));
     setMentionQuery(match ? match[2].toLowerCase() : null);
   }
@@ -694,6 +964,57 @@ export function MessagesWorkspace({
     }
     setAckFor({ messageId, people: payload.people ?? [] });
   }
+
+  const lightboxImages = useMemo(
+    () =>
+      messages.flatMap((message) =>
+        message.deleted
+          ? []
+          : message.attachments
+              .filter(
+                (attachment) =>
+                  attachment.url && attachmentKind(attachment.mimeType) === "image",
+              )
+              .map((attachment) => ({
+                id: attachment.id,
+                url: attachment.url as string,
+                name: attachment.fileName,
+                sender:
+                  message.senderUserId === userId ? "You" : message.senderName,
+                createdAt: message.createdAt,
+              })),
+      ),
+    [messages, userId],
+  );
+
+  function openLightbox(attachmentId: string) {
+    const index = lightboxImages.findIndex((image) => image.id === attachmentId);
+    if (index >= 0) setLightbox(index);
+  }
+
+  useEffect(() => {
+    if (lightbox === null) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setLightbox(null);
+      if (event.key === "ArrowLeft")
+        setLightbox((index) => (index === null ? null : Math.max(0, index - 1)));
+      if (event.key === "ArrowRight")
+        setLightbox((index) =>
+          index === null ? null : Math.min(lightboxImages.length - 1, index + 1),
+        );
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lightbox, lightboxImages.length]);
+
+  const typingList = Object.values(typingNames).map((entry) => entry.name);
+  const typingLabel = typingList.length
+    ? typingList.length === 1
+      ? `${typingList[0]} is typing…`
+      : typingList.length === 2
+        ? `${typingList[0]} and ${typingList[1]} are typing…`
+        : "Several people are typing…"
+    : "";
 
   function jumpTo(messageId: string) {
     const element = document.getElementById(`message-${messageId}`);
@@ -840,6 +1161,7 @@ export function MessagesWorkspace({
       allowDocuments: formData.get("allowDocuments") === "on",
       allowVoiceNotes: formData.get("allowVoiceNotes") === "on",
       slowModeSeconds: 0,
+      autoJoinNewStudents: formData.get("autoJoinNewStudents") === "on",
     };
     setSavingSettings(true);
     setError("");
@@ -854,6 +1176,16 @@ export function MessagesWorkspace({
       setError(payload.error ?? "Group settings could not be saved.");
       return;
     }
+    if (
+      Boolean(next.autoJoinNewStudents) !== Boolean(settings.autoJoinNewStudents) &&
+      !(await runAction({
+        action: "autojoin",
+        conversationId: activeConversation.id,
+        autoJoin: Boolean(next.autoJoinNewStudents),
+      }))
+    ) {
+      return;
+    }
     setSettings(next);
     setConversationRows((current) =>
       current.map((conversation) =>
@@ -862,7 +1194,9 @@ export function MessagesWorkspace({
           : conversation,
       ),
     );
-    setCanPostServer(isMentorServer || next.postPolicy === "everyone");
+    setCanPostServer(
+      isMentorServer || isAdminServer || next.postPolicy === "everyone",
+    );
     setSettingsOpen(false);
   }
 
@@ -922,13 +1256,14 @@ export function MessagesWorkspace({
     setSharedLoading(false);
     if (!response.ok) {
       setError(payload.error ?? "Media could not be loaded.");
-      setShared({ media: [], docs: [], links: [] });
+      setShared({ media: [], docs: [], links: [], starred: [] });
       return;
     }
     setShared({
       media: payload.media ?? [],
       docs: payload.docs ?? [],
       links: payload.links ?? [],
+      starred: payload.starred ?? [],
     });
   }
 
@@ -1404,8 +1739,16 @@ export function MessagesWorkspace({
                       message.attachments.length &&
                       PLACEHOLDER_BODIES.has(message.body)
                     );
+                  const canModerate = isMentorServer || isAdminServer;
                   const canDelete =
-                    !message.deleted && (own || isMentorServer);
+                    !message.deleted && (own || canModerate);
+                  const canEdit =
+                    own &&
+                    !message.deleted &&
+                    !message.poll &&
+                    !message.attachments.length &&
+                    Date.now() - new Date(message.createdAt).getTime() <
+                      EDIT_WINDOW_MS;
                   return (
                     <article
                       className={own ? styles.ownMessage : ""}
@@ -1418,6 +1761,9 @@ export function MessagesWorkspace({
                           {message.pinned ? (
                             <Pin className={styles.pinnedMark} size={10} />
                           ) : null}
+                          {message.starred ? (
+                            <Star className={styles.starMark} size={10} />
+                          ) : null}
                         </strong>
                         <time>
                           {new Intl.DateTimeFormat("en", {
@@ -1427,6 +1773,9 @@ export function MessagesWorkspace({
                             month: "short",
                           }).format(new Date(message.createdAt))}
                         </time>
+                        {message.editedAt && !message.deleted ? (
+                          <em className={styles.editedMark}>edited</em>
+                        ) : null}
                         {isMentorServer &&
                         own &&
                         !message.deleted &&
@@ -1465,7 +1814,28 @@ export function MessagesWorkspace({
                             >
                               <SmilePlus size={12} />
                             </button>
-                            {isMentorServer ? (
+                            <button
+                              aria-label={message.starred ? "Unstar" : "Star"}
+                              onClick={() => void toggleStar(message)}
+                              title={message.starred ? "Unstar" : "Star"}
+                              type="button"
+                            >
+                              <Star
+                                fill={message.starred ? "currentColor" : "none"}
+                                size={12}
+                              />
+                            </button>
+                            {canEdit ? (
+                              <button
+                                aria-label="Edit"
+                                onClick={() => startEdit(message)}
+                                title="Edit (15 min)"
+                                type="button"
+                              >
+                                <Pencil size={12} />
+                              </button>
+                            ) : null}
+                            {canModerate ? (
                               <button
                                 aria-label={message.pinned ? "Unpin" : "Pin"}
                                 onClick={() => void togglePin(message)}
@@ -1508,17 +1878,68 @@ export function MessagesWorkspace({
                           <span>{message.replyTo.body}</span>
                         </button>
                       ) : null}
-                      {showBody ? <p>{renderBody(message)}</p> : null}
+                      {message.poll && !message.deleted ? (
+                        <div className={styles.poll}>
+                          <strong>
+                            <BarChart3 size={13} /> {message.poll.question}
+                          </strong>
+                          <small>
+                            {message.poll.allowMultiple
+                              ? "Choose one or more"
+                              : "Choose one"}
+                          </small>
+                          {message.poll.options.map((option, index) => {
+                            const percent = message.poll!.voterCount
+                              ? Math.round(
+                                  (option.count / message.poll!.voterCount) * 100,
+                                )
+                              : 0;
+                            return (
+                              <button
+                                aria-pressed={option.mine}
+                                className={
+                                  option.mine
+                                    ? `${styles.pollOption} ${styles.pollOptionMine}`
+                                    : styles.pollOption
+                                }
+                                key={index}
+                                onClick={() => void votePoll(message, index)}
+                                type="button"
+                              >
+                                <span
+                                  className={styles.pollBar}
+                                  style={{ width: `${percent}%` }}
+                                />
+                                <span className={styles.pollCheck}>
+                                  {option.mine ? "✓" : ""}
+                                </span>
+                                <span className={styles.pollText}>
+                                  {option.text}
+                                </span>
+                                <span className={styles.pollCount}>
+                                  {option.count}
+                                </span>
+                              </button>
+                            );
+                          })}
+                          <small>
+                            {message.poll.voterCount}{" "}
+                            {message.poll.voterCount === 1 ? "vote" : "votes"}
+                          </small>
+                        </div>
+                      ) : showBody ? (
+                        <p>{renderBody(message)}</p>
+                      ) : null}
                       {message.attachments.map((attachment) => {
                         const kind = attachmentKind(attachment.mimeType);
                         if (attachment.url && kind === "image") {
                           return (
-                            <a
+                            <button
+                              aria-label={`Open ${attachment.fileName}`}
                               className={styles.mediaLink}
-                              href={attachment.url}
                               key={attachment.id}
-                              rel="noopener noreferrer"
-                              target="_blank"
+                              onClick={() => openLightbox(attachment.id)}
+                              type="button"
                             >
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
@@ -1527,7 +1948,7 @@ export function MessagesWorkspace({
                                 loading="lazy"
                                 src={attachment.url}
                               />
-                            </a>
+                            </button>
                           );
                         }
                         if (attachment.url && kind === "video") {
@@ -1647,6 +2068,9 @@ export function MessagesWorkspace({
               )}
               <div ref={bottomRef} />
             </div>
+            {typingLabel ? (
+              <p className={styles.typingLine}>{typingLabel}</p>
+            ) : null}
             {error ? <p className={styles.error}>{error}</p> : null}
             {canPost && recording ? (
               <div className={styles.recorder}>
@@ -1672,6 +2096,22 @@ export function MessagesWorkspace({
                 onSubmit={sendMessage}
                 ref={formRef}
               >
+                {editing ? (
+                  <div className={styles.replyBar}>
+                    <Pencil size={13} />
+                    <span>
+                      <strong>Editing message</strong>
+                      <small>{editing.body.slice(0, 120)}</small>
+                    </span>
+                    <button
+                      aria-label="Cancel edit"
+                      onClick={cancelEdit}
+                      type="button"
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                ) : null}
                 {replyTo ? (
                   <div className={styles.replyBar}>
                     <CornerUpLeft size={13} />
@@ -1759,6 +2199,7 @@ export function MessagesWorkspace({
                     if (event.key === "Escape") {
                       setMentionQuery(null);
                       setReplyTo(null);
+                      if (editing) cancelEdit();
                     }
                   }}
                   placeholder={
@@ -1772,6 +2213,17 @@ export function MessagesWorkspace({
                   rows={1}
                   value={draft}
                 />
+                {(isMentorServer || isAdminServer) && isGroup && !editing ? (
+                  <button
+                    aria-label="Create a poll"
+                    className={styles.micButton}
+                    onClick={() => setPollOpen(true)}
+                    title="Create a poll"
+                    type="button"
+                  >
+                    <BarChart3 size={17} />
+                  </button>
+                ) : null}
                 {isMentorServer && isGroup ? (
                   <button
                     aria-label="Ask everyone to tap Got it"
@@ -1834,7 +2286,7 @@ export function MessagesWorkspace({
               <p className={styles.readOnly}>
                 {activeConversation.type === "announcement"
                   ? "This is a legacy read-only announcement channel."
-                  : "Only mentors can send messages in this group."}
+                  : "Only mentors and group admins can send messages in this group."}
               </p>
             )}
           </>
@@ -2035,10 +2487,23 @@ export function MessagesWorkspace({
                 Voice notes
               </label>
               <small>
-                These apply when everyone can send. Mentors can always send
-                everything.
+                These apply when everyone can send. Mentors and group admins
+                can always send.
               </small>
             </fieldset>
+            {activeConversation.isAllStudents ? null : (
+              <fieldset className={styles.settingsGroup}>
+                <legend>New students</legend>
+                <label className={styles.checkboxLabel}>
+                  <input
+                    defaultChecked={Boolean(settings.autoJoinNewStudents)}
+                    name="autoJoinNewStudents"
+                    type="checkbox"
+                  />
+                  Add newly approved students to this group automatically
+                </label>
+              </fieldset>
+            )}
             {error ? <p className={styles.error}>{error}</p> : null}
             <button disabled={savingSettings} type="submit">
               {savingSettings ? (
@@ -2162,6 +2627,7 @@ export function MessagesWorkspace({
                   ["media", `Media${shared ? ` ${shared.media.length}` : ""}`],
                   ["docs", `Docs${shared ? ` ${shared.docs.length}` : ""}`],
                   ["links", `Links${shared ? ` ${shared.links.length}` : ""}`],
+                  ["starred", `Starred${shared ? ` ${shared.starred.length}` : ""}`],
                 ] as const
               ).map(([tab, label]) => (
                 <button
@@ -2244,6 +2710,32 @@ export function MessagesWorkspace({
                     <FileText size={16} /> No documents or voice notes yet.
                   </p>
                 )
+              ) : infoTab === "starred" ? (
+                shared.starred.length ? (
+                  <div className={styles.sharedList}>
+                    {shared.starred.map((item) => (
+                      <div key={item.id}>
+                        <Star size={14} />
+                        <span className={styles.starredText}>
+                          <strong>{item.body}</strong>
+                          <small>
+                            {item.sender} · {formatSharedDate(item.createdAt)}
+                          </small>
+                        </span>
+                        <button
+                          onClick={() => jumpToMessage(item.messageId)}
+                          type="button"
+                        >
+                          Show
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className={styles.sharedEmpty}>
+                    <Star size={16} /> Tap the star on a message to save it here.
+                  </p>
+                )
               ) : shared.links.length ? (
                 <div className={styles.sharedList}>
                   {shared.links.map((item) => (
@@ -2301,7 +2793,25 @@ export function MessagesWorkspace({
                       {member.fullName}
                       {member.isYou ? " (you)" : ""}
                     </span>
-                    {member.isMentor ? <small>Mentor</small> : null}
+                    <span className={styles.memberBadges}>
+                      {member.isMentor ? <small>Mentor</small> : null}
+                      {!member.isMentor && member.isAdmin ? (
+                        <small className={styles.adminBadge}>
+                          <ShieldCheck size={9} /> Admin
+                        </small>
+                      ) : null}
+                      {isMentorServer && !member.isMentor && isGroup ? (
+                        <button
+                          className={styles.adminToggle}
+                          onClick={() =>
+                            void setMemberAdmin(member, !member.isAdmin)
+                          }
+                          type="button"
+                        >
+                          {member.isAdmin ? "Remove admin" : "Make admin"}
+                        </button>
+                      ) : null}
+                    </span>
                   </div>
                 ))
               )}
@@ -2310,6 +2820,153 @@ export function MessagesWorkspace({
             ) : null}
             {error ? <p className={styles.error}>{error}</p> : null}
           </div>
+        </div>
+      ) : null}
+
+      {pollOpen && activeConversation ? (
+        <div className={styles.modalOverlay}>
+          <form className={styles.modal} onSubmit={createPoll}>
+            <header>
+              <div>
+                <span>New poll</span>
+                <h2>{conversationDisplayTitle(activeConversation)}</h2>
+              </div>
+              <button
+                aria-label="Close"
+                onClick={() => setPollOpen(false)}
+                type="button"
+              >
+                <X size={18} />
+              </button>
+            </header>
+            <label>
+              Question
+              <input
+                maxLength={300}
+                name="question"
+                placeholder="Which pair should we cover in tomorrow's live class?"
+                required
+              />
+            </label>
+            {pollOptions.map((option, index) => (
+              <label key={index}>
+                Option {index + 1}
+                <span className={styles.pollOptionInput}>
+                  <input
+                    maxLength={100}
+                    onChange={(event) =>
+                      setPollOptions((current) =>
+                        current.map((value, i) =>
+                          i === index ? event.target.value : value,
+                        ),
+                      )
+                    }
+                    placeholder={index === 0 ? "EURUSD" : index === 1 ? "XAUUSD" : ""}
+                    value={option}
+                  />
+                  {pollOptions.length > 2 ? (
+                    <button
+                      aria-label={`Remove option ${index + 1}`}
+                      onClick={() =>
+                        setPollOptions((current) =>
+                          current.filter((_, i) => i !== index),
+                        )
+                      }
+                      type="button"
+                    >
+                      <X size={12} />
+                    </button>
+                  ) : null}
+                </span>
+              </label>
+            ))}
+            {pollOptions.length < 10 ? (
+              <button
+                className={styles.addOption}
+                onClick={() => setPollOptions((current) => [...current, ""])}
+                type="button"
+              >
+                + Add option
+              </button>
+            ) : null}
+            <label className={styles.checkboxLabel}>
+              <input name="allowMultiple" type="checkbox" />
+              Allow more than one answer
+            </label>
+            {error ? <p className={styles.error}>{error}</p> : null}
+            <button disabled={creatingPoll} type="submit">
+              {creatingPoll ? (
+                <Loader2 className={styles.spin} size={17} />
+              ) : (
+                <BarChart3 size={17} />
+              )}
+              Send poll
+            </button>
+          </form>
+        </div>
+      ) : null}
+
+      {lightbox !== null && lightboxImages[lightbox] ? (
+        <div
+          className={styles.lightbox}
+          onClick={() => setLightbox(null)}
+          role="dialog"
+        >
+          <header onClick={(event) => event.stopPropagation()}>
+            <span>
+              <strong>{lightboxImages[lightbox].sender}</strong>
+              <small>
+                {formatSharedDate(lightboxImages[lightbox].createdAt)} ·{" "}
+                {lightbox + 1} of {lightboxImages.length}
+              </small>
+            </span>
+            <a
+              href={lightboxImages[lightbox].url}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              Open original
+            </a>
+            <button
+              aria-label="Close"
+              onClick={() => setLightbox(null)}
+              type="button"
+            >
+              <X size={20} />
+            </button>
+          </header>
+          {lightbox > 0 ? (
+            <button
+              aria-label="Previous picture"
+              className={styles.lightboxPrev}
+              onClick={(event) => {
+                event.stopPropagation();
+                setLightbox(lightbox - 1);
+              }}
+              type="button"
+            >
+              <ChevronLeft size={26} />
+            </button>
+          ) : null}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            alt={lightboxImages[lightbox].name}
+            onClick={(event) => event.stopPropagation()}
+            src={lightboxImages[lightbox].url}
+          />
+          {lightbox < lightboxImages.length - 1 ? (
+            <button
+              aria-label="Next picture"
+              className={styles.lightboxNext}
+              onClick={(event) => {
+                event.stopPropagation();
+                setLightbox(lightbox + 1);
+              }}
+              type="button"
+            >
+              <ChevronRight size={26} />
+            </button>
+          ) : null}
         </div>
       ) : null}
 

@@ -55,6 +55,7 @@ export interface ConversationSettings {
   allowDocuments: boolean;
   allowVoiceNotes: boolean;
   slowModeSeconds: number;
+  autoJoinNewStudents?: boolean;
 }
 
 export interface ConversationMessage {
@@ -85,4 +86,12 @@ export interface ConversationMessage {
   ackedByMe?: boolean;
   ackCount?: number;
   ackTotal?: number;
+  editedAt?: string | null;
+  starred?: boolean;
+  poll?: {
+    question: string;
+    allowMultiple: boolean;
+    options: Array<{ text: string; count: number; mine: boolean }>;
+    voterCount: number;
+  } | null;
 }

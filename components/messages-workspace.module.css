@@ -1280,3 +1280,257 @@
   text-decoration: underline;
   word-break: break-all;
 }
+
+/* Round 5: polls, edits, stars, admins, typing, photo viewer */
+button.mediaLink {
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.starMark {
+  margin-left: 3px;
+  color: #d4a017;
+  fill: #d4a017;
+  vertical-align: -1px;
+}
+
+.editedMark {
+  color: #8a9398;
+  font-size: 9px;
+  font-style: italic;
+  white-space: nowrap;
+}
+
+.ownMessage .editedMark {
+  color: #b9c0c4;
+}
+
+.poll {
+  display: grid;
+  min-width: 210px;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.poll > strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+}
+
+.poll > small {
+  opacity: 0.7;
+  font-size: 9px;
+}
+
+.pollOption {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  border: 1px solid rgb(127 127 127 / 35%);
+  border-radius: 6px;
+  padding: 5px 8px;
+  color: inherit;
+  background: transparent;
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pollOptionMine {
+  border-color: #1fa463;
+}
+
+.pollBar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: rgb(31 164 99 / 22%);
+  transition: width 0.25s ease;
+}
+
+.pollCheck {
+  position: relative;
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 9px;
+}
+
+.pollText {
+  position: relative;
+  flex: 1;
+}
+
+.pollCount {
+  position: relative;
+  font-weight: 800;
+}
+
+.pollOptionInput {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pollOptionInput input {
+  flex: 1;
+}
+
+.pollOptionInput button,
+.addOption {
+  border: 1px solid #dfe4e6;
+  border-radius: 999px;
+  padding: 4px 9px;
+  background: white;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.addOption {
+  justify-self: start;
+  font-weight: 700;
+}
+
+.typingLine {
+  margin: 0;
+  padding: 2px 14px;
+  color: #1fa463;
+  font-size: 10px;
+  font-style: italic;
+}
+
+.memberBadges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.memberList small.adminBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #1fa463;
+}
+
+.adminToggle {
+  border: 1px solid #dfe4e6;
+  border-radius: 999px;
+  padding: 2px 8px;
+  background: white;
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.starredText {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 1px;
+}
+
+.lightbox {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 88%);
+}
+
+.lightbox > img {
+  max-width: 92vw;
+  max-height: 82vh;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.lightbox header {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  color: white;
+}
+
+.lightbox header span {
+  display: grid;
+  flex: 1;
+}
+
+.lightbox header small {
+  opacity: 0.7;
+  font-size: 11px;
+}
+
+.lightbox header a {
+  color: white;
+  font-size: 12px;
+}
+
+.lightbox header button,
+.lightboxPrev,
+.lightboxNext {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  color: white;
+  background: rgb(255 255 255 / 12%);
+  cursor: pointer;
+}
+
+.lightbox header button {
+  width: 34px;
+  height: 34px;
+}
+
+.lightboxPrev,
+.lightboxNext {
+  position: absolute;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translateY(-50%);
+}
+
+.lightboxPrev {
+  left: 16px;
+}
+
+.lightboxNext {
+  right: 16px;
+}
+
+.messageList .poll > strong {
+  font-size: 12px;
+}
+
+.messageList .poll > small {
+  font-size: 9px;
+}
+
+.messageList article > div time:has(+ .editedMark) {
+  margin-right: 0;
+}
+
+.messageList article > div .editedMark {
+  margin-right: auto;
+}
