@@ -1,8 +1,7 @@
 import { redirect } from "next/navigation";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { MentorCommunity } from "@/components/mentor-community";
-import { signedUrls } from "@/lib/signed-urls";
+import { albumCoverPaths, countCommunityLikes, signAcademyMedia } from "@/lib/community-feed";
 import { isPortalFeatureEnabled } from "@/lib/portal-features";
 import { getMentorWorkspace } from "@/lib/workspace";
 import type { ComponentProps } from "react";
@@ -46,23 +45,20 @@ export default async function DashboardCommunityPage() {
       .limit(100),
   ]);
 
-  const admin = createAdminClient();
-
   const rawAlbums = albumsResult.data ?? [];
   const rawItems = itemsResult.data ?? [];
   const rawPosts = postsResult.data ?? [];
+  const covers = albumCoverPaths({ albums: rawAlbums, items: rawItems });
 
-  // MB-125: one bulk createSignedUrls call replaces what was previously a
-  // serial `for` loop awaiting one createSignedUrl per gallery item (plus
-  // separate serial calls for album covers and trade-post images) --
-  // N+M+K sequential storage round-trips collapsed into one.
-  const urlMap = admin
-    ? await signedUrls(admin, "academy-media", [
-        ...rawAlbums.map((a) => a.cover_path),
-        ...rawItems.map((i) => i.file_path),
-        ...rawPosts.map((p) => p.image_path),
-      ])
-    : new Map<string, string | null>();
+  // One bulk signing call (only this academy's own paths) plus like totals.
+  const [urlMap, likeCounts] = await Promise.all([
+    signAcademyMedia(traderId, [
+      ...covers.values(),
+      ...rawItems.map((i) => i.file_path),
+      ...rawPosts.map((p) => p.image_path),
+    ]),
+    countCommunityLikes(traderId, [...rawItems.map((i) => i.id), ...rawPosts.map((p) => p.id)]),
+  ]);
 
   const itemCountByAlbum: Record<string, number> = {};
   for (const item of rawItems) {
@@ -73,7 +69,7 @@ export default async function DashboardCommunityPage() {
     id: a.id,
     title: a.title,
     description: a.description,
-    coverUrl: a.cover_path ? (urlMap.get(a.cover_path) ?? null) : null,
+    coverUrl: urlMap.get(covers.get(a.id) ?? "") ?? null,
     itemCount: itemCountByAlbum[a.id] ?? 0,
   }));
 
@@ -87,6 +83,7 @@ export default async function DashboardCommunityPage() {
       mediaUrl,
       videoUrl: item.video_url,
       caption: item.caption,
+      likeCount: likeCounts[item.id] ?? 0,
     });
   }
 
@@ -95,6 +92,7 @@ export default async function DashboardCommunityPage() {
     body: post.body,
     imageUrl: post.image_path ? (urlMap.get(post.image_path) ?? null) : null,
     createdAt: post.created_at,
+    likeCount: likeCounts[post.id] ?? 0,
   }));
 
   return (

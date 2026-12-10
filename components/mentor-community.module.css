@@ -189,3 +189,34 @@
 .empty { color: var(--text-muted); font-size: 0.88rem; padding: 2rem 0; }
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+.confirmBar {
+  border: 1px solid var(--destructive, #e0245e);
+  background: var(--surface);
+  border-radius: var(--radius-md, 0.75rem);
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.confirmBar p { margin: 0; font-size: 0.86rem; }
+.dangerBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  border: none;
+  background: var(--destructive, #e0245e);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dangerBtn:disabled { opacity: 0.6; cursor: not-allowed; }
+.itemFooter { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.4rem 0.6rem; }
+.itemFooter .itemCaption { padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.likes { display: inline-flex; align-items: center; gap: 0.2rem; font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; margin-left: 0.6rem; }

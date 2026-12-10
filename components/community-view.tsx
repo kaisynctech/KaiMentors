@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { Heart, Image as ImageIcon, TrendingUp, X } from "lucide-react";
 import styles from "./community-view.module.css";
+import { videoEmbedUrl } from "@/lib/community-media";
 
 /* ── Types ──────────────────────────────────────────────────────────────── */
 
@@ -275,12 +276,13 @@ export function CommunityView({
                 controls
                 src={lightbox.mediaUrl}
               />
-            ) : lightbox.type === "video_link" && lightbox.videoUrl ? (
+            ) : lightbox.type === "video_link" && videoEmbedUrl(lightbox.videoUrl) ? (
               <iframe
-                allow="autoplay; fullscreen"
+                allow="autoplay; fullscreen; picture-in-picture"
                 allowFullScreen
                 className={styles.lightboxVideo}
-                src={lightbox.videoUrl.replace("watch?v=", "embed/")}
+                referrerPolicy="strict-origin-when-cross-origin"
+                src={videoEmbedUrl(lightbox.videoUrl) ?? undefined}
                 title={lightbox.caption ?? "Video"}
               />
             ) : null}
