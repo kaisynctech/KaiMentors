@@ -1597,3 +1597,18 @@ button.mediaLink {
   background: white;
   font-size: 11px;
 }
+
+/* Polls get a wider bubble and never overflow it. */
+.messageList article:has(> .poll) {
+  width: min(85%, 300px);
+  max-width: min(85%, 300px);
+}
+
+.messageList article > div.poll {
+  min-width: 0;
+}
+
+.messageList article > div.poll .pollText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
