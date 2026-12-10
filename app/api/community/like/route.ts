@@ -39,6 +39,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Not a member of this academy." }, { status: 403 });
   }
 
+  // The liked item or post must belong to this academy.
+  const { data: target } = await supabase
+    .from(targetType === "gallery_item" ? "gallery_items" : "trade_posts")
+    .select("id")
+    .eq("id", targetId)
+    .eq("trader_id", traderId)
+    .maybeSingle();
+  if (!target) return NextResponse.json({ error: "Not found." }, { status: 404 });
+
   const { data: existing } = await supabase
     .from("community_likes")
     .select("id")

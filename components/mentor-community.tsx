@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { type FormEvent, useRef, useState } from "react";
-import { ImageIcon, Loader2, Plus, Sparkles, Trash2, TrendingUp, UploadCloud } from "lucide-react";
+import { Heart, ImageIcon, Loader2, Plus, Sparkles, Trash2, TrendingUp, UploadCloud } from "lucide-react";
+import { videoEmbedUrl } from "@/lib/community-media";
 import {
   fileTooLargeMessage,
   formatEta,
@@ -28,6 +29,7 @@ interface GalleryItem {
   mediaUrl: string | null;
   videoUrl: string | null;
   caption: string | null;
+  likeCount: number;
 }
 
 interface TradePost {
@@ -35,6 +37,23 @@ interface TradePost {
   body: string;
   imageUrl: string | null;
   createdAt: string;
+  likeCount: number;
+}
+
+type PendingDelete =
+  | { kind: "album"; id: string; label: string }
+  | { kind: "item"; id: string; albumId: string; label: string }
+  | { kind: "post"; id: string; label: string };
+
+async function sendDelete(url: string, id: string): Promise<string | null> {
+  const res = await fetch(url, {
+    method: "DELETE",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ id }),
+  }).catch(() => null);
+  if (res?.ok) return null;
+  const json = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
+  return json?.error ?? "Could not delete. Please try again.";
 }
 
 interface MentorCommunityProps {
@@ -103,6 +122,8 @@ export function MentorCommunity({
   const [busy, setBusy] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [itemType, setItemType] = useState<GalleryItem["type"]>("photo");
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const postFileRef = useRef<HTMLInputElement>(null);
 
@@ -119,9 +140,9 @@ export function MentorCommunity({
         description: fd.get("description") || undefined,
       }),
     });
-    const json = (await res.json()) as { albumId?: string; error?: string };
+    const json = (await res.json().catch(() => ({}))) as { albumId?: string; error?: string };
     setBusy(false);
-    if (!res.ok) { setError(json.error ?? "Failed"); return; }
+    if (!res.ok) { setError(json.error ?? "Could not create the album."); return; }
     setAlbums((prev) => [
       ...prev,
       {
@@ -137,16 +158,34 @@ export function MentorCommunity({
     (e.target as HTMLFormElement).reset();
   }
 
-  /* Delete album */
-  async function deleteAlbum(id: string) {
-    if (!confirm("Delete this album and all its items?")) return;
-    await fetch("/api/community/albums", {
-      method: "DELETE",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ id }),
-    });
-    setAlbums((prev) => prev.filter((a) => a.id !== id));
-    if (activeAlbum === id) setActiveAlbum(null);
+  /* Deletes, after the in-page confirm */
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    setBusy(true); setError("");
+    const target = pendingDelete;
+    const url =
+      target.kind === "album" ? "/api/community/albums"
+        : target.kind === "item" ? "/api/community/items"
+          : "/api/community/trade-posts";
+    const failed = await sendDelete(url, target.id);
+    setBusy(false);
+    setPendingDelete(null);
+    if (failed) { setError(failed); return; }
+    if (target.kind === "album") {
+      setAlbums((prev) => prev.filter((a) => a.id !== target.id));
+      if (activeAlbum === target.id) setActiveAlbum(null);
+    } else if (target.kind === "item") {
+      const remaining = (itemsByAlbum[target.albumId] ?? []).filter((i) => i.id !== target.id);
+      setItemsByAlbum((prev) => ({ ...prev, [target.albumId]: remaining }));
+      const nextCover = remaining.find((i) => i.type === "photo" && i.mediaUrl)?.mediaUrl ?? null;
+      setAlbums((prev) =>
+        prev.map((a) => a.id === target.albumId
+          ? { ...a, itemCount: Math.max(0, a.itemCount - 1), coverUrl: nextCover }
+          : a),
+      );
+    } else {
+      setPosts((prev) => prev.filter((p) => p.id !== target.id));
+    }
   }
 
   /* Add item to album */
@@ -163,7 +202,13 @@ export function MentorCommunity({
     };
 
     if (itemType === "video_link") {
-      payload.videoUrl = fd.get("videoUrl");
+      const videoUrl = String(fd.get("videoUrl") ?? "").trim();
+      if (!videoEmbedUrl(videoUrl)) {
+        setError("Paste a YouTube or Vimeo link.");
+        setBusy(false);
+        return;
+      }
+      payload.videoUrl = videoUrl;
     } else {
       const file = fileRef.current?.files?.[0];
       if (!file) { setError("Please select a file."); setBusy(false); return; }
@@ -184,43 +229,35 @@ export function MentorCommunity({
       headers: { "content-type": "application/json" },
       body: JSON.stringify(payload),
     });
-    const json = (await res.json()) as { itemId?: string; error?: string };
+    const json = (await res.json().catch(() => ({}))) as { itemId?: string; mediaUrl?: string | null; error?: string };
     setBusy(false);
     setUploadProgress(null);
-    if (!res.ok) { setError(json.error ?? "Failed"); return; }
+    if (!res.ok) { setError(json.error ?? "Could not add this item."); return; }
 
     const newItem: GalleryItem = {
       id: json.itemId!,
       type: itemType as GalleryItem["type"],
-      mediaUrl: null,
-      videoUrl: itemType === "video_link" ? String(fd.get("videoUrl")) : null,
-      caption: String(fd.get("caption") || ""),
+      mediaUrl: json.mediaUrl ?? null,
+      videoUrl: itemType === "video_link" ? String(payload.videoUrl) : null,
+      caption: String(fd.get("caption") || "").trim() || null,
+      likeCount: 0,
     };
     setItemsByAlbum((prev) => ({
       ...prev,
       [activeAlbum]: [...(prev[activeAlbum] ?? []), newItem],
     }));
     setAlbums((prev) =>
-      prev.map((a) => a.id === activeAlbum ? { ...a, itemCount: a.itemCount + 1 } : a),
+      prev.map((a) => a.id === activeAlbum
+        ? {
+            ...a,
+            itemCount: a.itemCount + 1,
+            coverUrl: a.coverUrl ?? (newItem.type === "photo" ? newItem.mediaUrl : null),
+          }
+        : a),
     );
     setShowNewItem(false);
+    setItemType("photo");
     (e.target as HTMLFormElement).reset();
-  }
-
-  /* Delete item */
-  async function deleteItem(itemId: string, albumId: string) {
-    await fetch("/api/community/items", {
-      method: "DELETE",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ id: itemId }),
-    });
-    setItemsByAlbum((prev) => ({
-      ...prev,
-      [albumId]: (prev[albumId] ?? []).filter((i) => i.id !== itemId),
-    }));
-    setAlbums((prev) =>
-      prev.map((a) => a.id === albumId ? { ...a, itemCount: Math.max(0, a.itemCount - 1) } : a),
-    );
   }
 
   /* Create trade post */
@@ -232,32 +269,28 @@ export function MentorCommunity({
     const file = postFileRef.current?.files?.[0];
     if (file) {
       try { imagePath = await uploadFile(file, "trades"); }
-      catch { setError("Image upload failed."); setBusy(false); return; }
+      catch (err) { setError(storageUploadErrorMessage(err)); setBusy(false); return; }
     }
     const res = await fetch("/api/community/trade-posts", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ body: fd.get("body"), imagePath }),
     });
-    const json = (await res.json()) as { postId?: string; error?: string };
+    const json = (await res.json().catch(() => ({}))) as { postId?: string; imageUrl?: string | null; error?: string };
     setBusy(false);
-    if (!res.ok) { setError(json.error ?? "Failed"); return; }
+    if (!res.ok) { setError(json.error ?? "Could not post this trade."); return; }
     setPosts((prev) => [
-      { id: json.postId!, body: String(fd.get("body")), imageUrl: null, createdAt: new Date().toISOString() },
+      {
+        id: json.postId!,
+        body: String(fd.get("body")).trim(),
+        imageUrl: json.imageUrl ?? null,
+        createdAt: new Date().toISOString(),
+        likeCount: 0,
+      },
       ...prev,
     ]);
     setShowNewPost(false);
     (e.target as HTMLFormElement).reset();
-  }
-
-  /* Delete trade post */
-  async function deletePost(id: string) {
-    await fetch("/api/community/trade-posts", {
-      method: "DELETE",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ id }),
-    });
-    setPosts((prev) => prev.filter((p) => p.id !== id));
   }
 
   const activeAlbumData = albums.find((a) => a.id === activeAlbum);
@@ -284,6 +317,27 @@ export function MentorCommunity({
       </div>
 
       {error ? <p className={styles.error}>{error}</p> : null}
+
+      {pendingDelete ? (
+        <div className={styles.confirmBar} role="alertdialog" aria-label="Confirm delete">
+          <p>
+            {pendingDelete.kind === "album"
+              ? `Delete the album "${pendingDelete.label}" and everything in it?`
+              : pendingDelete.kind === "item"
+                ? "Delete this photo or video?"
+                : "Delete this trade post?"}{" "}
+            Students will no longer see it. This can&apos;t be undone.
+          </p>
+          <div className={styles.formActions}>
+            <button className={styles.cancelBtn} disabled={busy} onClick={() => setPendingDelete(null)} type="button">
+              Cancel
+            </button>
+            <button className={styles.dangerBtn} disabled={busy} onClick={() => void confirmDelete()} type="button">
+              {busy ? <Loader2 className={styles.spin} size={14} /> : <Trash2 size={14} />} Delete
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {/* ── Gallery tab ── */}
       {tab === "gallery" ? (
@@ -347,7 +401,7 @@ export function MentorCommunity({
                     <button
                       aria-label="Delete album"
                       className={styles.deleteBtn}
-                      onClick={() => void deleteAlbum(album.id)}
+                      onClick={() => setPendingDelete({ kind: "album", id: album.id, label: album.title })}
                       type="button"
                     >
                       <Trash2 size={14} />
@@ -383,27 +437,39 @@ export function MentorCommunity({
               <form className={styles.form} onSubmit={addItem}>
                 <label>
                   Type
-                  <select name="itemType">
+                  <select
+                    name="itemType"
+                    onChange={(e) => setItemType(e.target.value as GalleryItem["type"])}
+                    value={itemType}
+                  >
                     <option value="photo">Photo (upload)</option>
                     <option value="video_upload">Video (upload)</option>
                     <option value="video_link">Video (YouTube / Vimeo link)</option>
                   </select>
                 </label>
-                <label>
-                  File
-                  <input accept="image/*,video/*" ref={fileRef} type="file" />
-                  <small>For video links, paste the URL below instead.</small>
-                </label>
-                <label>
-                  Video URL (for link type only)
-                  <input name="videoUrl" placeholder="https://youtube.com/watch?v=..." type="url" />
-                </label>
+                {itemType === "video_link" ? (
+                  <label>
+                    YouTube or Vimeo link
+                    <input name="videoUrl" placeholder="https://youtube.com/watch?v=..." required type="url" />
+                  </label>
+                ) : (
+                  <label>
+                    {itemType === "photo" ? "Photo" : "Video file"}
+                    <input
+                      accept={itemType === "photo" ? "image/*" : "video/*"}
+                      key={itemType}
+                      ref={fileRef}
+                      required
+                      type="file"
+                    />
+                  </label>
+                )}
                 <label>
                   Caption (optional)
                   <input maxLength={300} name="caption" />
                 </label>
                 <div className={styles.formActions}>
-                  <button className={styles.cancelBtn} onClick={() => setShowNewItem(false)} type="button">
+                  <button className={styles.cancelBtn} onClick={() => { setShowNewItem(false); setItemType("photo"); }} type="button">
                     Cancel
                   </button>
                   <button className={styles.primaryBtn} disabled={busy} type="submit">
@@ -427,17 +493,24 @@ export function MentorCommunity({
                         ) : (
                           <video muted playsInline src={item.mediaUrl} />
                         )
-                      ) : item.type === "video_link" ? (
-                        <div className={styles.videoLinkBadge}>▶ Link</div>
+                      ) : item.type === "video_link" && item.videoUrl ? (
+                        <a className={styles.videoLinkBadge} href={item.videoUrl} rel="noopener noreferrer" target="_blank">
+                          ▶ Video link
+                        </a>
                       ) : (
-                        <div className={styles.videoLinkBadge}>✓ Uploaded</div>
+                        <div className={styles.videoLinkBadge}>Preview unavailable</div>
                       )}
                     </div>
-                    {item.caption ? <p className={styles.itemCaption}>{item.caption}</p> : null}
+                    <div className={styles.itemFooter}>
+                      <span className={styles.itemCaption}>{item.caption ?? ""}</span>
+                      <span className={styles.likes} title="Student likes">
+                        <Heart size={12} /> {item.likeCount}
+                      </span>
+                    </div>
                     <button
                       aria-label="Delete item"
                       className={styles.deleteBtn}
-                      onClick={() => void deleteItem(item.id, activeAlbum)}
+                      onClick={() => setPendingDelete({ kind: "item", id: item.id, albumId: activeAlbum, label: item.caption ?? "" })}
                       type="button"
                     >
                       <Trash2 size={14} />
@@ -510,11 +583,14 @@ export function MentorCommunity({
                         {new Date(post.createdAt).toLocaleDateString(undefined, {
                           dateStyle: "medium",
                         })}
+                        <span className={styles.likes} title="Student likes">
+                          <Heart size={12} /> {post.likeCount}
+                        </span>
                       </span>
                       <button
                         aria-label="Delete post"
                         className={styles.deleteBtn}
-                        onClick={() => void deletePost(post.id)}
+                        onClick={() => setPendingDelete({ kind: "post", id: post.id, label: "" })}
                         type="button"
                       >
                         <Trash2 size={14} />
