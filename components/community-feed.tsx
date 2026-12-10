@@ -1,9 +1,12 @@
 "use client";
 
-import { type ChangeEvent, type FormEvent, type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   EyeOff,
   Flag,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
   ImagePlus,
   Loader2,
   Lock,
@@ -16,8 +19,9 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase/browser";
-import { splitByLinks } from "@/lib/message-links";
+import { extractLinks, splitByLinks } from "@/lib/message-links";
+import { videoEmbedUrl } from "@/lib/community-media";
+import { storageUploadErrorMessage, uploadDirectToStorage } from "@/lib/tus-direct-upload";
 import {
   applyReaction,
   COMMUNITY_REACTIONS,
@@ -26,6 +30,10 @@ import {
   TOPIC_LABELS,
   type CommunityComment,
   type CommunityFeedData,
+  type CommunityMedia,
+  MAX_POST_IMAGE_BYTES,
+  MAX_POST_MEDIA,
+  MAX_POST_VIDEO_BYTES,
   type CommunityPost,
   type CommunityReport,
   type CommunitySettings,
@@ -39,6 +47,7 @@ type Person = { id: string; name: string; isMentor?: boolean };
 
 interface CommunityFeedProps {
   traderId: string;
+  photos: ReactNode;
   viewer: CommunityViewer;
   initial: CommunityFeedData;
   settings: CommunitySettings;
@@ -163,6 +172,100 @@ function ReactButton({
         {compact ? (summary.mine ? " Reacted" : "Like") : summary.mine ? "Reacted" : "Like"}
       </button>
     </span>
+  );
+}
+
+/* ── Photos and videos in a post (swipe through, like Instagram) ─────── */
+
+function MediaCarousel({ media, onOpen }: { media: CommunityMedia[]; onOpen: (index: number) => void }) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(0);
+
+  function go(next: number) {
+    const track = trackRef.current;
+    if (!track) return;
+    const clamped = Math.max(0, Math.min(media.length - 1, next));
+    track.scrollTo({ left: clamped * track.clientWidth, behavior: "smooth" });
+  }
+
+  function onScroll() {
+    const track = trackRef.current;
+    if (!track || track.clientWidth === 0) return;
+    setIndex(Math.round(track.scrollLeft / track.clientWidth));
+  }
+
+  return (
+    <div className={styles.carousel}>
+      <div className={styles.carouselTrack} onScroll={onScroll} ref={trackRef}>
+        {media.map((item, i) => (
+          <div className={styles.carouselSlide} key={item.url}>
+            {item.kind === "video" ? (
+              <video controls playsInline preload="metadata" src={item.url} />
+            ) : (
+              <button onClick={() => onOpen(i)} type="button">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img alt="" loading="lazy" src={item.url} />
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+      {media.length > 1 ? (
+        <>
+          <span className={styles.carouselCount}>
+            {index + 1}/{media.length}
+          </span>
+          {index > 0 ? (
+            <button aria-label="Previous" className={`${styles.carouselArrow} ${styles.carouselPrev}`} onClick={() => go(index - 1)} type="button">
+              <ChevronLeft size={18} />
+            </button>
+          ) : null}
+          {index < media.length - 1 ? (
+            <button aria-label="Next" className={`${styles.carouselArrow} ${styles.carouselNext}`} onClick={() => go(index + 1)} type="button">
+              <ChevronRight size={18} />
+            </button>
+          ) : null}
+          <div className={styles.carouselDots}>
+            {media.map((item, i) => (
+              <span className={i === index ? styles.dotActive : ""} key={item.url} />
+            ))}
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+// The first link in a post: YouTube and Vimeo play inside the post, other
+// links show as a card.
+function LinkPreview({ text }: { text: string }) {
+  const link = extractLinks(text)[0];
+  if (!link) return null;
+  const embed = videoEmbedUrl(link.url);
+  if (embed) {
+    return (
+      <div className={styles.embed}>
+        <iframe
+          allow="autoplay; fullscreen; picture-in-picture"
+          allowFullScreen
+          loading="lazy"
+          referrerPolicy="strict-origin-when-cross-origin"
+          src={embed}
+          title="Video"
+        />
+      </div>
+    );
+  }
+  return (
+    <a className={styles.linkCard} href={link.url} rel="noopener noreferrer" target="_blank">
+      <span className={styles.linkIcon}>
+        <ExternalLink size={16} />
+      </span>
+      <span className={styles.linkText}>
+        <strong>{link.host}</strong>
+        <small>{link.url}</small>
+      </span>
+    </a>
   );
 }
 
@@ -318,7 +421,7 @@ function PostCard({
   onRemove: (postId: string) => void;
   onToast: (text: string) => void;
   onMuted: (userId: string, name: string) => void;
-  onOpenImage: (images: string[], index: number) => void;
+  onOpenImage: (media: CommunityMedia[], index: number) => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -642,27 +745,21 @@ function PostCard({
             <button className={styles.ghostBtn} onClick={() => setEditing(false)} type="button">
               Cancel
             </button>
-            <button className={styles.primaryBtn} disabled={busy || !editBody.trim()} onClick={() => void saveEdit()} type="button">
+            <button className={styles.primaryBtn} disabled={busy || (!editBody.trim() && post.media.length === 0)} onClick={() => void saveEdit()} type="button">
               Save
             </button>
           </div>
         </div>
       ) : (
-        <p className={styles.postBody}>
-          <RichText text={post.body} />
-        </p>
+        post.body ? (
+          <p className={styles.postBody}>
+            <RichText text={post.body} />
+          </p>
+        ) : null
       )}
 
-      {post.images.length > 0 ? (
-        <div className={`${styles.images} ${styles[`images${Math.min(post.images.length, 4)}`]}`}>
-          {post.images.map((src, index) => (
-            <button key={src} onClick={() => onOpenImage(post.images, index)} type="button">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img alt="" loading="lazy" src={src} />
-            </button>
-          ))}
-        </div>
-      ) : null}
+      {post.media.length > 0 ? <MediaCarousel media={post.media} onOpen={(index) => onOpenImage(post.media, index)} /> : null}
+      {!editing && post.media.length === 0 ? <LinkPreview text={post.body} /> : null}
 
       {post.status === "pending" && viewer.isMentor ? (
         <div className={styles.approveRow}>
@@ -734,18 +831,20 @@ function PostCard({
 
 /* ── New post composer ──────────────────────────────────────────────────── */
 
-type Draft = { file: File; preview: string };
+type Draft = { file: File; preview: string; kind: "image" | "video" };
 
 function PostComposer({
   traderId,
   viewer,
   settings,
+  defaultTopic,
   onPosted,
   onToast,
 }: {
   traderId: string;
   viewer: CommunityViewer;
   settings: CommunitySettings;
+  defaultTopic: CommunityTopic | null;
   onPosted: (post: CommunityPost) => void;
   onToast: (text: string) => void;
 }) {
@@ -756,8 +855,15 @@ function PostComposer({
   const [status, setStatus] = useState("");
   const [expanded, setExpanded] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const draftsRef = useRef<Draft[]>([]);
+  draftsRef.current = drafts;
 
-  useEffect(() => () => drafts.forEach((d) => URL.revokeObjectURL(d.preview)), [drafts]);
+  // Posting from a topic tab starts in that topic.
+  useEffect(() => {
+    if (defaultTopic && (defaultTopic !== "announcements" || viewer.isMentor)) setTopic(defaultTopic);
+  }, [defaultTopic, viewer.isMentor]);
+
+  useEffect(() => () => draftsRef.current.forEach((d) => URL.revokeObjectURL(d.preview)), []);
 
   if (!viewer.isMentor && viewer.muted) {
     return <div className={styles.notice}>A mentor has paused your posting in this community. You can still read and react.</div>;
@@ -769,50 +875,72 @@ function PostComposer({
   function addFiles(e: ChangeEvent<HTMLInputElement>) {
     const files = [...(e.target.files ?? [])];
     e.target.value = "";
-    const room = 4 - drafts.length;
-    const accepted = files.filter((f) => f.type.startsWith("image/") && f.size <= 10 * 1024 * 1024).slice(0, room);
-    if (accepted.length < files.length) onToast("Up to 4 photos, 10 MB each.");
-    setDrafts((prev) => [...prev, ...accepted.map((file) => ({ file, preview: URL.createObjectURL(file) }))]);
+    const room = MAX_POST_MEDIA - drafts.length;
+    const accepted: Draft[] = [];
+    let skipped = false;
+    for (const file of files) {
+      const kind = file.type.startsWith("video/") ? "video" : file.type.startsWith("image/") ? "image" : null;
+      const max = kind === "video" ? MAX_POST_VIDEO_BYTES : MAX_POST_IMAGE_BYTES;
+      if (!kind || file.size > max || accepted.length >= room) {
+        skipped = true;
+        continue;
+      }
+      accepted.push({ file, kind, preview: URL.createObjectURL(file) });
+    }
+    if (skipped) onToast("Up to 10 photos or videos per post. Photos up to 20 MB, videos up to 500 MB.");
+    setDrafts((prev) => [...prev, ...accepted]);
     setExpanded(true);
   }
 
-  async function upload(file: File): Promise<string> {
-    const start = await act<{ bucket: string; path: string; token: string }>({
+  function removeDraft(index: number) {
+    setDrafts((prev) => {
+      URL.revokeObjectURL(prev[index].preview);
+      return prev.filter((_, i) => i !== index);
+    });
+  }
+
+  async function upload(draft: Draft, position: number, total: number): Promise<string> {
+    const start = await act<{ bucket: string; path: string; uploadUrl: string }>({
       action: "upload",
       traderId,
-      fileName: file.name,
-      contentType: file.type,
-      sizeBytes: file.size,
+      fileName: draft.file.name,
+      contentType: draft.file.type,
+      sizeBytes: draft.file.size,
     });
     if (start.error || !start.path) throw new Error(start.error ?? "Upload failed");
-    const { error } = await createClient()
-      .storage.from(start.bucket)
-      .uploadToSignedUrl(start.path, start.token, file, { contentType: file.type });
-    if (error) throw new Error("Upload failed");
+    await uploadDirectToStorage({
+      file: draft.file,
+      uploadUrl: start.uploadUrl,
+      bucketName: start.bucket,
+      objectName: start.path,
+      onProgress: (percent) => {
+        setStatus(`Uploading ${draft.kind === "video" ? "video" : "photo"} ${position} of ${total} · ${percent}%`);
+      },
+    });
     return start.path;
   }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!body.trim() || busy) return;
+    if ((!body.trim() && drafts.length === 0) || busy) return;
     setBusy(true);
     try {
-      const imagePaths: string[] = [];
+      const mediaPaths: string[] = [];
       for (const [index, draft] of drafts.entries()) {
-        setStatus(`Uploading photo ${index + 1} of ${drafts.length}…`);
-        imagePaths.push(await upload(draft.file));
+        mediaPaths.push(await upload(draft, index + 1, drafts.length));
       }
       setStatus("Posting…");
-      const json = await act<{ post: CommunityPost | null }>({ action: "post", traderId, topic, body, imagePaths });
+      const json = await act<{ post: CommunityPost | null }>({ action: "post", traderId, topic, body, mediaPaths });
       if (json.error || !json.post) throw new Error(json.error ?? "Could not publish your post.");
       onPosted(json.post);
+      drafts.forEach((d) => URL.revokeObjectURL(d.preview));
       setBody("");
       setDrafts([]);
-      setTopic("general");
       setExpanded(false);
       if (json.post.status === "pending") onToast("Sent. Your post will show once a mentor approves it.");
     } catch (err) {
-      onToast(err instanceof Error ? err.message : "Could not publish your post.");
+      const message = err instanceof Error ? err.message : "";
+      onToast(message && !/tus|status|response/i.test(message) ? message : storageUploadErrorMessage(err));
     } finally {
       setBusy(false);
       setStatus("");
@@ -821,55 +949,67 @@ function PostComposer({
 
   return (
     <form className={styles.composer} onSubmit={submit}>
-      <textarea
-        maxLength={5000}
-        onChange={(e) => setBody(e.target.value)}
-        onFocus={() => setExpanded(true)}
-        placeholder={viewer.isMentor ? "Share an update, a lesson or a trade with your students…" : "Share a trade, a win or a question with the academy…"}
-        rows={expanded ? 4 : 2}
-        value={body}
-      />
+      <div className={styles.composerTop}>
+        <Avatar mentor={viewer.isMentor} name={viewer.isMentor ? "Mentor" : "Me"} />
+        <textarea
+          maxLength={5000}
+          onChange={(e) => setBody(e.target.value)}
+          onFocus={() => setExpanded(true)}
+          placeholder={viewer.isMentor ? "Share an update, a lesson or a trade with your students…" : "Share a trade, a win or a question with the academy…"}
+          rows={expanded ? 4 : 2}
+          value={body}
+        />
+      </div>
       {drafts.length > 0 ? (
-        <div className={styles.draftImages}>
+        <div className={styles.draftMedia}>
           {drafts.map((draft, index) => (
             <span key={draft.preview}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img alt="" src={draft.preview} />
-              <button aria-label="Remove photo" onClick={() => setDrafts((prev) => prev.filter((_, i) => i !== index))} type="button">
+              {draft.kind === "video" ? (
+                <video muted playsInline preload="metadata" src={draft.preview} />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img alt="" src={draft.preview} />
+              )}
+              {draft.kind === "video" ? <em className={styles.videoTag}>Video</em> : null}
+              <button aria-label="Remove" disabled={busy} onClick={() => removeDraft(index)} type="button">
                 <X size={12} />
               </button>
             </span>
           ))}
+          {drafts.length < MAX_POST_MEDIA ? (
+            <button className={styles.addMore} disabled={busy} onClick={() => fileRef.current?.click()} type="button">
+              <ImagePlus size={18} />
+            </button>
+          ) : null}
         </div>
       ) : null}
-      {expanded || body ? (
-        <div className={styles.composerBar}>
-          <select aria-label="Topic" onChange={(e) => setTopic(e.target.value as CommunityTopic)} value={topic}>
-            {COMMUNITY_TOPICS.filter((t) => t !== "announcements" || viewer.isMentor).map((t) => (
-              <option key={t} value={t}>
-                {TOPIC_LABELS[t]}
-              </option>
-            ))}
-          </select>
-          <button className={styles.ghostBtn} disabled={drafts.length >= 4 || busy} onClick={() => fileRef.current?.click()} type="button">
-            <ImagePlus size={15} /> Photo
-          </button>
-          <input accept="image/*" hidden multiple onChange={addFiles} ref={fileRef} type="file" />
-          <span className={styles.composerHint}>
-            {status || (!viewer.isMentor && settings.postPolicy === "approval" ? "A mentor approves posts before they show." : "")}
-          </span>
-          <button className={styles.primaryBtn} disabled={busy || !body.trim()} type="submit">
-            {busy ? <Loader2 className={styles.spin} size={14} /> : null} Post
-          </button>
-        </div>
-      ) : null}
+      <div className={styles.composerBar}>
+        <button className={styles.ghostBtn} disabled={drafts.length >= MAX_POST_MEDIA || busy} onClick={() => fileRef.current?.click()} type="button">
+          <ImagePlus size={15} /> Photo / video
+        </button>
+        <input accept="image/*,video/mp4,video/webm,video/quicktime" hidden multiple onChange={addFiles} ref={fileRef} type="file" />
+        <select aria-label="Topic" onChange={(e) => setTopic(e.target.value as CommunityTopic)} value={topic}>
+          {COMMUNITY_TOPICS.filter((t) => t !== "announcements" || viewer.isMentor).map((t) => (
+            <option key={t} value={t}>
+              {TOPIC_LABELS[t]}
+            </option>
+          ))}
+        </select>
+        <span className={styles.composerHint}>
+          {status || (!viewer.isMentor && settings.postPolicy === "approval" ? "A mentor approves posts before they show." : "")}
+        </span>
+        <button className={styles.primaryBtn} disabled={busy || (!body.trim() && drafts.length === 0)} type="submit">
+          {busy ? <Loader2 className={styles.spin} size={14} /> : null} Post
+        </button>
+      </div>
     </form>
   );
 }
 
 /* ── Mentor panel ───────────────────────────────────────────────────────── */
 
-function MentorPanel({
+function SettingsModal({
+  onClose,
   traderId,
   settings,
   onSettings,
@@ -889,8 +1029,8 @@ function MentorPanel({
   onMuted: (m: { userId: string; name: string }[]) => void;
   onToast: (text: string) => void;
   onJump: (postId: string) => void;
+  onClose: () => void;
 }) {
-  const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(settings);
   const [busy, setBusy] = useState(false);
 
@@ -916,13 +1056,14 @@ function MentorPanel({
   }
 
   return (
-    <section className={styles.panel}>
-      <button className={styles.panelToggle} onClick={() => setOpen((o) => !o)} type="button">
-        <Settings size={15} /> Community settings
-        {reports.length > 0 ? <span className={styles.countPill}>{reports.length} report{reports.length === 1 ? "" : "s"}</span> : null}
-        <span className={styles.panelChevron}>{open ? "Hide" : "Show"}</span>
-      </button>
-      {open ? (
+    <div className={styles.modalBackdrop} onClick={onClose} role="presentation">
+      <section aria-label="Community settings" className={styles.modal} onClick={(e) => e.stopPropagation()} role="dialog">
+        <header className={styles.modalHeader}>
+          <Settings size={16} /> Community settings
+          <button aria-label="Close" className={styles.iconBtn} onClick={onClose} type="button">
+            <X size={18} />
+          </button>
+        </header>
         <div className={styles.panelBody}>
           <fieldset>
             <legend>Who can post</legend>
@@ -963,7 +1104,7 @@ function MentorPanel({
               </div>
               <div className={styles.reportActions}>
                 {report.postId ? (
-                  <button className={styles.ghostBtn} onClick={() => onJump(report.postId!)} type="button">
+                  <button className={styles.ghostBtn} onClick={() => { onClose(); onJump(report.postId!); }} type="button">
                     View
                   </button>
                 ) : null}
@@ -985,27 +1126,29 @@ function MentorPanel({
             </div>
           ))}
         </div>
-      ) : null}
-    </section>
+      </section>
+    </div>
   );
 }
 
 /* ── Feed ───────────────────────────────────────────────────────────────── */
 
-export function CommunityFeed({ traderId, viewer, initial, settings: initialSettings, moderation, focusPostId }: CommunityFeedProps) {
+export function CommunityFeed({ traderId, photos, viewer, initial, settings: initialSettings, moderation, focusPostId }: CommunityFeedProps) {
   const [settings, setSettings] = useState(initialSettings);
   const [pinned, setPinned] = useState(initial.pinned);
   const [posts, setPosts] = useState(initial.posts);
   const [pending, setPending] = useState(initial.pending);
   const [nextCursor, setNextCursor] = useState(initial.nextCursor);
   const [topic, setTopic] = useState<CommunityTopic | null>(null);
+  const [view, setView] = useState<"feed" | "photos">("feed");
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState("");
   const [reports, setReports] = useState(moderation?.reports ?? []);
   const [muted, setMuted] = useState(moderation?.muted ?? []);
   const [focused, setFocused] = useState<string | null>(focusPostId ?? null);
   const [extra, setExtra] = useState<CommunityPost | null>(null);
-  const [lightbox, setLightbox] = useState<{ images: string[]; index: number } | null>(null);
+  const [lightbox, setLightbox] = useState<{ media: CommunityMedia[]; index: number } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const showToast = useCallback((text: string) => {
@@ -1063,6 +1206,7 @@ export function CommunityFeed({ traderId, viewer, initial, settings: initialSett
   const jumpTo = useCallback(
     async (postId: string) => {
       setFocused(postId);
+      setView("feed");
       const el = document.getElementById(`post-${postId}`);
       if (el) {
         el.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1085,8 +1229,8 @@ export function CommunityFeed({ traderId, viewer, initial, settings: initialSett
     if (!lightbox) return;
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key === "Escape") setLightbox(null);
-      if (e.key === "ArrowRight") setLightbox((l) => (l ? { ...l, index: (l.index + 1) % l.images.length } : l));
-      if (e.key === "ArrowLeft") setLightbox((l) => (l ? { ...l, index: (l.index - 1 + l.images.length) % l.images.length } : l));
+      if (e.key === "ArrowRight") setLightbox((l) => (l ? { ...l, index: (l.index + 1) % l.media.length } : l));
+      if (e.key === "ArrowLeft") setLightbox((l) => (l ? { ...l, index: (l.index - 1 + l.media.length) % l.media.length } : l));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -1101,14 +1245,56 @@ export function CommunityFeed({ traderId, viewer, initial, settings: initialSett
     onRemove: remove,
     onToast: showToast,
     onMuted: (userId: string, name: string) => setMuted((m) => (m.some((x) => x.userId === userId) ? m : [...m, { userId, name }])),
-    onOpenImage: (images: string[], index: number) => setLightbox({ images, index }),
+    onOpenImage: (media: CommunityMedia[], index: number) => setLightbox({ media, index }),
   };
 
   return (
     <div className={styles.feed}>
-      {viewer.isMentor ? (
-        <MentorPanel
+      <nav className={styles.topBar}>
+        <div className={styles.topTabs} role="tablist">
+          <button
+            aria-selected={view === "feed" && !topic}
+            className={view === "feed" && !topic ? styles.topTabActive : ""}
+            onClick={() => { setView("feed"); setTopic(null); void load(null, null); }}
+            role="tab"
+            type="button"
+          >
+            All
+          </button>
+          {COMMUNITY_TOPICS.map((t) => (
+            <button
+              aria-selected={view === "feed" && topic === t}
+              className={view === "feed" && topic === t ? styles.topTabActive : ""}
+              key={t}
+              onClick={() => { setView("feed"); setTopic(t); void load(t, null); }}
+              role="tab"
+              type="button"
+            >
+              {TOPIC_LABELS[t]}
+            </button>
+          ))}
+          <button
+            aria-selected={view === "photos"}
+            className={view === "photos" ? styles.topTabActive : ""}
+            onClick={() => setView("photos")}
+            role="tab"
+            type="button"
+          >
+            Photos
+          </button>
+        </div>
+        {viewer.isMentor ? (
+          <button className={styles.settingsBtn} onClick={() => setSettingsOpen(true)} type="button">
+            <Settings size={15} /> Settings
+            {reports.length + pending.length > 0 ? <span className={styles.countPill}>{reports.length + pending.length}</span> : null}
+          </button>
+        ) : null}
+      </nav>
+
+      {settingsOpen && viewer.isMentor ? (
+        <SettingsModal
           muted={muted}
+          onClose={() => setSettingsOpen(false)}
           onJump={(id) => void jumpTo(id)}
           onMuted={setMuted}
           onReports={setReports}
@@ -1120,24 +1306,18 @@ export function CommunityFeed({ traderId, viewer, initial, settings: initialSett
         />
       ) : null}
 
+      {view === "photos" ? <div className={styles.photos}>{photos}</div> : null}
+
+      {view === "feed" ? (
+      <>
       <PostComposer
+        defaultTopic={topic}
         onPosted={(post) => (post.status === "pending" && viewer.isMentor ? setPending((l) => [post, ...l]) : setPosts((l) => [post, ...l]))}
         onToast={showToast}
         settings={settings}
         traderId={traderId}
         viewer={viewer}
       />
-
-      <div className={styles.topics} role="tablist">
-        <button className={!topic ? styles.topicActive : ""} onClick={() => { setTopic(null); void load(null, null); }} type="button">
-          All
-        </button>
-        {COMMUNITY_TOPICS.map((t) => (
-          <button className={topic === t ? styles.topicActive : ""} key={t} onClick={() => { setTopic(t); void load(t, null); }} type="button">
-            {TOPIC_LABELS[t]}
-          </button>
-        ))}
-      </div>
 
       {extra && !listed.has(extra.id) ? <PostCard focused key={`extra-${extra.id}`} post={extra} {...cardProps} /> : null}
 
@@ -1174,6 +1354,9 @@ export function CommunityFeed({ traderId, viewer, initial, settings: initialSett
         </button>
       ) : null}
 
+      </>
+      ) : null}
+
       {toast ? <div className={styles.toast} role="status">{toast}</div> : null}
 
       {lightbox ? (
@@ -1181,9 +1364,33 @@ export function CommunityFeed({ traderId, viewer, initial, settings: initialSett
           <button aria-label="Close" className={styles.lightboxClose} type="button">
             <X size={22} />
           </button>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img alt="" onClick={(e) => e.stopPropagation()} src={lightbox.images[lightbox.index]} />
-          {lightbox.images.length > 1 ? <span className={styles.lightboxCount}>{lightbox.index + 1} of {lightbox.images.length}</span> : null}
+          {lightbox.media[lightbox.index]?.kind === "video" ? (
+            <video autoPlay controls onClick={(e) => e.stopPropagation()} playsInline src={lightbox.media[lightbox.index].url} />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img alt="" onClick={(e) => e.stopPropagation()} src={lightbox.media[lightbox.index]?.url} />
+          )}
+          {lightbox.media.length > 1 ? (
+            <>
+              <button
+                aria-label="Previous"
+                className={`${styles.carouselArrow} ${styles.lightboxPrev}`}
+                onClick={(e) => { e.stopPropagation(); setLightbox((l) => (l ? { ...l, index: (l.index - 1 + l.media.length) % l.media.length } : l)); }}
+                type="button"
+              >
+                <ChevronLeft size={20} />
+              </button>
+              <button
+                aria-label="Next"
+                className={`${styles.carouselArrow} ${styles.lightboxNext}`}
+                onClick={(e) => { e.stopPropagation(); setLightbox((l) => (l ? { ...l, index: (l.index + 1) % l.media.length } : l)); }}
+                type="button"
+              >
+                <ChevronRight size={20} />
+              </button>
+              <span className={styles.lightboxCount}>{lightbox.index + 1} of {lightbox.media.length}</span>
+            </>
+          ) : null}
         </div>
       ) : null}
     </div>

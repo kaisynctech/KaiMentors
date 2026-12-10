@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { signAcademyMedia } from "@/lib/community-feed";
 import {
   COMMUNITY_TOPICS,
+  mediaKindFromPath,
   type CommunityComment,
   type CommunityPost,
   type CommunityReport,
@@ -20,7 +21,7 @@ type PostRow = {
   author_id: string | null;
   topic: string;
   body: string;
-  image_paths: string[] | null;
+  media_paths: string[] | null;
   status: string;
   pinned_at: string | null;
   comments_locked: boolean;
@@ -40,7 +41,7 @@ type CommentRow = {
 };
 
 const POST_COLUMNS =
-  "id,trader_id,author_id,topic,body,image_paths,status,pinned_at,comments_locked,edited_at,created_at";
+  "id,trader_id,author_id,topic,body,media_paths,status,pinned_at,comments_locked,edited_at,created_at";
 const COMMENT_COLUMNS = "id,post_id,parent_id,author_id,body,deleted_at,edited_at,created_at";
 
 export function isCommunityTopic(value: unknown): value is CommunityTopic {
@@ -137,7 +138,7 @@ export async function hydratePosts(
       ...rows.map((row) => row.author_id),
       ...comments.map((comment) => comment.author_id),
     ]),
-    signAcademyMedia(traderId, rows.flatMap((row) => row.image_paths ?? [])),
+    signAcademyMedia(traderId, rows.flatMap((row) => row.media_paths ?? [])),
   ]);
 
   const commentsByPost = new Map<string, CommunityComment[]>();
@@ -169,9 +170,10 @@ export async function hydratePosts(
       authorIsMentor: author?.isMentor ?? false,
       topic: isCommunityTopic(row.topic) ? row.topic : "general",
       body: row.body,
-      images: (row.image_paths ?? [])
-        .map((path) => urls.get(path) ?? null)
-        .filter((url): url is string => !!url),
+      media: (row.media_paths ?? []).flatMap((path) => {
+        const url = urls.get(path);
+        return url ? [{ url, kind: mediaKindFromPath(path) }] : [];
+      }),
       status: row.status as CommunityPost["status"],
       pinned: !!row.pinned_at,
       commentsLocked: row.comments_locked,

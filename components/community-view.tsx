@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { type ReactNode, useState } from "react";
-import { Heart, Image as ImageIcon, MessageCircle, X } from "lucide-react";
+import { useState } from "react";
+import { Heart, Image as ImageIcon, X } from "lucide-react";
 import styles from "./community-view.module.css";
 import { videoEmbedUrl } from "@/lib/community-media";
 
@@ -32,8 +32,6 @@ interface CommunityViewProps {
   traderId: string;
   albums: GalleryAlbum[];
   items: GalleryItem[];
-  feed: ReactNode;
-  initialTab?: "feed" | "gallery";
 }
 
 /* ── Component ──────────────────────────────────────────────────────────── */
@@ -42,10 +40,7 @@ export function CommunityView({
   traderId,
   albums,
   items,
-  feed,
-  initialTab = "feed",
 }: CommunityViewProps) {
-  const [tab, setTab] = useState<"feed" | "gallery">(initialTab);
   const [activeAlbum, setActiveAlbum] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<GalleryItem | null>(null);
 
@@ -83,25 +78,8 @@ export function CommunityView({
   return (
     <div className={styles.wrapper}>
       {/* Tab bar */}
-      <div className={styles.tabs}>
-        <button
-          className={`${styles.tab} ${tab === "feed" ? styles.tabActive : ""}`}
-          onClick={() => setTab("feed")}
-          type="button"
-        >
-          <MessageCircle size={15} /> Feed
-        </button>
-        <button
-          className={`${styles.tab} ${tab === "gallery" ? styles.tabActive : ""}`}
-          onClick={() => setTab("gallery")}
-          type="button"
-        >
-          <ImageIcon size={15} /> Photos
-        </button>
-      </div>
 
-      {/* ── Gallery tab ── */}
-      {tab === "gallery" ? (
+      {(
         <div>
           {!activeAlbum ? (
             albums.length === 0 ? (
@@ -188,9 +166,8 @@ export function CommunityView({
             </>
           )}
         </div>
-      ) : null}
+      )}
 
-      {tab === "feed" ? feed : null}
 
       {/* ── Lightbox ── */}
       {lightbox ? (

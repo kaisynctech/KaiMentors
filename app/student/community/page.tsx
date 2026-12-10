@@ -104,21 +104,14 @@ export default async function StudentCommunityPage({
           <h1>Community</h1>
           <p>Share trades, wins and questions with your academy.</p>
         </div>
-        <CommunityView
-          albums={albums}
-          items={items}
-          feed={
-            <CommunityFeed
-              focusPostId={query?.post ?? null}
-              initial={feed}
-              moderation={moderation}
-              settings={settings}
-              traderId={traderId}
-              viewer={{ userId: user.id, isMentor, muted }}
-            />
-          }
-          initialTab={query?.post ? "feed" : undefined}
+        <CommunityFeed
+          focusPostId={query?.post ?? null}
+          initial={feed}
+          moderation={moderation}
+          photos={<CommunityView albums={albums} items={items} traderId={traderId} />}
+          settings={settings}
           traderId={traderId}
+          viewer={{ userId: user.id, isMentor, muted }}
         />
       </div>
     </Shell>
