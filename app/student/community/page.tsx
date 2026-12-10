@@ -2,7 +2,14 @@ import { redirect } from "next/navigation";
 import { ContentGate } from "@/components/content-gate";
 import { StudentShell } from "@/components/student-shell";
 import { CommunityView } from "@/components/community-view";
+import { CommunityFeed } from "@/components/community-feed";
 import { loadCommunityFeed } from "@/lib/community-feed";
+import {
+  loadCommunityModeration,
+  loadCommunityPage,
+  loadCommunitySettings,
+  loadIsCommunityMuted,
+} from "@/lib/community-posts";
 import { createClient } from "@/lib/supabase/server";
 import { loadStudentSessionContext } from "@/lib/student-access-server";
 import { isPortalFeatureEnabled } from "@/lib/portal-features";
@@ -14,7 +21,7 @@ export const dynamic = "force-dynamic";
 export default async function StudentCommunityPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ portal?: string }>;
+  searchParams?: Promise<{ portal?: string; post?: string }>;
 }) {
   const query = await searchParams;
   const academy = await getStudentAcademyContext(query?.portal);
@@ -68,7 +75,7 @@ export default async function StudentCommunityPage({
           <div className={styles.header}>
             <p className="eyebrow">{portal.portal_name}</p>
             <h1>Community</h1>
-            <p>Gallery highlights and daily trade posts from your mentor.</p>
+            <p>Share trades, wins and questions with your academy.</p>
           </div>
           <ContentGate
             accessModel={portal.access_model}
@@ -80,7 +87,14 @@ export default async function StudentCommunityPage({
     );
   }
 
-  const { albums, items, tradePosts } = await loadCommunityFeed(supabase, traderId, user.id);
+  const isMentor = ctx.isAcademyStaff;
+  const [{ albums, items }, feed, settings, muted, moderation] = await Promise.all([
+    loadCommunityFeed(supabase, traderId, user.id),
+    loadCommunityPage(supabase, { traderId, viewerId: user.id, isMentor }),
+    loadCommunitySettings(supabase, traderId),
+    loadIsCommunityMuted(supabase, traderId, user.id),
+    isMentor ? loadCommunityModeration(supabase, traderId) : Promise.resolve(undefined),
+  ]);
 
   return (
     <Shell>
@@ -88,12 +102,22 @@ export default async function StudentCommunityPage({
         <div className={styles.header}>
           <p className="eyebrow">{portal.portal_name}</p>
           <h1>Community</h1>
-          <p>Gallery highlights and daily trade posts from your mentor.</p>
+          <p>Share trades, wins and questions with your academy.</p>
         </div>
         <CommunityView
           albums={albums}
           items={items}
-          tradePosts={tradePosts}
+          feed={
+            <CommunityFeed
+              focusPostId={query?.post ?? null}
+              initial={feed}
+              moderation={moderation}
+              settings={settings}
+              traderId={traderId}
+              viewer={{ userId: user.id, isMentor, muted }}
+            />
+          }
+          initialTab={query?.post ? "feed" : undefined}
           traderId={traderId}
         />
       </div>

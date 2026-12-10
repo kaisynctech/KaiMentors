@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { MentorCommunity } from "@/components/mentor-community";
+import { CommunityFeed } from "@/components/community-feed";
+import { loadCommunityModeration, loadCommunityPage, loadCommunitySettings } from "@/lib/community-posts";
 import { albumCoverPaths, countCommunityLikes, signAcademyMedia } from "@/lib/community-feed";
 import { isPortalFeatureEnabled } from "@/lib/portal-features";
 import { getMentorWorkspace } from "@/lib/workspace";
@@ -10,7 +12,12 @@ export const dynamic = "force-dynamic";
 
 type GalleryItem = ComponentProps<typeof MentorCommunity>["itemsByAlbum"][string][number];
 
-export default async function DashboardCommunityPage() {
+export default async function DashboardCommunityPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ post?: string }>;
+}) {
+  const query = await searchParams;
   const workspace = await getMentorWorkspace();
   if (!workspace) redirect("/login");
   if (
@@ -22,9 +29,9 @@ export default async function DashboardCommunityPage() {
   ) {
     redirect("/dashboard");
   }
-  const { supabase, traderId, displayName, portal } = workspace;
+  const { supabase, traderId, displayName, portal, user } = workspace;
 
-  const [albumsResult, itemsResult, postsResult] = await Promise.all([
+  const [albumsResult, itemsResult] = await Promise.all([
     supabase
       .from("gallery_albums")
       .select("id,title,description,cover_path")
@@ -37,17 +44,10 @@ export default async function DashboardCommunityPage() {
       .eq("trader_id", traderId)
       .order("sort_order")
       .order("created_at"),
-    supabase
-      .from("trade_posts")
-      .select("id,body,image_path,created_at")
-      .eq("trader_id", traderId)
-      .order("created_at", { ascending: false })
-      .limit(100),
   ]);
 
   const rawAlbums = albumsResult.data ?? [];
   const rawItems = itemsResult.data ?? [];
-  const rawPosts = postsResult.data ?? [];
   const covers = albumCoverPaths({ albums: rawAlbums, items: rawItems });
 
   // One bulk signing call (only this academy's own paths) plus like totals.
@@ -55,9 +55,8 @@ export default async function DashboardCommunityPage() {
     signAcademyMedia(traderId, [
       ...covers.values(),
       ...rawItems.map((i) => i.file_path),
-      ...rawPosts.map((p) => p.image_path),
     ]),
-    countCommunityLikes(traderId, [...rawItems.map((i) => i.id), ...rawPosts.map((p) => p.id)]),
+    countCommunityLikes(traderId, rawItems.map((i) => i.id)),
   ]);
 
   const itemCountByAlbum: Record<string, number> = {};
@@ -87,18 +86,16 @@ export default async function DashboardCommunityPage() {
     });
   }
 
-  const tradePosts = rawPosts.map((post) => ({
-    id: post.id,
-    body: post.body,
-    imageUrl: post.image_path ? (urlMap.get(post.image_path) ?? null) : null,
-    createdAt: post.created_at,
-    likeCount: likeCounts[post.id] ?? 0,
-  }));
+  const [feed, settings, moderation] = await Promise.all([
+    loadCommunityPage(supabase, { traderId, viewerId: user.id, isMentor: true }),
+    loadCommunitySettings(supabase, traderId),
+    loadCommunityModeration(supabase, traderId),
+  ]);
 
   return (
     <DashboardShell
       activePath="/dashboard/community"
-      description="Upload gallery albums and post your daily trades."
+      description="Your academy feed and photo albums."
       title="Community"
       traderId={traderId}
       userLabel={displayName}
@@ -108,7 +105,16 @@ export default async function DashboardCommunityPage() {
       <MentorCommunity
         albums={albums}
         itemsByAlbum={itemsByAlbum}
-        tradePosts={tradePosts}
+        feed={
+          <CommunityFeed
+            focusPostId={query?.post ?? null}
+            initial={feed}
+            moderation={moderation}
+            settings={settings}
+            traderId={traderId}
+            viewer={{ userId: user.id, isMentor: true, muted: false }}
+          />
+        }
       />
     </DashboardShell>
   );

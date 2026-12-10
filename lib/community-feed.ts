@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { signedUrls } from "@/lib/signed-urls";
 import { isAcademyMediaPath } from "@/lib/community-media";
-import type { GalleryAlbum, GalleryItem, TradePost } from "@/components/community-view";
+import type { GalleryAlbum, GalleryItem } from "@/components/community-view";
 
 export const COMMUNITY_BUCKET = "academy-media";
 
@@ -64,13 +64,13 @@ export function albumCoverPaths(rows: FeedRows): Map<string, string | null> {
   return covers;
 }
 
-// The student/academy Community feed for one academy.
+// The student/academy Community photos (albums and items) for one academy.
 export async function loadCommunityFeed(
   supabase: SupabaseClient,
   traderId: string,
   userId: string,
-): Promise<{ albums: GalleryAlbum[]; items: GalleryItem[]; tradePosts: TradePost[] }> {
-  const [albumsResult, itemsResult, postsResult, likesResult] = await Promise.all([
+): Promise<{ albums: GalleryAlbum[]; items: GalleryItem[] }> {
+  const [albumsResult, itemsResult, likesResult] = await Promise.all([
     supabase
       .from("gallery_albums")
       .select("id,title,description,cover_path")
@@ -84,12 +84,6 @@ export async function loadCommunityFeed(
       .order("sort_order")
       .order("created_at"),
     supabase
-      .from("trade_posts")
-      .select("id,body,image_path,created_at,profiles!created_by(full_name)")
-      .eq("trader_id", traderId)
-      .order("created_at", { ascending: false })
-      .limit(50),
-    supabase
       .from("community_likes")
       .select("target_type,target_id")
       .eq("user_id", userId)
@@ -98,7 +92,6 @@ export async function loadCommunityFeed(
 
   const rawAlbums = albumsResult.data ?? [];
   const rawItems = itemsResult.data ?? [];
-  const rawPosts = postsResult.data ?? [];
   const myLikes = new Set((likesResult.data ?? []).map((l) => `${l.target_type}:${l.target_id}`));
   const covers = albumCoverPaths({ albums: rawAlbums, items: rawItems });
 
@@ -106,9 +99,8 @@ export async function loadCommunityFeed(
     signAcademyMedia(traderId, [
       ...covers.values(),
       ...rawItems.map((i) => i.file_path),
-      ...rawPosts.map((p) => p.image_path),
     ]),
-    countCommunityLikes(traderId, [...rawItems.map((i) => i.id), ...rawPosts.map((p) => p.id)]),
+    countCommunityLikes(traderId, rawItems.map((i) => i.id)),
   ]);
   const url = (path: string | null | undefined) => (path ? (urlMap.get(path) ?? null) : null);
 
@@ -137,18 +129,6 @@ export async function loadCommunityFeed(
       likeCount: countMap[item.id] ?? 0,
       likedByMe: myLikes.has(`gallery_item:${item.id}`),
     })),
-    tradePosts: rawPosts.map((post) => {
-      const profile = Array.isArray(post.profiles) ? post.profiles[0] : post.profiles;
-      return {
-        id: post.id,
-        body: post.body,
-        imageUrl: url(post.image_path),
-        createdAt: post.created_at,
-        likeCount: countMap[post.id] ?? 0,
-        likedByMe: myLikes.has(`trade_post:${post.id}`),
-        authorName: (profile as { full_name?: string } | null)?.full_name ?? "Mentor",
-      };
-    }),
   };
 }
 

@@ -16,7 +16,7 @@ interface Notification {
   created_at: string;
   booking_id: string | null;
   conversation_id: string | null;
-  metadata: { path?: string; conversationId?: string; symbol?: string; date?: string } | null;
+  metadata: { path?: string; conversationId?: string; symbol?: string; date?: string; postId?: string } | null;
 }
 
 interface NotificationBellProps {
@@ -93,6 +93,16 @@ export function NotificationBell({
       router.push(
         `${messagesBasePath}${querySuffix}${separator}conversation=${conversationId}`,
       );
+      return;
+    }
+
+    // Community comments, replies, mentions and approvals open the post.
+    if (n.type.startsWith("community_") && n.metadata?.postId) {
+      void markRead(n.id);
+      setOpen(false);
+      const communityPath = messagesBasePath.replace(/\/messages$/, "/community");
+      const separator = querySuffix ? "&" : "?";
+      router.push(`${communityPath}${querySuffix}${separator}post=${n.metadata.postId}`);
       return;
     }
 
