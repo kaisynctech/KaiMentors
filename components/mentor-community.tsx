@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { type FormEvent, useRef, useState } from "react";
-import { Heart, ImageIcon, Loader2, Plus, Sparkles, Trash2, TrendingUp, UploadCloud } from "lucide-react";
+import { type FormEvent, type ReactNode, useRef, useState } from "react";
+import { Heart, ImageIcon, Loader2, MessageCircle, Plus, Trash2, UploadCloud } from "lucide-react";
 import { videoEmbedUrl } from "@/lib/community-media";
 import {
   fileTooLargeMessage,
@@ -32,18 +32,9 @@ interface GalleryItem {
   likeCount: number;
 }
 
-interface TradePost {
-  id: string;
-  body: string;
-  imageUrl: string | null;
-  createdAt: string;
-  likeCount: number;
-}
-
 type PendingDelete =
   | { kind: "album"; id: string; label: string }
-  | { kind: "item"; id: string; albumId: string; label: string }
-  | { kind: "post"; id: string; label: string };
+  | { kind: "item"; id: string; albumId: string; label: string };
 
 async function sendDelete(url: string, id: string): Promise<string | null> {
   const res = await fetch(url, {
@@ -58,7 +49,7 @@ async function sendDelete(url: string, id: string): Promise<string | null> {
 
 interface MentorCommunityProps {
   albums: Album[];
-  tradePosts: TradePost[];
+  feed: ReactNode;
   itemsByAlbum: Record<string, GalleryItem[]>;
 }
 
@@ -66,7 +57,7 @@ interface MentorCommunityProps {
 
 async function uploadFile(
   file: File,
-  category: "gallery" | "trades",
+  category: "gallery",
   onProgress?: (percent: number, eta: string | null) => void,
 ): Promise<string> {
   const contentType = resolveUploadContentType(file);
@@ -108,24 +99,21 @@ async function uploadFile(
 
 export function MentorCommunity({
   albums: initialAlbums,
-  tradePosts: initialPosts,
+  feed,
   itemsByAlbum: initialItems,
 }: MentorCommunityProps) {
-  const [tab, setTab] = useState<"gallery" | "trades">("gallery");
+  const [tab, setTab] = useState<"feed" | "gallery">("feed");
   const [albums, setAlbums] = useState(initialAlbums);
   const [itemsByAlbum, setItemsByAlbum] = useState(initialItems);
-  const [posts, setPosts] = useState(initialPosts);
   const [activeAlbum, setActiveAlbum] = useState<string | null>(null);
   const [showNewAlbum, setShowNewAlbum] = useState(false);
   const [showNewItem, setShowNewItem] = useState(false);
-  const [showNewPost, setShowNewPost] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [itemType, setItemType] = useState<GalleryItem["type"]>("photo");
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const postFileRef = useRef<HTMLInputElement>(null);
 
   /* Create album */
   async function createAlbum(e: FormEvent<HTMLFormElement>) {
@@ -163,10 +151,7 @@ export function MentorCommunity({
     if (!pendingDelete) return;
     setBusy(true); setError("");
     const target = pendingDelete;
-    const url =
-      target.kind === "album" ? "/api/community/albums"
-        : target.kind === "item" ? "/api/community/items"
-          : "/api/community/trade-posts";
+    const url = target.kind === "album" ? "/api/community/albums" : "/api/community/items";
     const failed = await sendDelete(url, target.id);
     setBusy(false);
     setPendingDelete(null);
@@ -174,7 +159,7 @@ export function MentorCommunity({
     if (target.kind === "album") {
       setAlbums((prev) => prev.filter((a) => a.id !== target.id));
       if (activeAlbum === target.id) setActiveAlbum(null);
-    } else if (target.kind === "item") {
+    } else {
       const remaining = (itemsByAlbum[target.albumId] ?? []).filter((i) => i.id !== target.id);
       setItemsByAlbum((prev) => ({ ...prev, [target.albumId]: remaining }));
       const nextCover = remaining.find((i) => i.type === "photo" && i.mediaUrl)?.mediaUrl ?? null;
@@ -183,8 +168,6 @@ export function MentorCommunity({
           ? { ...a, itemCount: Math.max(0, a.itemCount - 1), coverUrl: nextCover }
           : a),
       );
-    } else {
-      setPosts((prev) => prev.filter((p) => p.id !== target.id));
     }
   }
 
@@ -260,39 +243,6 @@ export function MentorCommunity({
     (e.target as HTMLFormElement).reset();
   }
 
-  /* Create trade post */
-  async function createPost(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setBusy(true); setError("");
-    const fd = new FormData(e.currentTarget);
-    let imagePath: string | undefined;
-    const file = postFileRef.current?.files?.[0];
-    if (file) {
-      try { imagePath = await uploadFile(file, "trades"); }
-      catch (err) { setError(storageUploadErrorMessage(err)); setBusy(false); return; }
-    }
-    const res = await fetch("/api/community/trade-posts", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ body: fd.get("body"), imagePath }),
-    });
-    const json = (await res.json().catch(() => ({}))) as { postId?: string; imageUrl?: string | null; error?: string };
-    setBusy(false);
-    if (!res.ok) { setError(json.error ?? "Could not post this trade."); return; }
-    setPosts((prev) => [
-      {
-        id: json.postId!,
-        body: String(fd.get("body")).trim(),
-        imageUrl: json.imageUrl ?? null,
-        createdAt: new Date().toISOString(),
-        likeCount: 0,
-      },
-      ...prev,
-    ]);
-    setShowNewPost(false);
-    (e.target as HTMLFormElement).reset();
-  }
-
   const activeAlbumData = albums.find((a) => a.id === activeAlbum);
   const activeItems = activeAlbum ? (itemsByAlbum[activeAlbum] ?? []) : [];
 
@@ -301,18 +251,18 @@ export function MentorCommunity({
       {/* Tabs */}
       <div className={styles.tabs}>
         <button
+          className={`${styles.tab} ${tab === "feed" ? styles.tabActive : ""}`}
+          onClick={() => setTab("feed")}
+          type="button"
+        >
+          <MessageCircle size={15} /> Feed
+        </button>
+        <button
           className={`${styles.tab} ${tab === "gallery" ? styles.tabActive : ""}`}
           onClick={() => setTab("gallery")}
           type="button"
         >
-          <ImageIcon size={15} /> Gallery
-        </button>
-        <button
-          className={`${styles.tab} ${tab === "trades" ? styles.tabActive : ""}`}
-          onClick={() => setTab("trades")}
-          type="button"
-        >
-          <TrendingUp size={15} /> Trade Board
+          <ImageIcon size={15} /> Photos
         </button>
       </div>
 
@@ -323,9 +273,7 @@ export function MentorCommunity({
           <p>
             {pendingDelete.kind === "album"
               ? `Delete the album "${pendingDelete.label}" and everything in it?`
-              : pendingDelete.kind === "item"
-                ? "Delete this photo or video?"
-                : "Delete this trade post?"}{" "}
+              : "Delete this photo or video?"}{" "}
             Students will no longer see it. This can&apos;t be undone.
           </p>
           <div className={styles.formActions}>
@@ -523,86 +471,7 @@ export function MentorCommunity({
         )
       ) : null}
 
-      {/* ── Trade Board tab ── */}
-      {tab === "trades" ? (
-        <div>
-          <div className={styles.actionRow}>
-            <h2 className={styles.sectionTitle}>Trade posts</h2>
-            <button
-              className={styles.primaryBtn}
-              onClick={() => setShowNewPost(true)}
-              type="button"
-            >
-              <Plus size={15} /> Post a trade
-            </button>
-          </div>
-
-          {showNewPost ? (
-            <form className={styles.form} onSubmit={createPost}>
-              <label>
-                Trade write-up
-                <textarea
-                  maxLength={2000}
-                  name="body"
-                  placeholder="GBPUSD — took a long at 1.2740 targeting 1.2820..."
-                  required
-                  rows={4}
-                />
-              </label>
-              <label>
-                Screenshot (optional)
-                <input accept="image/*" ref={postFileRef} type="file" />
-              </label>
-              <div className={styles.formActions}>
-                <button className={styles.cancelBtn} onClick={() => setShowNewPost(false)} type="button">
-                  Cancel
-                </button>
-                <button className={styles.primaryBtn} disabled={busy} type="submit">
-                  {busy ? <Loader2 className={styles.spin} size={14} /> : <Sparkles size={14} />}
-                  {busy ? "Posting…" : "Post trade"}
-                </button>
-              </div>
-            </form>
-          ) : null}
-
-          {posts.length === 0 ? (
-            <p className={styles.empty}>No trade posts yet.</p>
-          ) : (
-            <div className={styles.postList}>
-              {posts.map((post) => (
-                <div className={styles.postCard} key={post.id}>
-                  {post.imageUrl ? (
-                    <div className={styles.postImage}>
-                      <Image alt="" fill sizes="600px" src={post.imageUrl} unoptimized />
-                    </div>
-                  ) : null}
-                  <div className={styles.postBody}>
-                    <p className={styles.postText}>{post.body}</p>
-                    <div className={styles.postFooter}>
-                      <span className={styles.postMeta}>
-                        {new Date(post.createdAt).toLocaleDateString(undefined, {
-                          dateStyle: "medium",
-                        })}
-                        <span className={styles.likes} title="Student likes">
-                          <Heart size={12} /> {post.likeCount}
-                        </span>
-                      </span>
-                      <button
-                        aria-label="Delete post"
-                        className={styles.deleteBtn}
-                        onClick={() => setPendingDelete({ kind: "post", id: post.id, label: "" })}
-                        type="button"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      ) : null}
+      {tab === "feed" ? feed : null}
     </div>
   );
 }

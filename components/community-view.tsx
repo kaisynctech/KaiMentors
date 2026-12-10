@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
-import { Heart, Image as ImageIcon, TrendingUp, X } from "lucide-react";
+import { type ReactNode, useState } from "react";
+import { Heart, Image as ImageIcon, MessageCircle, X } from "lucide-react";
 import styles from "./community-view.module.css";
 import { videoEmbedUrl } from "@/lib/community-media";
 
@@ -28,22 +28,12 @@ export interface GalleryItem {
   likedByMe: boolean;
 }
 
-export interface TradePost {
-  id: string;
-  body: string;
-  imageUrl: string | null;
-  createdAt: string;
-  likeCount: number;
-  likedByMe: boolean;
-  authorName: string;
-}
-
 interface CommunityViewProps {
   traderId: string;
   albums: GalleryAlbum[];
   items: GalleryItem[];
-  tradePosts: TradePost[];
-  initialTab?: "gallery" | "trades";
+  feed: ReactNode;
+  initialTab?: "feed" | "gallery";
 }
 
 /* ── Component ──────────────────────────────────────────────────────────── */
@@ -52,10 +42,10 @@ export function CommunityView({
   traderId,
   albums,
   items,
-  tradePosts,
-  initialTab = "gallery",
+  feed,
+  initialTab = "feed",
 }: CommunityViewProps) {
-  const [tab, setTab] = useState<"gallery" | "trades">(initialTab);
+  const [tab, setTab] = useState<"feed" | "gallery">(initialTab);
   const [activeAlbum, setActiveAlbum] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<GalleryItem | null>(null);
 
@@ -64,9 +54,6 @@ export function CommunityView({
       const state: Record<string, { count: number; liked: boolean }> = {};
       for (const item of items) {
         state[`gallery_item:${item.id}`] = { count: item.likeCount, liked: item.likedByMe };
-      }
-      for (const post of tradePosts) {
-        state[`trade_post:${post.id}`] = { count: post.likeCount, liked: post.likedByMe };
       }
       return state;
     },
@@ -98,18 +85,18 @@ export function CommunityView({
       {/* Tab bar */}
       <div className={styles.tabs}>
         <button
+          className={`${styles.tab} ${tab === "feed" ? styles.tabActive : ""}`}
+          onClick={() => setTab("feed")}
+          type="button"
+        >
+          <MessageCircle size={15} /> Feed
+        </button>
+        <button
           className={`${styles.tab} ${tab === "gallery" ? styles.tabActive : ""}`}
           onClick={() => setTab("gallery")}
           type="button"
         >
-          <ImageIcon size={15} /> Gallery
-        </button>
-        <button
-          className={`${styles.tab} ${tab === "trades" ? styles.tabActive : ""}`}
-          onClick={() => setTab("trades")}
-          type="button"
-        >
-          <TrendingUp size={15} /> Trade Board
+          <ImageIcon size={15} /> Photos
         </button>
       </div>
 
@@ -203,49 +190,7 @@ export function CommunityView({
         </div>
       ) : null}
 
-      {/* ── Trade Board tab ── */}
-      {tab === "trades" ? (
-        <div className={styles.feed}>
-          {tradePosts.length === 0 ? (
-            <p className={styles.empty}>No trade posts yet.</p>
-          ) : (
-            tradePosts.map((post) => {
-              const like = likeState[`trade_post:${post.id}`] ?? {
-                count: post.likeCount,
-                liked: post.likedByMe,
-              };
-              return (
-                <article className={styles.postCard} key={post.id}>
-                  {post.imageUrl ? (
-                    <div className={styles.postImage}>
-                      <Image alt="" fill sizes="600px" src={post.imageUrl} unoptimized />
-                    </div>
-                  ) : null}
-                  <div className={styles.postBody}>
-                    <p className={styles.postText}>{post.body}</p>
-                    <div className={styles.postFooter}>
-                      <span className={styles.postMeta}>
-                        {post.authorName} ·{" "}
-                        {new Date(post.createdAt).toLocaleDateString(undefined, {
-                          dateStyle: "medium",
-                        })}
-                      </span>
-                      <button
-                        className={`${styles.likeBtn} ${like.liked ? styles.likeBtnActive : ""}`}
-                        onClick={() => void toggleLike("trade_post", post.id)}
-                        type="button"
-                      >
-                        <Heart size={14} />
-                        {like.count > 0 ? like.count : null}
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })
-          )}
-        </div>
-      ) : null}
+      {tab === "feed" ? feed : null}
 
       {/* ── Lightbox ── */}
       {lightbox ? (
