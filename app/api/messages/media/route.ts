@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { attachmentKind } from "@/lib/message-attachments";
 import { extractLinks } from "@/lib/message-links";
 
-// Group info → "Media, links and docs": every photo, video, voice note,
+// Group info → "Media, links and docs" (and my starred messages): every photo, video, voice note,
 // document and link shared in one chat, newest first. Read with the
 // reader's own session, so row-level security decides what they can see
 // and nothing from another academy can come back.
@@ -128,7 +128,45 @@ export async function GET(request: Request) {
     }
   }
 
+  // My starred messages in this chat (any age).
+  const { data: starRows } = await supabase
+    .from("message_stars")
+    .select(
+      "created_at,message:messages!message_id(id,body,created_at,deleted_at,sender:profiles!sender_user_id(full_name))",
+    )
+    .eq("user_id", user.id)
+    .eq("conversation_id", conversation.id)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  type StarRow = {
+    message:
+      | {
+          id: string;
+          body: string;
+          created_at: string;
+          deleted_at: string | null;
+          sender: { full_name: string | null } | { full_name: string | null }[] | null;
+        }
+      | null;
+  };
+  const starred = ((starRows ?? []) as unknown as StarRow[])
+    .map((row) => (Array.isArray(row.message) ? row.message[0] : row.message))
+    .filter((message): message is NonNullable<StarRow["message"]> =>
+      Boolean(message && !message.deleted_at),
+    )
+    .map((message) => {
+      const profile = Array.isArray(message.sender) ? message.sender[0] : message.sender;
+      return {
+        id: message.id,
+        messageId: message.id,
+        body: message.body,
+        sender: profile?.full_name?.trim() || "Member",
+        createdAt: message.created_at,
+      };
+    });
+
   return NextResponse.json({
+    starred,
     media: media
       .filter((item) => item.kind === "image" || item.kind === "video")
       .map(({ path, ...item }) => ({ ...item, url: urlByPath.get(path) ?? null })),
