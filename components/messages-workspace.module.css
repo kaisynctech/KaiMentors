@@ -1573,3 +1573,27 @@ button.mediaLink {
 .composer {
   gap: 5px;
 }
+
+/* The poll is a direct child div of the bubble: undo the header row styles. */
+.messageList article > div.poll {
+  display: grid;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.messageList article > div.poll strong {
+  white-space: normal;
+}
+
+.messageList article > div.poll .pollOption {
+  font-size: 11px;
+}
+
+.modal > button.addOption {
+  min-height: 0;
+  border: 1px solid #dfe4e6;
+  padding: 5px 11px;
+  color: #111315;
+  background: white;
+  font-size: 11px;
+}
