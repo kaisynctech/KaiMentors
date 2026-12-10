@@ -1143,3 +1143,8 @@
   padding: 0 2px;
   font-size: 8px;
 }
+
+.messageList article > div time,
+.messageList article > div strong {
+  white-space: nowrap;
+}
