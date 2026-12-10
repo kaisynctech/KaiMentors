@@ -8,7 +8,9 @@ import {
   Eye,
   FileText,
   FileUp,
+  Image as ImageIcon,
   Info,
+  Link2,
   Loader2,
   MessageCircle,
   Mic,
@@ -54,6 +56,7 @@ import {
   safeStorageFileName,
 } from "@/lib/message-attachments";
 import { createClient } from "@/lib/supabase/browser";
+import { splitByLinks } from "@/lib/message-links";
 import styles from "./messages-workspace.module.css";
 
 const DEFAULT_SETTINGS: ConversationSettings = {
@@ -71,6 +74,41 @@ interface GroupMember {
   fullName: string;
   isMentor: boolean;
   isYou: boolean;
+}
+
+interface SharedFile {
+  id: string;
+  messageId: string;
+  kind: "image" | "video" | "audio" | "document";
+  name: string;
+  mimeType: string;
+  size: number | null;
+  url: string | null;
+  sender: string;
+  createdAt: string;
+}
+
+interface SharedLink {
+  id: string;
+  messageId: string;
+  url: string;
+  host: string;
+  sender: string;
+  createdAt: string;
+}
+
+interface SharedContent {
+  media: SharedFile[];
+  docs: SharedFile[];
+  links: SharedLink[];
+}
+
+function formatSharedDate(value: string) {
+  return new Date(value).toLocaleDateString(undefined, {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 function formatDuration(seconds: number) {
@@ -132,6 +170,11 @@ export function MessagesWorkspace({
   const [savingSettings, setSavingSettings] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [members, setMembers] = useState<GroupMember[] | null>(null);
+  const [infoTab, setInfoTab] = useState<"members" | "media" | "docs" | "links">(
+    "members",
+  );
+  const [shared, setShared] = useState<SharedContent | null>(null);
+  const [sharedLoading, setSharedLoading] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [pickerFor, setPickerFor] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<ConversationMessage | null>(null);
@@ -259,6 +302,8 @@ export function MessagesWorkspace({
     setPendingFiles([]);
     setConfirmDeleteId(null);
     setMembers(null);
+    setShared(null);
+    setInfoTab("members");
     setSettingsOpen(false);
     setInfoOpen(false);
     setPickerFor(null);
@@ -550,7 +595,7 @@ export function MessagesWorkspace({
       )
       .filter((name): name is string => Boolean(name))
       .sort((a, b) => b.length - a.length);
-    if (!names.length) return message.body;
+    if (!names.length) return linkify(message.body, "b");
     const escaped = names.map((name) =>
       name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
     );
@@ -561,7 +606,27 @@ export function MessagesWorkspace({
           {part}
         </span>
       ) : (
-        part
+        linkify(part, `p${index}`)
+      ),
+    );
+  }
+
+  function linkify(text: string, keyPrefix: string) {
+    const parts = splitByLinks(text);
+    if (parts.every((part) => !part.url)) return text;
+    return parts.map((part, index) =>
+      part.url ? (
+        <a
+          className={styles.inlineLink}
+          href={part.url}
+          key={`${keyPrefix}-${index}`}
+          rel="noopener noreferrer nofollow"
+          target="_blank"
+        >
+          {part.text}
+        </a>
+      ) : (
+        part.text
       ),
     );
   }
@@ -846,9 +911,42 @@ export function MessagesWorkspace({
     setSeenFor({ messageId, people: payload.seenBy ?? [] });
   }
 
+  async function loadShared() {
+    if (!activeConversation || sharedLoading) return;
+    setSharedLoading(true);
+    const response = await fetch(
+      `/api/messages/media?conversationId=${encodeURIComponent(activeConversation.id)}`,
+      { cache: "no-store" },
+    );
+    const payload = await response.json().catch(() => ({}));
+    setSharedLoading(false);
+    if (!response.ok) {
+      setError(payload.error ?? "Media could not be loaded.");
+      setShared({ media: [], docs: [], links: [] });
+      return;
+    }
+    setShared({
+      media: payload.media ?? [],
+      docs: payload.docs ?? [],
+      links: payload.links ?? [],
+    });
+  }
+
+  function jumpToMessage(messageId: string) {
+    setInfoOpen(false);
+    window.setTimeout(() => {
+      const node = document.getElementById(`message-${messageId}`);
+      if (!node) return;
+      node.scrollIntoView({ behavior: "smooth", block: "center" });
+      node.classList.add(styles.flash);
+      window.setTimeout(() => node.classList.remove(styles.flash), 1600);
+    }, 50);
+  }
+
   async function openGroupInfo() {
     if (!activeConversation) return;
     setInfoOpen(true);
+    void loadShared();
     if (members) return;
     const response = await fetch(
       `/api/messages/members?conversationId=${encodeURIComponent(activeConversation.id)}`,
@@ -2057,6 +2155,132 @@ export function MessagesWorkspace({
                 <X size={18} />
               </button>
             </header>
+            <div className={styles.infoTabs} role="tablist">
+              {(
+                [
+                  ["members", "Members"],
+                  ["media", `Media${shared ? ` ${shared.media.length}` : ""}`],
+                  ["docs", `Docs${shared ? ` ${shared.docs.length}` : ""}`],
+                  ["links", `Links${shared ? ` ${shared.links.length}` : ""}`],
+                ] as const
+              ).map(([tab, label]) => (
+                <button
+                  aria-selected={infoTab === tab}
+                  className={infoTab === tab ? styles.infoTabActive : undefined}
+                  key={tab}
+                  onClick={() => setInfoTab(tab)}
+                  role="tab"
+                  type="button"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {infoTab !== "members" ? (
+              shared === null ? (
+                <Loader2 className={styles.spin} size={20} />
+              ) : infoTab === "media" ? (
+                shared.media.length ? (
+                  <div className={styles.mediaGrid}>
+                    {shared.media.map((item) => (
+                      <a
+                        href={item.url ?? undefined}
+                        key={item.id}
+                        rel="noopener noreferrer"
+                        target="_blank"
+                        title={`${item.name} · ${item.sender} · ${formatSharedDate(item.createdAt)}`}
+                      >
+                        {item.url ? (
+                          item.kind === "image" ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img alt={item.name} loading="lazy" src={item.url} />
+                          ) : (
+                            <video muted preload="metadata" src={item.url} />
+                          )
+                        ) : (
+                          <ImageIcon size={18} />
+                        )}
+                        {item.kind === "video" ? <span>Video</span> : null}
+                      </a>
+                    ))}
+                  </div>
+                ) : (
+                  <p className={styles.sharedEmpty}>
+                    <ImageIcon size={16} /> No photos or videos yet.
+                  </p>
+                )
+              ) : infoTab === "docs" ? (
+                shared.docs.length ? (
+                  <div className={styles.sharedList}>
+                    {shared.docs.map((item) => (
+                      <div key={item.id}>
+                        {item.kind === "audio" ? (
+                          <Mic size={14} />
+                        ) : (
+                          <FileText size={14} />
+                        )}
+                        <a
+                          href={item.url ?? undefined}
+                          rel="noopener noreferrer"
+                          target="_blank"
+                        >
+                          <strong>{item.name}</strong>
+                          <small>
+                            {item.size ? `${formatFileSize(item.size)} · ` : ""}
+                            {item.sender} · {formatSharedDate(item.createdAt)}
+                          </small>
+                        </a>
+                        <button
+                          onClick={() => jumpToMessage(item.messageId)}
+                          type="button"
+                        >
+                          Show
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className={styles.sharedEmpty}>
+                    <FileText size={16} /> No documents or voice notes yet.
+                  </p>
+                )
+              ) : shared.links.length ? (
+                <div className={styles.sharedList}>
+                  {shared.links.map((item) => (
+                    <div key={item.id}>
+                      <Link2 size={14} />
+                      <a
+                        href={item.url}
+                        rel="noopener noreferrer nofollow"
+                        target="_blank"
+                      >
+                        <strong>{item.host}</strong>
+                        <small>
+                          {item.url.length > 60
+                            ? `${item.url.slice(0, 60)}…`
+                            : item.url}
+                        </small>
+                        <small>
+                          {item.sender} · {formatSharedDate(item.createdAt)}
+                        </small>
+                      </a>
+                      <button
+                        onClick={() => jumpToMessage(item.messageId)}
+                        type="button"
+                      >
+                        Show
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className={styles.sharedEmpty}>
+                  <Link2 size={16} /> No links yet.
+                </p>
+              )
+            ) : null}
+            {infoTab === "members" ? (
+            <>
             <ul className={styles.ruleList}>
               {groupRules.map((rule) => (
                 <li key={rule}>{rule}</li>
@@ -2082,6 +2306,8 @@ export function MessagesWorkspace({
                 ))
               )}
             </div>
+            </>
+            ) : null}
             {error ? <p className={styles.error}>{error}</p> : null}
           </div>
         </div>
