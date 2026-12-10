@@ -1329,6 +1329,19 @@ export function MessagesWorkspace({
                             month: "short",
                           }).format(new Date(message.createdAt))}
                         </time>
+                        {isMentorServer &&
+                        own &&
+                        !message.deleted &&
+                        typeof message.seenCount === "number" ? (
+                          <button
+                            className={styles.seenButton}
+                            onClick={() => void openSeenBy(message.id)}
+                            title="Seen by"
+                            type="button"
+                          >
+                            <Eye size={11} /> {message.seenCount}
+                          </button>
+                        ) : null}
                         {!message.deleted ? (
                           <span className={styles.messageActions}>
                             <button
@@ -1450,15 +1463,13 @@ export function MessagesWorkspace({
                             onClick={() => openAttachment(attachment.id)}
                             type="button"
                           >
-                            <FileText size={18} />
-                            <span>
-                              <strong>{attachment.fileName}</strong>
-                              <small>
-                                {attachment.fileSize
-                                  ? formatFileSize(attachment.fileSize)
-                                  : "Open file"}
-                              </small>
-                            </span>
+                            <FileText size={13} />
+                            <strong>{attachment.fileName}</strong>
+                            <small>
+                              {attachment.fileSize
+                                ? formatFileSize(attachment.fileSize)
+                                : "Open"}
+                            </small>
                           </button>
                         );
                       })}
@@ -1490,10 +1501,7 @@ export function MessagesWorkspace({
                       ) : null}
                       {!message.deleted &&
                       ((message.reactions ?? []).length ||
-                        pickerFor === message.id ||
-                        (isMentorServer &&
-                          own &&
-                          typeof message.seenCount === "number")) ? (
+                        pickerFor === message.id) ? (
                         <div className={styles.messageFooter}>
                           {(message.reactions ?? []).map((reaction) => (
                             <button
@@ -1511,17 +1519,6 @@ export function MessagesWorkspace({
                               {reaction.emoji} {reaction.count}
                             </button>
                           ))}
-                          {isMentorServer &&
-                          own &&
-                          typeof message.seenCount === "number" ? (
-                            <button
-                              className={styles.seenButton}
-                              onClick={() => void openSeenBy(message.id)}
-                              type="button"
-                            >
-                              <Eye size={11} /> {message.seenCount}
-                            </button>
-                          ) : null}
                           {pickerFor === message.id ? (
                             <div className={styles.reactionPicker}>
                               {MESSAGE_REACTIONS.map((emoji) => (
