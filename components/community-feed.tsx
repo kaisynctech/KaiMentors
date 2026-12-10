@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { extractLinks, splitByLinks } from "@/lib/message-links";
 import { videoEmbedUrl } from "@/lib/community-media";
+import { personColour } from "@/lib/person-colour";
 import { storageUploadErrorMessage, uploadDirectToStorage } from "@/lib/tus-direct-upload";
 import {
   applyReaction,
@@ -99,9 +100,12 @@ function RichText({ text }: { text: string }) {
   );
 }
 
-function Avatar({ name, mentor, small }: { name: string; mentor?: boolean; small?: boolean }) {
+function Avatar({ name, seed, small }: { name: string; seed?: string | null; small?: boolean }) {
   return (
-    <span className={`${styles.avatar} ${mentor ? styles.avatarMentor : ""} ${small ? styles.avatarSmall : ""}`}>
+    <span
+      className={`${styles.avatar} ${small ? styles.avatarSmall : ""}`}
+      style={{ background: personColour(seed ?? name) }}
+    >
       {initials(name)}
     </span>
   );
@@ -387,7 +391,7 @@ function CommentComposer({
           {suggestions.map((person) => (
             <li key={person.id}>
               <button onMouseDown={(e) => e.preventDefault()} onClick={() => pick(person)} type="button">
-                <Avatar mentor={person.isMentor} name={person.name} small /> {person.name}
+                <Avatar name={person.name} seed={person.id} small /> {person.name}
                 {person.isMentor ? <span className={styles.badge}>Mentor</span> : null}
               </button>
             </li>
@@ -556,10 +560,10 @@ function PostCard({
     const mine = comment.authorId === viewer.userId;
     return (
       <div className={`${styles.comment} ${isReply ? styles.reply : ""}`} key={comment.id}>
-        <Avatar mentor={comment.authorIsMentor} name={comment.authorName} small />
+        <Avatar name={comment.authorName} seed={comment.authorId} small />
         <div className={styles.commentMain}>
           <div className={`${styles.commentBubble} ${comment.deleted ? styles.commentDeleted : ""}`}>
-            <span className={styles.commentAuthor}>
+            <span className={styles.commentAuthor} style={{ color: personColour(comment.authorId ?? comment.authorName) }}>
               {comment.deleted ? "" : comment.authorName}
               {comment.authorIsMentor && !comment.deleted ? <span className={styles.badge}>Mentor</span> : null}
             </span>
@@ -623,7 +627,7 @@ function PostCard({
       id={`post-${post.id}`}
     >
       <header className={styles.postHeader}>
-        <Avatar mentor={post.authorIsMentor} name={post.authorName} />
+        <Avatar name={post.authorName} seed={post.authorId} />
         <div className={styles.postWho}>
           <span className={styles.postAuthor}>
             {post.authorName}
@@ -637,7 +641,7 @@ function PostCard({
         </div>
         <div className={styles.postFlags}>
           {post.pinned ? (
-            <span className={styles.flag}>
+            <span className={`${styles.flag} ${styles.flagPinned}`}>
               <Pin size={12} /> Pinned
             </span>
           ) : null}
@@ -950,7 +954,7 @@ function PostComposer({
   return (
     <form className={styles.composer} onSubmit={submit}>
       <div className={styles.composerTop}>
-        <Avatar mentor={viewer.isMentor} name={viewer.isMentor ? "Mentor" : "Me"} />
+        <Avatar name={viewer.isMentor ? "Mentor" : "Me"} seed={viewer.userId} />
         <textarea
           maxLength={5000}
           onChange={(e) => setBody(e.target.value)}

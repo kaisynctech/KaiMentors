@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
+  type CSSProperties,
   type FormEvent,
   useCallback,
   useEffect,
@@ -63,6 +64,7 @@ import {
 } from "@/lib/message-attachments";
 import { createClient } from "@/lib/supabase/browser";
 import { splitByLinks } from "@/lib/message-links";
+import { personColour } from "@/lib/person-colour";
 import styles from "./messages-workspace.module.css";
 
 const DEFAULT_SETTINGS: ConversationSettings = {
@@ -1756,7 +1758,10 @@ export function MessagesWorkspace({
                       key={message.id}
                     >
                       <div>
-                        <strong>
+                        <strong
+                          className={styles.senderName}
+                          style={own ? undefined : ({ "--sender-colour": personColour(message.senderUserId) } as CSSProperties)}
+                        >
                           {own ? "You" : message.senderName}
                           {message.pinned ? (
                             <Pin className={styles.pinnedMark} size={10} />
