@@ -7,6 +7,12 @@
   --border: #e2e5e8;
   --primary: #111315;
   --accent: #d8ff59;
+  /* The one colour on top of black, white and grey: main buttons, active
+     tabs, badges and links. Change it here to re-colour the app. */
+  --brand: #2563eb;
+  --brand-hover: #1d4ed8;
+  --brand-soft: #eff4ff;
+  --brand-text: #ffffff;
   --success: #138a53;
   --warning: #a66500;
   --danger: #c53434;
