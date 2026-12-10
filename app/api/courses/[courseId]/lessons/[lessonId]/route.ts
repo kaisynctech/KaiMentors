@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireMentorCourseContext } from "@/lib/course-access";
 import { ownedMediaDurationForLesson } from "@/lib/lesson-duration";
+import { safeExternalUrl, sanitizeLessonHtml } from "@/lib/safe-html";
 
 // ── Shared schemas (identical to lessons/route.ts) ────────────────────────────
 
@@ -29,8 +30,8 @@ const patchSchema = z.object({
 });
 
 function buildContent(block: z.infer<typeof blockSchema>) {
-  if (block.blockType === "rich_text") return { html: block.text ?? "" };
-  if (block.blockType === "link") return { url: block.url ?? "", label: block.label ?? "" };
+  if (block.blockType === "rich_text") return { html: sanitizeLessonHtml(block.text ?? "") };
+  if (block.blockType === "link") return { url: safeExternalUrl(block.url) ?? "", label: block.label ?? "" };
   return { caption: block.caption ?? "" };
 }
 
@@ -44,6 +45,10 @@ function blocksMissingMedia(blocks: z.infer<typeof blockSchema>[]) {
     }
     return false;
   });
+}
+
+function blocksWithBadLinks(blocks: z.infer<typeof blockSchema>[]) {
+  return blocks.some((block) => block.blockType === "link" && !safeExternalUrl(block.url));
 }
 
 // ── GET /api/courses/[courseId]/lessons/[lessonId] ────────────────────────────
@@ -145,6 +150,12 @@ export async function PATCH(
       { status: 400 },
     );
   }
+  if (blocksWithBadLinks(parsed.data.blocks)) {
+    return NextResponse.json(
+      { error: "Each link needs a full web address starting with https://" },
+      { status: 400 },
+    );
+  }
 
   const { data: existing } = await context.supabase
     .from("lessons")
@@ -243,4 +254,50 @@ export async function PATCH(
   }
 
   return NextResponse.json({ lessonId, blockCount: blocks.length });
+}
+
+// ── DELETE /api/courses/[courseId]/lessons/[lessonId] ─────────────────────────
+// A lesson students have started is archived (hidden from them, progress
+// kept); a lesson nobody has started is removed with its content.
+
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ courseId: string; lessonId: string }> },
+) {
+  const { courseId, lessonId } = await params;
+  const context = await requireMentorCourseContext();
+  if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status });
+
+  const { data: lesson } = await context.supabase
+    .from("lessons")
+    .select("id")
+    .eq("id", lessonId)
+    .eq("course_id", courseId)
+    .eq("trader_id", context.traderId)
+    .maybeSingle();
+  if (!lesson) return NextResponse.json({ error: "Lesson not found." }, { status: 404 });
+
+  const { count } = await context.supabase
+    .from("lesson_progress")
+    .select("*", { count: "exact", head: true })
+    .eq("lesson_id", lessonId)
+    .eq("trader_id", context.traderId);
+
+  if ((count ?? 0) > 0) {
+    const { error } = await context.supabase
+      .from("lessons")
+      .update({ status: "archived", updated_at: new Date().toISOString() })
+      .eq("id", lessonId)
+      .eq("trader_id", context.traderId);
+    if (error) return NextResponse.json({ error: "Lesson could not be archived." }, { status: 400 });
+    return NextResponse.json({ status: "archived" });
+  }
+
+  const { error } = await context.supabase
+    .from("lessons")
+    .delete()
+    .eq("id", lessonId)
+    .eq("trader_id", context.traderId);
+  if (error) return NextResponse.json({ error: "Lesson could not be deleted." }, { status: 400 });
+  return NextResponse.json({ status: "deleted" });
 }

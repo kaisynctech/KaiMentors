@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireMentorCourseContext } from "@/lib/course-access";
+import { safeExternalUrl, sanitizeLessonHtml } from "@/lib/safe-html";
 
 const schema = z.object({ blockType: z.enum(["rich_text", "video", "pdf", "image", "gallery", "link"]), sortOrder: z.number().int().min(0).max(100000), mediaId: z.string().uuid().nullable().optional(), mediaIds: z.array(z.string().uuid()).max(50).default([]), content: z.record(z.unknown()).default({}), isRequired: z.boolean().default(true) }).superRefine((value, ctx) => {
   const mediaBlock = ["video", "pdf", "image", "gallery"].includes(value.blockType);
   const selectedCount = value.blockType === "gallery" ? value.mediaIds.length : Number(Boolean(value.mediaId));
   if (mediaBlock !== (selectedCount > 0)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Media selection does not match block type." });
-  if (value.blockType === "link" && typeof value.content.url !== "string") ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Link URL is required." });
+  if (value.blockType === "link" && !safeExternalUrl(value.content.url)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Link URL is required." });
 });
 
 export async function POST(request: Request, { params }: { params: Promise<{ lessonId: string }> }) {
@@ -20,7 +21,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ les
     target_lesson_id: lessonId,
     target_block_type: parsed.data.blockType,
     target_sort_order: parsed.data.sortOrder,
-    target_content: parsed.data.content,
+    target_content:
+      parsed.data.blockType === "rich_text"
+        ? { ...parsed.data.content, html: sanitizeLessonHtml(parsed.data.content.html) }
+        : parsed.data.blockType === "link"
+          ? { ...parsed.data.content, url: safeExternalUrl(parsed.data.content.url) }
+          : parsed.data.content,
     target_is_required: parsed.data.isRequired,
     target_media_ids: mediaIds,
   });
