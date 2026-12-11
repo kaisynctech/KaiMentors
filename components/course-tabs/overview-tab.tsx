@@ -67,7 +67,7 @@ export function OverviewTab({ modules, lessons, progress, activityFeed }: Props)
       <div className={styles.kpiGrid}>
         <div className={styles.kpiCard}>
           <Layers3 size={18} />
-          <p>Modules</p>
+          <p>Sections</p>
           <strong>{modules.length}</strong>
         </div>
         <div className={styles.kpiCard}>

@@ -189,7 +189,7 @@ export function EditLessonPanel({
       </div>
 
       <label>
-        Module
+        Section
         <select name="moduleId" required defaultValue={initialData.moduleId}>
           {modules.map((m) => (
             <option key={m.id} value={m.id}>{m.title}</option>

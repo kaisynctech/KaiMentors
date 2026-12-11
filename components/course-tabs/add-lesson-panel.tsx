@@ -15,6 +15,10 @@ type Module = { id: string; title: string };
 interface AddLessonPanelProps {
   modules: Module[];
   defaultModuleId: string | null;
+  /** Lessons already in each section, to suggest "Lesson N" and the order. */
+  lessonCountFor?: (moduleId: string) => number;
+  /** New lessons match the course: live if the course is already published. */
+  defaultStatus?: "draft" | "published";
   readyMedia: Media[];
   busy: boolean;
   onSubmit: (lesson: LessonWithBlocksInput) => Promise<boolean>;
@@ -46,6 +50,8 @@ function mergeMedia(current: Media[], extra: Media[]): Media[] {
 export function AddLessonPanel({
   modules,
   defaultModuleId,
+  lessonCountFor,
+  defaultStatus = "draft",
   readyMedia,
   busy,
   onSubmit,
@@ -56,6 +62,8 @@ export function AddLessonPanel({
   const [libraryMedia, setLibraryMedia] = useState<Media[]>(readyMedia);
   const [moduleId, setModuleId] = useState(defaultModuleId ?? modules[0]?.id ?? "");
   const [formError, setFormError] = useState("");
+  const lessonsInModule = moduleId && lessonCountFor ? lessonCountFor(moduleId) : 0;
+  const suggestedTitle = `Lesson ${lessonsInModule + 1}`;
 
   useEffect(() => {
     setLibraryMedia((prev) => mergeMedia(readyMedia, prev));
@@ -154,8 +162,13 @@ export function AddLessonPanel({
         <Plus size={15} /> Add lesson
       </h3>
 
+      <p className={styles.guideHint}>
+        Give the lesson a name, then add what&apos;s in it below: a video, a PDF, written
+        text, images or a link. You can add more than one.
+      </p>
+
       <label>
-        Module
+        Section
         <select
           name="moduleId"
           onChange={(e) => setModuleId(e.target.value)}
@@ -170,8 +183,14 @@ export function AddLessonPanel({
         </select>
       </label>
       <label>
-        Title
-        <input name="title" required />
+        Lesson title
+        <input
+          defaultValue={suggestedTitle}
+          key={`title-${moduleId}`}
+          name="title"
+          placeholder={`${suggestedTitle}: What is a pip?`}
+          required
+        />
       </label>
       <label>
         Description
@@ -180,14 +199,14 @@ export function AddLessonPanel({
       <div className={styles.columns}>
         <label>
           Status
-          <select name="status">
-            <option value="draft">Draft</option>
+          <select defaultValue={defaultStatus} name="status">
+            <option value="draft">Draft (hidden from students)</option>
             <option value="published">Published</option>
           </select>
         </label>
         <label>
           Order
-          <input defaultValue="0" min="0" name="sortOrder" type="number" />
+          <input defaultValue={lessonsInModule} key={`order-${moduleId}`} min="0" name="sortOrder" type="number" />
         </label>
       </div>
       <label className={styles.check}>
@@ -301,14 +320,14 @@ export function AddLessonPanel({
 
       {hasAttachedFile ? (
         <p className={styles.submitHint}>
-          The file is uploaded. Click <strong>Create lesson</strong> to add it under this module.
+          The file is uploaded. Click <strong>Create lesson</strong> to add it to this section.
         </p>
       ) : null}
       {formError ? <p className={styles.panelInlineError}>{formError}</p> : null}
 
       <button disabled={busy || !modules.length || uploadingBlocks.size > 0} type="submit">
         Create lesson
-        {blocks.length > 0 ? ` with ${blocks.length} block${blocks.length === 1 ? "" : "s"}` : ""}
+        {blocks.length > 0 ? ` with ${blocks.length} item${blocks.length === 1 ? "" : "s"}` : ""}
       </button>
     </form>
   );

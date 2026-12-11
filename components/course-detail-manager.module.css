@@ -587,10 +587,17 @@
 }
 
 .treeEmpty {
-  padding: 40px 20px;
-  color: #9aa0a6;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 32px 20px;
+  color: #6b7280;
   font-size: 12px;
   text-align: center;
+}
+
+.treeEmpty p {
+  margin: 0;
 }
 
 /* Right panel — selected lesson blocks */
@@ -1319,4 +1326,162 @@
   .lessonDuplicateBtn {
     opacity: 1;
   }
+}
+
+/* ── Guided course setup ─────────────────────────────────── */
+.setupGuide {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding: 16px 18px;
+  border: 1px solid #dbe5ff;
+  border-radius: 14px;
+  background: var(--brand-soft, #eff4ff);
+}
+
+.setupSteps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setupStep {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.setupStep small {
+  font-weight: 500;
+}
+
+.setupStepDot {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid #c7d2e8;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.setupStepDone {
+  color: #111315;
+}
+
+.setupStepDone .setupStepDot {
+  border-color: var(--brand, #2563eb);
+  background: var(--brand, #2563eb);
+  color: #fff;
+}
+
+.setupStepCurrent {
+  color: var(--brand, #2563eb);
+}
+
+.setupStepCurrent .setupStepDot {
+  border-color: var(--brand, #2563eb);
+  color: var(--brand, #2563eb);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.setupAction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.setupAction p {
+  flex: 1 1 280px;
+  margin: 0;
+  color: #374151;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.setupButtons,
+.nextSteps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nextSteps {
+  display: grid;
+  margin-top: 10px;
+}
+
+.guidePrimary,
+.panel .guidePrimary,
+.guideSecondary,
+.panel .guideSecondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.guidePrimary,
+.panel .guidePrimary {
+  border: 0;
+  background: var(--brand, #2563eb);
+  color: var(--brand-text, #fff);
+}
+
+.guidePrimary:hover,
+.panel .guidePrimary:hover {
+  background: var(--brand-hover, #1d4ed8);
+}
+
+.guideSecondary,
+.panel .guideSecondary {
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #111315;
+}
+
+.guideSecondary:hover,
+.panel .guideSecondary:hover {
+  border-color: var(--brand, #2563eb);
+  color: var(--brand, #2563eb);
+}
+
+.guidePrimary:disabled,
+.guideSecondary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.guideLink {
+  border: 0;
+  background: none;
+  color: var(--brand, #2563eb);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.guideHint {
+  margin: 4px 0 0;
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
 }
