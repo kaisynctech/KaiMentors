@@ -116,7 +116,7 @@ export function CurriculumTab({
             onClick={() => confirmDelete(kind, id)}
             type="button"
           >
-            {kind === "module" ? "Delete section and its lessons" : "Delete lesson"}
+            {kind === "module" ? "Delete module and its lessons" : "Delete lesson"}
           </button>
           <button
             aria-label="Keep it"
@@ -138,7 +138,7 @@ export function CurriculumTab({
           e.stopPropagation();
           setConfirming(id);
         }}
-        title={kind === "module" ? "Delete section" : "Delete lesson"}
+        title={kind === "module" ? "Delete module" : "Delete lesson"}
         type="button"
       >
         <Trash2 size={12} />
@@ -169,15 +169,15 @@ export function CurriculumTab({
     );
   }
 
-  // Lessons always live in a section. A mentor who only wants a few videos
-  // shouldn't have to think about that, so make "Section 1" for them.
+  // Lessons always live in a module. A mentor who only wants a few videos
+  // shouldn't have to think about that, so make "Module 1" for them.
   async function startFirstLesson() {
     if (modules.length) {
       openPanel("add_lesson", modules[modules.length - 1].id);
       return;
     }
     const fd = new FormData();
-    fd.set("title", "Section 1");
+    fd.set("title", "Module 1");
     fd.set("status", defaultStatus);
     fd.set("sortOrder", "0");
     fd.set("isRequired", "on");
@@ -222,7 +222,7 @@ export function CurriculumTab({
     const id = await createModule(fd);
     if (!id) return;
     form.reset();
-    // Straight on to the section's first lesson.
+    // Straight on to the module's first lesson.
     openPanel("add_lesson", id);
   }
 
@@ -253,7 +253,7 @@ export function CurriculumTab({
       {/* Left: Module/lesson tree */}
       <div className={styles.treePanel}>
         <div className={styles.treePanelHeader}>
-          <h3>Sections and lessons</h3>
+          <h3>Modules and lessons</h3>
           <button
             className={styles.ghostBtn}
             disabled={busy}
@@ -262,7 +262,7 @@ export function CurriculumTab({
             }}
             type="button"
           >
-            <Plus size={13} /> Add section
+            <Plus size={13} /> Add module
           </button>
         </div>
 
@@ -273,7 +273,7 @@ export function CurriculumTab({
               <Plus size={13} /> Add your first lesson
             </button>
             <button className={styles.guideLink} disabled={busy} onClick={() => openPanel("add_module")} type="button">
-              or start with a section (for longer courses)
+              or start with a module (for longer courses)
             </button>
           </div>
         )}
@@ -319,8 +319,8 @@ export function CurriculumTab({
                     }}
                     title={
                       module.requires_previous_completion
-                        ? "Locked until the previous section is finished. Click to unlock."
-                        : "Students can open this section any time. Click to lock it until the previous section is finished."
+                        ? "Locked until the previous module is finished. Click to unlock."
+                        : "Students can open this module any time. Click to lock it until the previous module is finished."
                     }
                     type="button"
                   >
@@ -404,7 +404,7 @@ export function CurriculumTab({
             if (e.key === "Enter") openPanel("add_module");
           }}
         >
-          <Plus size={12} /> Add section
+          <Plus size={12} /> Add module
         </div>
       </div>
 
@@ -414,7 +414,7 @@ export function CurriculumTab({
           <div className={styles.panelEmpty}>
             <p>
               {lessons.length
-                ? "Click a lesson to edit it, or add another lesson or section."
+                ? "Click a lesson to edit it, or add another lesson or module."
                 : "Add your first lesson to get started."}
             </p>
           </div>
@@ -434,7 +434,7 @@ export function CurriculumTab({
                 </button>
               ) : null}
               <button className={styles.guideSecondary} onClick={() => openPanel("add_module")} type="button">
-                <Layers size={14} /> Start a new section
+                <Layers size={14} /> Start a new module
               </button>
               <Link className={styles.guideSecondary} href={`/dashboard/courses/${course.id}/preview`}>
                 <Eye size={14} /> Preview the course as a student
@@ -458,17 +458,17 @@ export function CurriculumTab({
         {activePanel === "add_module" && (
           <form onSubmit={handleCreateModule} className={styles.panel}>
             <h3>
-              <Plus size={15} /> Add a section
+              <Plus size={15} /> Add a module
             </h3>
             <p className={styles.guideHint}>
-              Sections group your lessons, like chapters in a book. For example
-              &ldquo;Section 1: Getting started&rdquo; with Lessons 1 to 3 inside it.
+              Modules group your lessons, like modules at school. For example
+              &ldquo;Module 1: Getting started&rdquo; with Lessons 1 to 3 inside it.
             </p>
             <label>
-              Section title
+              Module title
               <input
-                defaultValue={modules.length ? `Section ${modules.length + 1}: ` : "Section 1: Getting started"}
-                key={`section-${modules.length}`}
+                defaultValue={modules.length ? `Module ${modules.length + 1}: ` : "Module 1: Getting started"}
+                key={`module-${modules.length}`}
                 name="title"
                 required
               />
@@ -494,7 +494,7 @@ export function CurriculumTab({
               <input defaultChecked name="isRequired" type="checkbox" /> Required
             </label>
             <button disabled={busy} type="submit">
-              Create section and add its first lesson
+              Create module and add its first lesson
             </button>
           </form>
         )}

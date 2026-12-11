@@ -200,7 +200,7 @@ export function CourseDetailManager({
     return Boolean(await call(`/api/courses/${course.id}/lessons`, lesson));
   }
 
-  // Publishing a course also publishes its sections and lessons (server side).
+  // Publishing a course also publishes its modules and lessons (server side).
   async function publishCourse() {
     setBusy(true);
     setError("");
@@ -435,13 +435,13 @@ export function CourseDetailManager({
     }
   }
 
-  const hasSections = modules.length > 0;
+  const hasModules = modules.length > 0;
   const hasLessons = lessons.length > 0;
   const isPublished = course.status === "published";
   const setupDone = hasLessons && isPublished;
   const setupSteps = [
     { label: "Course details", done: true },
-    { label: "Sections", done: hasSections, optional: true },
+    { label: "Modules", done: hasModules, optional: true },
     { label: "Lessons", done: hasLessons },
     { label: "Publish", done: isPublished },
   ];
@@ -472,14 +472,14 @@ export function CourseDetailManager({
               <>
                 <p>
                   <strong>Next: add your lessons.</strong> Each lesson can hold a video, PDF,
-                  text or images. For a longer course, group lessons into sections first.
+                  text or images. For a longer course, group lessons into modules first.
                 </p>
                 <div className={styles.setupButtons}>
                   <button className={styles.guidePrimary} disabled={busy} onClick={() => guideTo("add_lesson")} type="button">
                     Add Lesson 1
                   </button>
                   <button className={styles.guideSecondary} disabled={busy} onClick={() => guideTo("add_module")} type="button">
-                    Add a section first
+                    Add a module first
                   </button>
                 </div>
               </>

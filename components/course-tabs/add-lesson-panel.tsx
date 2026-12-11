@@ -15,7 +15,7 @@ type Module = { id: string; title: string };
 interface AddLessonPanelProps {
   modules: Module[];
   defaultModuleId: string | null;
-  /** Lessons already in each section, to suggest "Lesson N" and the order. */
+  /** Lessons already in each module, to suggest "Lesson N" and the order. */
   lessonCountFor?: (moduleId: string) => number;
   /** New lessons match the course: live if the course is already published. */
   defaultStatus?: "draft" | "published";
@@ -168,7 +168,7 @@ export function AddLessonPanel({
       </p>
 
       <label>
-        Section
+        Module
         <small className={styles.fieldHint}>Which part of the course this lesson goes in.</small>
         <select
           name="moduleId"
@@ -332,7 +332,7 @@ export function AddLessonPanel({
 
       {hasAttachedFile ? (
         <p className={styles.submitHint}>
-          The file is uploaded. Click <strong>Create lesson</strong> to add it to this section.
+          The file is uploaded. Click <strong>Create lesson</strong> to add it to this module.
         </p>
       ) : null}
       {formError ? <p className={styles.panelInlineError}>{formError}</p> : null}

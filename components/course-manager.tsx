@@ -133,7 +133,7 @@ function CourseLibraryCard({ course }: { course: CourseListItem }) {
             </span>
             <p className={styles.cardTitle}>{course.title}</p>
             <p className={styles.cardMeta}>
-              {course.moduleCount} section{course.moduleCount === 1 ? "" : "s"} ·{" "}
+              {course.moduleCount} module{course.moduleCount === 1 ? "" : "s"} ·{" "}
               {course.lessonCount} lesson{course.lessonCount === 1 ? "" : "s"}
             </p>
             {course.lessonCount === 0 ? (
@@ -194,7 +194,7 @@ function CourseLibraryCard({ course }: { course: CourseListItem }) {
                 certificates are kept.
               </p>
             ) : (
-              <p>This will permanently remove the course, all its sections, lessons and content.</p>
+              <p>This will permanently remove the course, all its modules, lessons and content.</p>
             )}
             {deleteError ? <p className={styles.confirmWarning}>{deleteError}</p> : null}
             <div className={styles.confirmActions}>
@@ -277,7 +277,7 @@ export function CourseManager({
       return;
     }
     setShowNewCourse(false);
-    // Straight into the guided setup: sections and lessons come next.
+    // Straight into the guided setup: modules and lessons come next.
     router.push(`/dashboard/courses/${payload.courseId}?tab=curriculum`);
     router.refresh();
   }
@@ -349,7 +349,7 @@ export function CourseManager({
           <BookOpen size={32} />
           <h3>No courses yet</h3>
           <p>
-            Build your first course — add sections, lessons, and mixed-media
+            Build your first course — add modules, lessons, and mixed-media
             content to create a learning experience.
           </p>
           <button
