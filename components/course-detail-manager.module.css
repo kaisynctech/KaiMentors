@@ -191,7 +191,10 @@
   line-height: 1.6;
 }
 
-.panel label {
+/* The lesson text editor is not inside a <label>: a click anywhere in a
+   label is passed to its first button, which toggled Bold on every click. */
+.panel label,
+.panel .richTextField {
   display: grid;
   gap: 6px;
   margin-top: 12px;

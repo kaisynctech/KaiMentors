@@ -254,13 +254,13 @@ export function EditLessonPanel({
           </div>
 
           {block.blockType === "rich_text" && (
-            <label>
-              Content
+            <div className={styles.richTextField}>
+              <span>Content</span>
               <RichTextEditor
                 defaultContent={block.text ?? ""}
                 onChange={(html) => updateBlock(index, { text: html })}
               />
-            </label>
+            </div>
           )}
 
           {block.blockType === "video" && (
