@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   CheckCircle2,
@@ -8,6 +8,8 @@ import {
   Circle,
   Clock,
   Copy,
+  Eye,
+  Layers,
   Lock,
   Play,
   Plus,
@@ -54,14 +56,17 @@ interface CurriculumPatch {
 }
 
 interface Props {
-  course: { id: string; title: string };
+  course: { id: string; title: string; status?: Status };
   modules: Module[];
   lessons: Lesson[];
   readyMedia: Media[];
   selectedLesson: string | null;
   setSelectedLesson: (id: string | null) => void;
   busy: boolean;
-  createModule: (fd: FormData) => Promise<void>;
+  createModule: (fd: FormData) => Promise<string | null>;
+  publishCourse?: () => Promise<boolean>;
+  /** Set by the setup guide to open a panel here (the nonce re-triggers it). */
+  guideRequest?: { panel: "add_module" | "add_lesson"; nonce: number } | null;
   createLessonWithBlocks: (lesson: LessonWithBlocksInput) => Promise<boolean>;
   updateLessonWithBlocks: (lessonId: string, lesson: LessonWithBlocksInput) => Promise<boolean>;
   updateModule: (moduleId: string, updates: { requiresPreviousCompletion: boolean }) => Promise<void>;
@@ -80,6 +85,8 @@ export function CurriculumTab({
   setSelectedLesson,
   busy,
   createModule,
+  publishCourse,
+  guideRequest,
   createLessonWithBlocks,
   updateLessonWithBlocks,
   updateModule,
@@ -140,8 +147,52 @@ export function CurriculumTab({
   }
 
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-  const [activePanel, setActivePanel] = useState<"add_module" | "add_lesson" | "edit_lesson" | null>(null);
+  const [activePanel, setActivePanel] = useState<
+    "add_module" | "add_lesson" | "edit_lesson" | "next_steps" | null
+  >(null);
   const [pendingModuleId, setPendingModuleId] = useState<string | null>(null);
+  const [lastLessonTitle, setLastLessonTitle] = useState("");
+  const panelRef = useRef<HTMLDivElement>(null);
+  const defaultStatus = course.status === "published" ? "published" : "draft";
+
+  function lessonCountFor(moduleId: string) {
+    return lessons.filter((lesson) => lesson.module_id === moduleId).length;
+  }
+
+  function openPanel(panel: "add_module" | "add_lesson" | "next_steps", moduleId?: string | null) {
+    setSelectedLesson(null);
+    setActivePanel(panel);
+    if (moduleId !== undefined) setPendingModuleId(moduleId);
+    // Bring the form into view: on phones it sits below the list.
+    requestAnimationFrame(() =>
+      panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
+  }
+
+  // Lessons always live in a module. A mentor who only wants a few videos
+  // shouldn't have to think about that, so make "Module 1" for them.
+  async function startFirstLesson() {
+    if (modules.length) {
+      openPanel("add_lesson", modules[modules.length - 1].id);
+      return;
+    }
+    const fd = new FormData();
+    fd.set("title", "Module 1");
+    fd.set("status", defaultStatus);
+    fd.set("sortOrder", "0");
+    fd.set("isRequired", "on");
+    const id = await createModule(fd);
+    if (id) openPanel("add_lesson", id);
+  }
+
+  const lastNonce = useRef(0);
+  useEffect(() => {
+    if (!guideRequest || guideRequest.nonce === lastNonce.current) return;
+    lastNonce.current = guideRequest.nonce;
+    if (guideRequest.panel === "add_lesson") void startFirstLesson();
+    else openPanel("add_module");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guideRequest]);
 
   function toggleModule(id: string) {
     setCollapsed((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -166,17 +217,20 @@ export function CurriculumTab({
 
   async function handleCreateModule(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    await createModule(fd);
-    setActivePanel(null);
-    e.currentTarget.reset();
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    const id = await createModule(fd);
+    if (!id) return;
+    form.reset();
+    // Straight on to the module's first lesson.
+    openPanel("add_lesson", id);
   }
 
   async function handleCreateLessonWithBlocks(lesson: LessonWithBlocksInput) {
     const ok = await createLessonWithBlocks(lesson);
     if (ok) {
-      setActivePanel(null);
-      setPendingModuleId(null);
+      setLastLessonTitle(lesson.title);
+      openPanel("next_steps", lesson.moduleId);
     }
     return ok;
   }
@@ -204,8 +258,7 @@ export function CurriculumTab({
             className={styles.ghostBtn}
             disabled={busy}
             onClick={() => {
-              setActivePanel("add_module");
-              setSelectedLesson(null);
+              openPanel("add_module");
             }}
             type="button"
           >
@@ -214,7 +267,15 @@ export function CurriculumTab({
         </div>
 
         {modules.length === 0 && (
-          <p className={styles.treeEmpty}>Create the first module to begin.</p>
+          <div className={styles.treeEmpty}>
+            <p>No lessons yet.</p>
+            <button className={styles.guidePrimary} disabled={busy} onClick={() => void startFirstLesson()} type="button">
+              <Plus size={13} /> Add your first lesson
+            </button>
+            <button className={styles.guideLink} disabled={busy} onClick={() => openPanel("add_module")} type="button">
+              or start with a module (for longer courses)
+            </button>
+          </div>
         )}
 
         {modules.map((module, moduleIndex) => {
@@ -258,8 +319,8 @@ export function CurriculumTab({
                     }}
                     title={
                       module.requires_previous_completion
-                        ? "Sequential gating ON — click to disable"
-                        : "Sequential gating OFF — click to enable"
+                        ? "Locked until the previous module is finished. Click to unlock."
+                        : "Students can open this module any time. Click to lock it until the previous module is finished."
                     }
                     type="button"
                   >
@@ -319,22 +380,14 @@ export function CurriculumTab({
                   ))}
                   <div
                     className={styles.addLessonRow}
-                    onClick={() => {
-                      setActivePanel("add_lesson");
-                      setPendingModuleId(module.id);
-                      setSelectedLesson(null);
-                    }}
+                    onClick={() => openPanel("add_lesson", module.id)}
                     role="button"
                     tabIndex={0}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        setActivePanel("add_lesson");
-                        setPendingModuleId(module.id);
-                        setSelectedLesson(null);
-                      }
+                      if (e.key === "Enter") openPanel("add_lesson", module.id);
                     }}
                   >
-                    <Plus size={11} /> Add lesson
+                    <Plus size={11} /> Add lesson to {module.title}
                   </div>
                 </div>
               )}
@@ -344,17 +397,11 @@ export function CurriculumTab({
 
         <div
           className={styles.addModuleRow}
-          onClick={() => {
-            setActivePanel("add_module");
-            setSelectedLesson(null);
-          }}
+          onClick={() => openPanel("add_module")}
           role="button"
           tabIndex={0}
           onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              setActivePanel("add_module");
-              setSelectedLesson(null);
-            }
+            if (e.key === "Enter") openPanel("add_module");
           }}
         >
           <Plus size={12} /> Add module
@@ -362,21 +409,69 @@ export function CurriculumTab({
       </div>
 
       {/* Right: active panel */}
-      <div className={styles.formStack}>
+      <div className={styles.formStack} ref={panelRef}>
         {activePanel === null && !selectedLesson && (
           <div className={styles.panelEmpty}>
-            <p>Select a lesson to edit, or use <strong>+ Add module</strong> to begin.</p>
+            <p>
+              {lessons.length
+                ? "Click a lesson to edit it, or add another lesson or module."
+                : "Add your first lesson to get started."}
+            </p>
+          </div>
+        )}
+
+        {activePanel === "next_steps" && (
+          <div className={styles.panel}>
+            <h3>
+              <CheckCircle2 size={15} /> &ldquo;{lastLessonTitle}&rdquo; is saved
+            </h3>
+            <p className={styles.guideHint}>What would you like to do next?</p>
+            <div className={styles.nextSteps}>
+              {pendingModuleId && modules.some((m) => m.id === pendingModuleId) ? (
+                <button className={styles.guidePrimary} onClick={() => openPanel("add_lesson", pendingModuleId)} type="button">
+                  <Plus size={14} /> Add Lesson {lessonCountFor(pendingModuleId) + 1} to{" "}
+                  {modules.find((m) => m.id === pendingModuleId)?.title}
+                </button>
+              ) : null}
+              <button className={styles.guideSecondary} onClick={() => openPanel("add_module")} type="button">
+                <Layers size={14} /> Start a new module
+              </button>
+              <Link className={styles.guideSecondary} href={`/dashboard/courses/${course.id}/preview`}>
+                <Eye size={14} /> Preview the course as a student
+              </Link>
+              {course.status !== "published" && publishCourse ? (
+                <button
+                  className={styles.guideSecondary}
+                  disabled={busy}
+                  onClick={async () => {
+                    if (await publishCourse()) setActivePanel(null);
+                  }}
+                  type="button"
+                >
+                  <CheckCircle2 size={14} /> I&apos;m done: publish the course
+                </button>
+              ) : null}
+            </div>
           </div>
         )}
 
         {activePanel === "add_module" && (
           <form onSubmit={handleCreateModule} className={styles.panel}>
             <h3>
-              <Plus size={15} /> Add module
+              <Plus size={15} /> Add a module
             </h3>
+            <p className={styles.guideHint}>
+              Modules group your lessons, like modules at school. For example
+              &ldquo;Module 1: Getting started&rdquo; with Lessons 1 to 3 inside it.
+            </p>
             <label>
-              Title
-              <input name="title" required />
+              Module title
+              <input
+                defaultValue={modules.length ? `Module ${modules.length + 1}: ` : "Module 1: Getting started"}
+                key={`module-${modules.length}`}
+                name="title"
+                required
+              />
             </label>
             <label>
               Description
@@ -385,21 +480,21 @@ export function CurriculumTab({
             <div className={styles.columns}>
               <label>
                 Status
-                <select name="status">
-                  <option value="draft">Draft</option>
+                <select defaultValue={defaultStatus} key={`status-${defaultStatus}`} name="status">
+                  <option value="draft">Draft (hidden from students)</option>
                   <option value="published">Published</option>
                 </select>
               </label>
               <label>
                 Order
-                <input defaultValue="0" min="0" name="sortOrder" type="number" />
+                <input defaultValue={modules.length} key={`order-${modules.length}`} min="0" name="sortOrder" type="number" />
               </label>
             </div>
             <label className={styles.check}>
               <input defaultChecked name="isRequired" type="checkbox" /> Required
             </label>
             <button disabled={busy} type="submit">
-              Create module
+              Create module and add its first lesson
             </button>
           </form>
         )}
@@ -409,6 +504,8 @@ export function CurriculumTab({
             key={pendingModuleId ?? "add-lesson"}
             modules={modules}
             defaultModuleId={pendingModuleId}
+            defaultStatus={defaultStatus}
+            lessonCountFor={lessonCountFor}
             readyMedia={readyMedia}
             busy={busy}
             onSubmit={handleCreateLessonWithBlocks}

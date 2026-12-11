@@ -109,7 +109,10 @@ function CourseLibraryCard({ course }: { course: CourseListItem }) {
   return (
     <>
       <div className={`${styles.cardWrap} ${busy ? styles.cardWrapBusy : ""}`}>
-        <Link className={styles.card} href={`/dashboard/courses/${course.id}`}>
+        <Link
+          className={styles.card}
+          href={`/dashboard/courses/${course.id}${course.lessonCount === 0 ? "?tab=curriculum" : ""}`}
+        >
           <div className={styles.cardThumb}>
             {course.thumbnailUrl ? (
               <Image
@@ -133,6 +136,9 @@ function CourseLibraryCard({ course }: { course: CourseListItem }) {
               {course.moduleCount} module{course.moduleCount === 1 ? "" : "s"} ·{" "}
               {course.lessonCount} lesson{course.lessonCount === 1 ? "" : "s"}
             </p>
+            {course.lessonCount === 0 ? (
+              <p className={styles.cardContinue}>Continue setting up →</p>
+            ) : null}
             <div className={styles.cardProgress}>
               <span style={{ width: `${completionPct}%` }} />
             </div>
@@ -188,7 +194,7 @@ function CourseLibraryCard({ course }: { course: CourseListItem }) {
                 certificates are kept.
               </p>
             ) : (
-              <p>This will permanently remove the course, all modules, lessons and content.</p>
+              <p>This will permanently remove the course, all its modules, lessons and content.</p>
             )}
             {deleteError ? <p className={styles.confirmWarning}>{deleteError}</p> : null}
             <div className={styles.confirmActions}>
@@ -271,7 +277,8 @@ export function CourseManager({
       return;
     }
     setShowNewCourse(false);
-    router.push(`/dashboard/courses/${payload.courseId}`);
+    // Straight into the guided setup: modules and lessons come next.
+    router.push(`/dashboard/courses/${payload.courseId}?tab=curriculum`);
     router.refresh();
   }
 
@@ -387,7 +394,7 @@ export function CourseManager({
           <div className={styles.modal} ref={modalRef} role="dialog" aria-modal="true" aria-label="Create new course">
             <div className={styles.modalHeader}>
               <div>
-                <p className="eyebrow">Course library</p>
+                <p className="eyebrow">Step 1 of 4</p>
                 <h2>Create a course</h2>
               </div>
               <button
@@ -402,27 +409,27 @@ export function CourseManager({
 
             <form action={createCourse} className={styles.modalForm}>
               <label>
-                Title
-                <input maxLength={160} name="title" required />
+                Course name
+                <small className={styles.fieldHint}>
+                  What is the name of your course? This is the title students see, for example
+                  &ldquo;Beginner Trading&rdquo;.
+                </small>
+                <input maxLength={160} name="title" placeholder="e.g. Beginner Trading" required />
               </label>
               <label>
                 Description
-                <textarea maxLength={1200} name="description" />
+                <small className={styles.fieldHint}>
+                  Optional. One or two lines on what students will learn.
+                </small>
+                <textarea
+                  maxLength={1200}
+                  name="description"
+                  placeholder="What will students learn in this course?"
+                />
               </label>
-              <div className={styles.twoColumns}>
-                <label>
-                  Status
-                  <select defaultValue="draft" name="status">
-                    <option value="draft">Draft</option>
-                    <option value="published">Published</option>
-                    <option value="archived">Archived</option>
-                  </select>
-                </label>
-                <label>
-                  Sort order
-                  <input defaultValue="0" min="0" name="sortOrder" type="number" />
-                </label>
-              </div>
+              {/* New courses start hidden; the guide ends with a Publish step. */}
+              <input name="status" type="hidden" value="draft" />
+              <input name="sortOrder" type="hidden" value="0" />
               <label className={styles.uploadLabel}>
                 <ImagePlus size={19} />
                 <span>
@@ -444,8 +451,12 @@ export function CourseManager({
                 type="submit"
               >
                 {saving ? <Loader2 className={styles.spin} size={15} /> : null}
-                Create course
+                Next: add lessons →
               </button>
+              <p className={styles.modalHint}>
+                Next you&apos;ll add your lessons (videos, PDFs, text). Students won&apos;t see the
+                course until you publish it at the end.
+              </p>
             </form>
           </div>
         </div>

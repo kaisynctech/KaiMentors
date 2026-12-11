@@ -124,10 +124,14 @@ export function CourseDetailManager({
     const fromUrl = new URLSearchParams(window.location.search).get("tab");
     const match = TABS.find((item) => item.toLowerCase() === fromUrl);
     if (match) setTabState(match);
+    // A course with no lessons yet opens on the guided setup.
+    else if (!modules.some((m) => m.lessons.length)) setTabState("Curriculum");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function setTab(next: (typeof TABS)[number]) {
     setTabState(next);
+    if (next !== "Curriculum") setGuideRequest(null);
     const url = new URL(window.location.href);
     if (next === "Overview") url.searchParams.delete("tab");
     else url.searchParams.set("tab", next.toLowerCase());
@@ -170,29 +174,61 @@ export function CourseDetailManager({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    const payload = await response.json();
+    const payload = await response.json().catch(() => ({}));
     setBusy(false);
     if (!response.ok) {
       setError(payload.error ?? "The change could not be saved.");
-      return false;
+      return null;
     }
     setMessage("Saved successfully.");
     router.refresh();
-    return true;
+    return payload as Record<string, unknown>;
   }
 
-  async function createModule(fd: FormData) {
-    await call(`/api/courses/${course.id}/modules`, {
+  async function createModule(fd: FormData): Promise<string | null> {
+    const payload = await call(`/api/courses/${course.id}/modules`, {
       title: fd.get("title"),
       description: fd.get("description") || null,
       status: fd.get("status"),
       sortOrder: Number(fd.get("sortOrder")),
       isRequired: fd.get("isRequired") === "on",
     });
+    return typeof payload?.moduleId === "string" ? payload.moduleId : null;
   }
 
   async function createLessonWithBlocks(lesson: LessonWithBlocksInput) {
-    return call(`/api/courses/${course.id}/lessons`, lesson);
+    return Boolean(await call(`/api/courses/${course.id}/lessons`, lesson));
+  }
+
+  // Publishing a course also publishes its modules and lessons (server side).
+  async function publishCourse() {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    const response = await fetch(`/api/courses/${course.id}/status`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "published" }),
+    });
+    const payload = await response.json().catch(() => ({}));
+    setBusy(false);
+    if (!response.ok) {
+      setError(payload.error ?? "The course could not be published.");
+      return false;
+    }
+    setMessage("Your course is published. Students with access can see it now.");
+    router.refresh();
+    return true;
+  }
+
+  const [guideRequest, setGuideRequest] = useState<{
+    panel: "add_module" | "add_lesson";
+    nonce: number;
+  } | null>(null);
+
+  function guideTo(panel: "add_module" | "add_lesson") {
+    setTab("Curriculum");
+    setGuideRequest({ panel, nonce: Date.now() });
   }
 
   async function updateModule(
@@ -399,8 +435,74 @@ export function CourseDetailManager({
     }
   }
 
+  const hasModules = modules.length > 0;
+  const hasLessons = lessons.length > 0;
+  const isPublished = course.status === "published";
+  const setupDone = hasLessons && isPublished;
+  const setupSteps = [
+    { label: "Course details", done: true },
+    { label: "Modules", done: hasModules, optional: true },
+    { label: "Lessons", done: hasLessons },
+    { label: "Publish", done: isPublished },
+  ];
+  const currentStep = !hasLessons ? 2 : !isPublished ? 3 : 4;
+
   return (
     <div className={styles.workspace}>
+      {!setupDone ? (
+        <section aria-label="Course setup" className={styles.setupGuide}>
+          <ol className={styles.setupSteps}>
+            {setupSteps.map((step, index) => (
+              <li
+                className={`${styles.setupStep} ${step.done ? styles.setupStepDone : ""} ${
+                  index === currentStep ? styles.setupStepCurrent : ""
+                }`}
+                key={step.label}
+              >
+                <span className={styles.setupStepDot}>{step.done ? "✓" : index + 1}</span>
+                <span>
+                  {step.label}
+                  {step.optional && !step.done ? <small> (optional)</small> : null}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <div className={styles.setupAction}>
+            {!hasLessons ? (
+              <>
+                <p>
+                  <strong>Next: add your lessons.</strong> Each lesson can hold a video, PDF,
+                  text or images. For a longer course, group lessons into modules first.
+                </p>
+                <div className={styles.setupButtons}>
+                  <button className={styles.guidePrimary} disabled={busy} onClick={() => guideTo("add_lesson")} type="button">
+                    Add Lesson 1
+                  </button>
+                  <button className={styles.guideSecondary} disabled={busy} onClick={() => guideTo("add_module")} type="button">
+                    Add a module first
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p>
+                  <strong>Last step: publish.</strong> Your course has {lessons.length} lesson
+                  {lessons.length === 1 ? "" : "s"}. Students can&apos;t see it until you publish it.
+                </p>
+                <div className={styles.setupButtons}>
+                  <button className={styles.guidePrimary} disabled={busy} onClick={() => void publishCourse()} type="button">
+                    Publish course
+                  </button>
+                  <button className={styles.guideSecondary} disabled={busy} onClick={() => guideTo("add_lesson")} type="button">
+                    Add another lesson
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </section>
+      ) : null}
+
       <nav className={styles.tabs}>
         {TABS.map((item) => (
           <button
@@ -452,6 +554,8 @@ export function CourseDetailManager({
           updateModule={updateModule}
           duplicateLesson={duplicateLesson}
           deleteItem={deleteItem}
+          publishCourse={publishCourse}
+          guideRequest={guideRequest}
           patchCurriculum={patchCurriculum}
           onMediaReady={rememberReadyMedia}
         />
