@@ -1485,3 +1485,17 @@
   font-weight: 500;
   line-height: 1.5;
 }
+
+.fieldHint {
+  display: block;
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.addContentTitle {
+  margin: 10px 0 0;
+  font-size: 14px;
+  font-weight: 800;
+}

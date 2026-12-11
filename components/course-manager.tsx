@@ -409,11 +409,18 @@ export function CourseManager({
 
             <form action={createCourse} className={styles.modalForm}>
               <label>
-                Course title
+                Course name
+                <small className={styles.fieldHint}>
+                  What is the name of your course? This is the title students see, for example
+                  &ldquo;Beginner Trading&rdquo;.
+                </small>
                 <input maxLength={160} name="title" placeholder="e.g. Beginner Trading" required />
               </label>
               <label>
                 Description
+                <small className={styles.fieldHint}>
+                  Optional. One or two lines on what students will learn.
+                </small>
                 <textarea
                   maxLength={1200}
                   name="description"

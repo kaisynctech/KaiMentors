@@ -163,12 +163,13 @@ export function AddLessonPanel({
       </h3>
 
       <p className={styles.guideHint}>
-        Give the lesson a name, then add what&apos;s in it below: a video, a PDF, written
-        text, images or a link. You can add more than one.
+        Two quick steps: give the lesson a name, then add your video (or other content)
+        further down.
       </p>
 
       <label>
         Section
+        <small className={styles.fieldHint}>Which part of the course this lesson goes in.</small>
         <select
           name="moduleId"
           onChange={(e) => setModuleId(e.target.value)}
@@ -183,7 +184,10 @@ export function AddLessonPanel({
         </select>
       </label>
       <label>
-        Lesson title
+        Lesson name
+        <small className={styles.fieldHint}>
+          What is this lesson called? For example &ldquo;{suggestedTitle}: What is a pip?&rdquo;
+        </small>
         <input
           defaultValue={suggestedTitle}
           key={`title-${moduleId}`}
@@ -194,11 +198,13 @@ export function AddLessonPanel({
       </label>
       <label>
         Description
+        <small className={styles.fieldHint}>Optional. A short note students see above the lesson.</small>
         <textarea name="description" />
       </label>
       <div className={styles.columns}>
         <label>
           Status
+          <small className={styles.fieldHint}>Draft stays hidden until you publish.</small>
           <select defaultValue={defaultStatus} name="status">
             <option value="draft">Draft (hidden from students)</option>
             <option value="published">Published</option>
@@ -206,6 +212,7 @@ export function AddLessonPanel({
         </label>
         <label>
           Order
+          <small className={styles.fieldHint}>Already filled in. Lessons show in this order.</small>
           <input defaultValue={lessonsInModule} key={`order-${moduleId}`} min="0" name="sortOrder" type="number" />
         </label>
       </div>
@@ -213,6 +220,11 @@ export function AddLessonPanel({
         <input defaultChecked name="isRequired" type="checkbox" /> Required
       </label>
 
+      <p className={styles.addContentTitle}>Now add your lesson content</p>
+      <p className={styles.guideHint}>
+        Tap <strong>Video</strong> to upload your lesson video. You can also add a PDF, written
+        text, images or a link, as many as you need.
+      </p>
       <div className={styles.blockChips}>
         {BLOCK_TYPES.map((type) => (
           <button
