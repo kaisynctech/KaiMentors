@@ -208,7 +208,7 @@ export async function DELETE(request: Request, { params }: CourseRouteProps) {
 
   const { data: existing } = await supabase
     .from("courses")
-    .select("id")
+    .select("id,cover_path")
     .eq("id", courseId)
     .eq("trader_id", membership.trader_id)
     .maybeSingle();
@@ -230,6 +230,36 @@ export async function DELETE(request: Request, { params }: CourseRouteProps) {
     );
   }
 
+  // Students' progress (and certificates) point at this course, so a course
+  // with learners is archived instead: it disappears for students but their
+  // history is kept. A course nobody has started is removed for good.
+  const { count: viewCount } = await supabase
+    .from("course_media_access_sessions")
+    .select("*", { count: "exact", head: true })
+    .eq("course_id", courseId)
+    .eq("trader_id", membership.trader_id);
+  if ((learnerCount ?? 0) > 0 || (viewCount ?? 0) > 0) {
+    const { error: archiveError } = await supabase
+      .from("courses")
+      .update({ status: "archived" })
+      .eq("id", courseId)
+      .eq("trader_id", membership.trader_id);
+    if (archiveError) {
+      return NextResponse.json({ error: "The course could not be archived." }, { status: 400 });
+    }
+    return NextResponse.json({ status: "archived" });
+  }
+
+  await supabase
+    .from("resources")
+    .delete()
+    .eq("course_id", courseId)
+    .eq("trader_id", membership.trader_id);
+  await supabase
+    .from("lessons")
+    .delete()
+    .eq("course_id", courseId)
+    .eq("trader_id", membership.trader_id);
   const { error } = await supabase
     .from("courses")
     .delete()
@@ -237,6 +267,9 @@ export async function DELETE(request: Request, { params }: CourseRouteProps) {
     .eq("trader_id", membership.trader_id);
   if (error) {
     return NextResponse.json({ error: "The course could not be deleted." }, { status: 400 });
+  }
+  if (existing.cover_path) {
+    await supabase.storage.from("course-content").remove([existing.cover_path]);
   }
 
   return NextResponse.json({ status: "deleted" });

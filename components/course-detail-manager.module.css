@@ -1072,7 +1072,7 @@
   border-top: 1px solid #f0f2f3;
 }
 
-.chipBtn {
+.chipBtn, .panel .chipBtn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -1087,7 +1087,7 @@
   cursor: pointer;
 }
 
-.chipBtn:hover {
+.chipBtn:hover, .panel .chipBtn:hover {
   background: #f0f2f3;
   border-color: #c5ccd1;
 }
@@ -1114,7 +1114,7 @@
   font-weight: 800;
 }
 
-.removeBtn {
+.removeBtn, .panel .removeBtn {
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -1129,7 +1129,7 @@
   cursor: pointer;
 }
 
-.removeBtn:hover {
+.removeBtn:hover, .panel .removeBtn:hover {
   color: #a52b2b;
   border-color: #f5b8b8;
   background: #fff5f5;
@@ -1275,4 +1275,45 @@
   border-color: #1d6ef9;
   background: #eff5ff;
   color: #1d6ef9;
+}
+
+/* Delete lesson / module */
+.moduleDeleteBtn {
+  opacity: 1;
+}
+
+.deleteConfirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+  flex-shrink: 0;
+}
+
+.deleteConfirmYes {
+  border: none;
+  border-radius: 6px;
+  padding: 4px 8px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.deleteConfirmYes:hover {
+  background: #b91c1c;
+}
+
+.deleteConfirmYes:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Phones and tablets have no hover, so keep the row actions visible there */
+@media (hover: none) {
+  .lessonDuplicateBtn {
+    opacity: 1;
+  }
 }

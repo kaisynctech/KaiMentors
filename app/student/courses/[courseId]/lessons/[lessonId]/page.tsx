@@ -286,6 +286,7 @@ export default async function LessonPage({
               blocks={blocks}
               completed={progress?.is_completed ?? false}
               courseId={courseId}
+              courseHref={`${base}/courses/${courseId}${suffix}`}
               courseWillBeComplete={courseWillBeComplete}
               lessonId={lesson.id}
               resumeSeconds={progress?.position_seconds ?? 0}

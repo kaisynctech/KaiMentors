@@ -14,7 +14,7 @@
   background: #f8f9fa;
 }
 
-.toolbarBtn {
+.toolbar .toolbarBtn {
   display: grid;
   place-items: center;
   min-width: 28px;
@@ -27,15 +27,17 @@
   font-size: 12px;
   cursor: pointer;
   user-select: none;
+  min-height: 26px;
+  font-weight: 700;
 }
 
-.toolbarBtn:hover {
+.toolbar .toolbarBtn:hover {
   background: #e9edef;
 }
 
-.active {
-  background: #e0e8fc !important;
-  color: #1d6ef9;
+.toolbar .active {
+  background: var(--brand-soft, #eff4ff) !important;
+  color: var(--brand, #2563eb);
 }
 
 .sep {

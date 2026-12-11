@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireMentorCourseContext } from "@/lib/course-access";
 import { ownedMediaDurationForLesson } from "@/lib/lesson-duration";
+import { safeExternalUrl, sanitizeLessonHtml } from "@/lib/safe-html";
 
 const blockSchema = z.object({
   blockType: z.enum(["rich_text", "video", "pdf", "image", "gallery", "link"]),
@@ -27,8 +28,8 @@ const schema = z.object({
 });
 
 function buildContent(block: z.infer<typeof blockSchema>) {
-  if (block.blockType === "rich_text") return { html: block.text ?? "" };
-  if (block.blockType === "link") return { url: block.url ?? "", label: block.label ?? "" };
+  if (block.blockType === "rich_text") return { html: sanitizeLessonHtml(block.text ?? "") };
+  if (block.blockType === "link") return { url: safeExternalUrl(block.url) ?? "", label: block.label ?? "" };
   return { caption: block.caption ?? "" };
 }
 
@@ -44,6 +45,10 @@ function blocksMissingMedia(blocks: z.infer<typeof blockSchema>[]) {
   });
 }
 
+function blocksWithBadLinks(blocks: z.infer<typeof blockSchema>[]) {
+  return blocks.some((block) => block.blockType === "link" && !safeExternalUrl(block.url));
+}
+
 export async function POST(request: Request, { params }: { params: Promise<{ courseId: string }> }) {
   const { courseId } = await params;
   const context = await requireMentorCourseContext();
@@ -53,6 +58,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ cou
   if (blocksMissingMedia(parsed.data.blocks)) {
     return NextResponse.json(
       { error: "Upload a file or choose one from the library for each video, PDF, or image block." },
+      { status: 400 },
+    );
+  }
+  if (blocksWithBadLinks(parsed.data.blocks)) {
+    return NextResponse.json(
+      { error: "Each link needs a full web address starting with https://" },
       { status: 400 },
     );
   }

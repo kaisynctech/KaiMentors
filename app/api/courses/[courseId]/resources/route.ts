@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireMentorCourseContext } from "@/lib/course-access";
+import { safeExternalUrl } from "@/lib/safe-html";
 
 const schema = z.object({
   title: z.string().trim().min(1).max(180),
@@ -18,6 +19,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ cou
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid resource details." }, { status: 400 });
   const input = parsed.data;
+  if (input.externalUrl && !safeExternalUrl(input.externalUrl)) return NextResponse.json({ error: "Links need a full web address starting with https://" }, { status: 400 });
+  const { data: course } = await context.supabase.from("courses").select("id").eq("id", courseId).eq("trader_id", context.traderId).maybeSingle();
+  if (!course) return NextResponse.json({ error: "Course not found." }, { status: 404 });
   let storagePath: string | null = null;
   let type: "video" | "pdf" | "file" | "link" = "link";
   if (input.mediaId) {

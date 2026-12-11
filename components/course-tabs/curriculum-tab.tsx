@@ -11,6 +11,8 @@ import {
   Lock,
   Play,
   Plus,
+  Trash2,
+  X,
 } from "lucide-react";
 import { formatDuration } from "@/lib/courses";
 import type { LessonWithBlocksInput } from "@/lib/courses";
@@ -64,6 +66,7 @@ interface Props {
   updateLessonWithBlocks: (lessonId: string, lesson: LessonWithBlocksInput) => Promise<boolean>;
   updateModule: (moduleId: string, updates: { requiresPreviousCompletion: boolean }) => Promise<void>;
   duplicateLesson: (lessonId: string) => Promise<void>;
+  deleteItem: (kind: "lesson" | "module", id: string) => Promise<boolean>;
   patchCurriculum: (payload: CurriculumPatch) => Promise<void>;
   onMediaReady?: (media: Media) => void;
 }
@@ -81,9 +84,61 @@ export function CurriculumTab({
   updateLessonWithBlocks,
   updateModule,
   duplicateLesson,
+  deleteItem,
   patchCurriculum,
   onMediaReady,
 }: Props) {
+  const [confirming, setConfirming] = useState<string | null>(null);
+
+  async function confirmDelete(kind: "lesson" | "module", id: string) {
+    const ok = await deleteItem(kind, id);
+    setConfirming(null);
+    if (ok && (selectedLesson === id || kind === "module")) {
+      setSelectedLesson(null);
+      setActivePanel(null);
+    }
+  }
+
+  function deleteControl(kind: "lesson" | "module", id: string, title: string) {
+    if (confirming === id) {
+      return (
+        <span className={styles.deleteConfirm} onClick={(e) => e.stopPropagation()}>
+          <button
+            className={styles.deleteConfirmYes}
+            disabled={busy}
+            onClick={() => confirmDelete(kind, id)}
+            type="button"
+          >
+            {kind === "module" ? "Delete module and its lessons" : "Delete lesson"}
+          </button>
+          <button
+            aria-label="Keep it"
+            className={styles.lessonDuplicateBtn}
+            onClick={() => setConfirming(null)}
+            type="button"
+          >
+            <X size={12} />
+          </button>
+        </span>
+      );
+    }
+    return (
+      <button
+        aria-label={`Delete ${title}`}
+        className={`${styles.lessonDuplicateBtn} ${kind === "module" ? styles.moduleDeleteBtn : ""}`}
+        disabled={busy}
+        onClick={(e) => {
+          e.stopPropagation();
+          setConfirming(id);
+        }}
+        title={kind === "module" ? "Delete module" : "Delete lesson"}
+        type="button"
+      >
+        <Trash2 size={12} />
+      </button>
+    );
+  }
+
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [activePanel, setActivePanel] = useState<"add_module" | "add_lesson" | "edit_lesson" | null>(null);
   const [pendingModuleId, setPendingModuleId] = useState<string | null>(null);
@@ -181,6 +236,7 @@ export function CurriculumTab({
                 <span className={styles.moduleTitle}>{module.title}</span>
                 <select
                   className={styles.moduleStatusSelect}
+                  key={module.status}
                   defaultValue={module.status}
                   onClick={(e) => e.stopPropagation()}
                   onChange={(e) => {
@@ -210,6 +266,7 @@ export function CurriculumTab({
                     <Lock size={12} />
                   </button>
                 )}
+                {deleteControl("module", module.id, module.title)}
               </div>
 
               {open && (
@@ -257,6 +314,7 @@ export function CurriculumTab({
                       >
                         <Copy size={12} />
                       </button>
+                      {deleteControl("lesson", lesson.id, lesson.title)}
                     </div>
                   ))}
                   <div

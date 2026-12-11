@@ -116,7 +116,23 @@ export function CourseDetailManager({
   activityFeed,
 }: Props) {
   const router = useRouter();
-  const [tab, setTab] = useState<(typeof TABS)[number]>("Overview");
+  const [tab, setTabState] = useState<(typeof TABS)[number]>("Overview");
+
+  // Remember the open tab in the address, so a reload or the back button
+  // brings the mentor back to the same tab instead of Overview.
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get("tab");
+    const match = TABS.find((item) => item.toLowerCase() === fromUrl);
+    if (match) setTabState(match);
+  }, []);
+
+  function setTab(next: (typeof TABS)[number]) {
+    setTabState(next);
+    const url = new URL(window.location.href);
+    if (next === "Overview") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", next.toLowerCase());
+    window.history.replaceState(window.history.state, "", url);
+  }
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -217,6 +233,32 @@ export function CourseDetailManager({
     setPendingSelectId(newId);
     router.refresh();
     setBusy(false);
+  }
+
+  async function deleteItem(kind: "lesson" | "module", id: string) {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    const url =
+      kind === "lesson"
+        ? `/api/courses/${course.id}/lessons/${id}`
+        : `/api/courses/${course.id}/modules/${id}`;
+    const response = await fetch(url, { method: "DELETE" });
+    const payload = await response.json().catch(() => ({}));
+    setBusy(false);
+    if (!response.ok) {
+      setError(payload.error ?? `The ${kind} could not be deleted.`);
+      return false;
+    }
+    setMessage(
+      payload.status === "archived"
+        ? `Students have already started this ${kind}, so it was archived instead. They won't see it any more, and their progress is kept.`
+        : kind === "lesson"
+          ? "Lesson deleted."
+          : "Module and its lessons deleted.",
+    );
+    router.refresh();
+    return true;
   }
 
   async function updateLessonWithBlocks(lessonId: string, lesson: LessonWithBlocksInput) {
@@ -409,6 +451,7 @@ export function CourseDetailManager({
           updateLessonWithBlocks={updateLessonWithBlocks}
           updateModule={updateModule}
           duplicateLesson={duplicateLesson}
+          deleteItem={deleteItem}
           patchCurriculum={patchCurriculum}
           onMediaReady={rememberReadyMedia}
         />

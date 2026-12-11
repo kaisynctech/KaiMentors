@@ -51,6 +51,7 @@ function CourseLibraryCard({ course }: { course: CourseListItem }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [learnerCount, setLearnerCount] = useState<number | null>(null);
+  const [deleteError, setDeleteError] = useState("");
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -79,17 +80,24 @@ function CourseLibraryCard({ course }: { course: CourseListItem }) {
 
   async function handleDelete(acknowledge: boolean) {
     setBusy(true);
+    setDeleteError("");
     const res = await fetch(`/api/courses/${course.id}`, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ acknowledgeImpact: acknowledge }),
     });
-    if (res.status === 409) {
-      const body = await res.json();
-      setLearnerCount(body.learnerCount);
-      setBusy(false);
+    const body = await res.json().catch(() => ({}));
+    setBusy(false);
+    if (res.status === 409 && body.requiresConfirmation) {
+      setLearnerCount(body.learnerCount ?? 0);
       return;
     }
+    if (!res.ok) {
+      setDeleteError(body.error ?? "The course could not be deleted.");
+      return;
+    }
+    setConfirmDelete(false);
+    setLearnerCount(null);
     router.refresh();
   }
 
@@ -173,16 +181,20 @@ function CourseLibraryCard({ course }: { course: CourseListItem }) {
         >
           <div className={styles.confirmModal}>
             <h3>Delete &ldquo;{course.title}&rdquo;?</h3>
-            <p>This will permanently remove the course, all modules, lessons and content.</p>
-            {learnerCount !== null && learnerCount > 0 && (
+            {learnerCount !== null && learnerCount > 0 ? (
               <p className={styles.confirmWarning}>
-                Warning: {learnerCount} learner{learnerCount === 1 ? "" : "s"} have progress on this course.
+                {learnerCount} student{learnerCount === 1 ? " has" : "s have"} progress on this course, so it
+                will be archived instead. Students won&apos;t see it any more, but their progress and
+                certificates are kept.
               </p>
+            ) : (
+              <p>This will permanently remove the course, all modules, lessons and content.</p>
             )}
+            {deleteError ? <p className={styles.confirmWarning}>{deleteError}</p> : null}
             <div className={styles.confirmActions}>
               <button
                 className={styles.confirmCancel}
-                onClick={() => { setConfirmDelete(false); setLearnerCount(null); }}
+                onClick={() => { setConfirmDelete(false); setLearnerCount(null); setDeleteError(""); }}
                 type="button"
               >
                 Cancel
@@ -190,10 +202,14 @@ function CourseLibraryCard({ course }: { course: CourseListItem }) {
               <button
                 className={styles.confirmDelete}
                 disabled={busy}
-                onClick={() => handleDelete(true)}
+                onClick={() => handleDelete(learnerCount !== null)}
                 type="button"
               >
-                {busy ? "Deleting…" : "Delete permanently"}
+                {busy
+                  ? "Working…"
+                  : learnerCount !== null && learnerCount > 0
+                    ? "Archive course"
+                    : "Delete permanently"}
               </button>
             </div>
           </div>

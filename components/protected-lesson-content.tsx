@@ -5,6 +5,7 @@ import { CheckCircle2, ExternalLink, Loader2, PartyPopper } from "lucide-react";
 import Image from "next/image";
 import { CourseVideo } from "@/components/course-video";
 import { COURSE_MEDIA_SESSION_REFRESH_BEFORE_SECONDS } from "@/lib/media-limits";
+import { safeExternalUrl, sanitizeLessonHtml } from "@/lib/safe-html";
 import styles from "./protected-lesson-content.module.css";
 
 type Media = { id: string; media_type: string; title: string; processing_state?: string };
@@ -28,6 +29,7 @@ export function ProtectedLessonContent({
   previewMode = false,
   courseWillBeComplete = false,
   courseId,
+  courseHref,
 }: {
   lessonId: string;
   blocks: Block[];
@@ -37,6 +39,7 @@ export function ProtectedLessonContent({
   previewMode?: boolean;
   courseWillBeComplete?: boolean;
   courseId?: string;
+  courseHref?: string;
 }) {
   const [urls, setUrls] = useState<Record<string, IssuedMedia>>({});
   const [loading, setLoading] = useState(true);
@@ -137,12 +140,19 @@ export function ProtectedLessonContent({
         <section
           className={styles.text}
           key={block.id}
-          // Content is authored by verified mentors — dangerouslySetInnerHTML is intentional.
+          // Only plain formatting tags survive sanitizeLessonHtml: no scripts,
+          // attributes or links, so lesson text can't act on a student's session.
           // eslint-disable-next-line react/no-danger
-          dangerouslySetInnerHTML={{ __html: String(value.html ?? "") }}
+          dangerouslySetInnerHTML={{ __html: sanitizeLessonHtml(value.html) }}
         />
       );
-      if (block.block_type === "link") return <a className={styles.link} href={String(value.url ?? "#")} key={block.id} rel="noopener noreferrer" target="_blank">{String(value.label ?? "Open supporting link")}<ExternalLink /></a>;
+      if (block.block_type === "link") {
+        const href = safeExternalUrl(value.url);
+        const label = String(value.label || "Open supporting link");
+        return href
+          ? <a className={styles.link} href={href} key={block.id} rel="noopener noreferrer" target="_blank">{label}<ExternalLink /></a>
+          : <div className={styles.unavailable} key={block.id}>{label} (link unavailable)</div>;
+      }
       if (block.block_type === "gallery") {
         const items = (block.galleryMedia ?? []).filter((item) => item.media && urls[item.media.id]).sort((a, b) => a.sort_order - b.sort_order);
         return items.length ? <section className={styles.gallery} key={block.id}>{items.map((item) => <figure key={item.media!.id}><div className={styles.galleryImage}><div className={styles.watermark}>{watermark}</div><Image alt={item.caption ?? item.media!.title} fill sizes="(max-width: 600px) 100vw, 50vw" src={urls[item.media!.id].url} unoptimized /></div>{item.caption ? <figcaption>{item.caption}</figcaption> : null}</figure>)}</section> : <div className={styles.unavailable} key={block.id}>This protected gallery is unavailable or still processing.</div>;
@@ -186,7 +196,7 @@ export function ProtectedLessonContent({
             View certificate
           </a>
         ) : null}
-        <a className={styles.courseCompleteLink} href={`/student/courses/${courseId}`}>
+        <a className={styles.courseCompleteLink} href={courseHref ?? `/student/courses/${courseId}`}>
           View your progress
         </a>
       </div>
