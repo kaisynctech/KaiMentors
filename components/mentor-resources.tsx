@@ -94,6 +94,8 @@ export function MentorResources({ resources: initial, traderId: _traderId }: Pro
   const [busy, setBusy]   = useState(false);
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   /* Label chip helpers */
@@ -176,16 +178,35 @@ export function MentorResources({ resources: initial, traderId: _traderId }: Pro
 
   /* Delete resource */
   async function deleteResource(id: string) {
-    if (!confirm("Delete this resource?")) return;
+    setConfirmingId(null);
+    setError("");
+    const removed = resources.find((r) => r.id === id);
     setResources((prev) => prev.filter((r) => r.id !== id));
     const res = await fetch(`/api/resources/${id}`, { method: "DELETE" });
     if (!res.ok) {
-      // Revert on error
-      setResources((prev) => {
-        const deleted = initial.find((r) => r.id === id);
-        return deleted ? [deleted, ...prev] : prev;
-      });
+      // Put it back and say why.
+      if (removed) setResources((prev) => [removed, ...prev]);
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      setError(json.error ?? "Could not delete the resource.");
     }
+  }
+
+  /* Publish / unpublish */
+  async function setStatus(id: string, status: "draft" | "published") {
+    setUpdatingId(id);
+    setError("");
+    const res = await fetch(`/api/resources/${id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ status }),
+    });
+    setUpdatingId(null);
+    if (!res.ok) {
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      setError(json.error ?? "Could not update the resource.");
+      return;
+    }
+    setResources((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
   }
 
   const accept =
@@ -337,11 +358,24 @@ export function MentorResources({ resources: initial, traderId: _traderId }: Pro
               <button
                 aria-label="Delete resource"
                 className={styles.deleteBtn}
-                onClick={() => void deleteResource(r.id)}
+                onClick={() => setConfirmingId(r.id)}
                 type="button"
               >
                 <Trash2 size={14} />
               </button>
+              {confirmingId === r.id ? (
+                <div className={styles.deleteConfirm} role="alertdialog" aria-label="Confirm delete">
+                  <p>Delete &ldquo;{r.title}&rdquo;? Students will lose access to it.</p>
+                  <div>
+                    <button className={styles.deleteConfirmYes} onClick={() => void deleteResource(r.id)} type="button">
+                      Delete
+                    </button>
+                    <button className={styles.deleteConfirmNo} onClick={() => setConfirmingId(null)} type="button">
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : null}
 
               <button
                 className={styles.playArea}
@@ -370,11 +404,22 @@ export function MentorResources({ resources: initial, traderId: _traderId }: Pro
 
               <div className={styles.badgeRow}>
                 <span className={styles.typeBadge}>{r.type.toUpperCase()}</span>
-                <span
-                  className={`${styles.statusDot} ${
-                    r.status === "published" ? styles.statusDotPublished : styles.statusDotDraft
-                  }`}
-                />
+                <span className={styles.statusText}>
+                  <span
+                    className={`${styles.statusDot} ${
+                      r.status === "published" ? styles.statusDotPublished : styles.statusDotDraft
+                    }`}
+                  />
+                  {r.status === "published" ? "Published" : "Draft (hidden)"}
+                </span>
+                <button
+                  className={styles.statusToggle}
+                  disabled={updatingId === r.id}
+                  onClick={() => void setStatus(r.id, r.status === "published" ? "draft" : "published")}
+                  type="button"
+                >
+                  {updatingId === r.id ? "Saving…" : r.status === "published" ? "Unpublish" : "Publish"}
+                </button>
               </div>
 
               <div className={styles.cardBody}>

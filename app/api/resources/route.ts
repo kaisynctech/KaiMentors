@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireActiveMentorWorkspace } from "@/lib/entitlements";
+import { isAcademyResourcePath } from "@/lib/resource-paths";
+import { safeExternalUrl } from "@/lib/safe-html";
 
 const createSchema = z.object({
   title:         z.string().trim().min(1).max(200),
@@ -27,6 +29,17 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: "Invalid resource details." }, { status: 400 });
 
   const v = parsed.data;
+  // Files must be this academy's own uploads; links must be ordinary web pages.
+  if (v.storagePath && !isAcademyResourcePath(workspace.traderId, v.storagePath)) {
+    return NextResponse.json({ error: "That file does not belong to this academy." }, { status: 400 });
+  }
+  if (v.thumbnailPath && !isAcademyResourcePath(workspace.traderId, v.thumbnailPath)) {
+    return NextResponse.json({ error: "That thumbnail does not belong to this academy." }, { status: 400 });
+  }
+  const externalUrl = v.type === "link" ? safeExternalUrl(v.externalUrl) : null;
+  if (v.type === "link" && !externalUrl) {
+    return NextResponse.json({ error: "Links need a full web address starting with https://" }, { status: 400 });
+  }
   const { data, error } = await workspace.supabase
     .from("resource_items")
     .insert({
@@ -34,8 +47,8 @@ export async function POST(request: Request) {
       title:          v.title,
       description:    v.description ?? null,
       type:           v.type,
-      storage_path:   v.storagePath ?? null,
-      external_url:   v.externalUrl ?? null,
+      storage_path:   v.type === "link" ? null : v.storagePath ?? null,
+      external_url:   externalUrl,
       thumbnail_path: v.thumbnailPath ?? null,
       labels:         v.labels,
       access_scope:   v.accessScope,
