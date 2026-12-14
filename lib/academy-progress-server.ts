@@ -53,6 +53,37 @@ export type AcademyProgressPulse = {
   selectedCourseTitle: string | null;
 };
 
+// PostgREST returns at most 1000 rows per request. Progress grows with
+// students x lessons, so page through it instead of silently cutting off.
+const PAGE_SIZE = 1000;
+async function fetchAllRows<T>(
+  build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await build(from, from + PAGE_SIZE - 1);
+    if (error || !data) break;
+    rows.push(...data);
+    if (data.length < PAGE_SIZE) break;
+  }
+  return rows;
+}
+
+type ApplicationRow = {
+  id: string;
+  student_user_id: string;
+  full_name: string | null;
+  profile: { full_name: string | null } | Array<{ full_name: string | null }> | null;
+};
+
+type LessonRow = PulseLessonRef & {
+  is_required: boolean;
+  status: string;
+  module: { sort_order: number; status: string } | Array<{ sort_order: number; status: string }> | null;
+};
+
+type ProgressRow = PulseProgressRow & { student_user_id: string; course_id: string };
+
 export async function loadAcademyProgressPulse(
   supabase: SupabaseClient,
   traderId: string,
@@ -63,12 +94,12 @@ export async function loadAcademyProgressPulse(
 
   const [
     coursesResult,
-    applicationsResult,
+    applicationRows,
     groupsResult,
-    membersResult,
-    grantsResult,
-    lessonsResult,
-    progressResult,
+    memberRows,
+    grantRows,
+    lessonRows,
+    progressRows,
   ] = await Promise.all([
     supabase
       .from("courses")
@@ -77,38 +108,58 @@ export async function loadAcademyProgressPulse(
       .eq("status", "published")
       .order("sort_order")
       .order("title"),
-    supabase
-      .from("student_applications")
-      .select("id,student_user_id,full_name,profile:profiles!student_user_id(full_name)")
-      .eq("trader_id", traderId)
-      .eq("status", "verified")
-      .not("student_user_id", "is", null),
+    fetchAllRows<ApplicationRow>((from, to) =>
+      supabase
+        .from("student_applications")
+        .select("id,student_user_id,full_name,profile:profiles!student_user_id(full_name)")
+        .eq("trader_id", traderId)
+        .eq("status", "verified")
+        .not("student_user_id", "is", null)
+        .order("id")
+        .range(from, to),
+    ),
     supabase
       .from("student_groups")
       .select("id,name,color,system_key")
       .eq("trader_id", traderId)
       .eq("is_active", true)
       .order("name"),
-    supabase
-      .from("student_group_members")
-      .select("group_id,application_id")
-      .eq("trader_id", traderId),
-    supabase
-      .from("content_access_grants")
-      .select("entity_id,group_id,student_user_id,expires_at")
-      .eq("trader_id", traderId)
-      .eq("entity_type", "course"),
-    supabase
-      .from("lessons")
-      .select("id,course_id,title,sort_order,is_required,status,duration_seconds")
-      .eq("trader_id", traderId)
-      .eq("status", "published")
-      .eq("is_required", true)
-      .order("sort_order"),
-    supabase
-      .from("lesson_progress")
-      .select("student_user_id,course_id,lesson_id,is_started,is_completed,last_activity_at,position_seconds,first_started_at,first_completed_at")
-      .eq("trader_id", traderId),
+    fetchAllRows<{ group_id: string; application_id: string }>((from, to) =>
+      supabase
+        .from("student_group_members")
+        .select("group_id,application_id")
+        .eq("trader_id", traderId)
+        .order("group_id")
+        .order("application_id")
+        .range(from, to),
+    ),
+    fetchAllRows<PulseGrant & { id: string }>((from, to) =>
+      supabase
+        .from("content_access_grants")
+        .select("id,entity_id,group_id,student_user_id,expires_at")
+        .eq("trader_id", traderId)
+        .eq("entity_type", "course")
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllRows<LessonRow>((from, to) =>
+      supabase
+        .from("lessons")
+        .select("id,course_id,title,sort_order,is_required,status,duration_seconds,module:course_modules(sort_order,status)")
+        .eq("trader_id", traderId)
+        .eq("status", "published")
+        .eq("is_required", true)
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllRows<ProgressRow & { id: string }>((from, to) =>
+      supabase
+        .from("lesson_progress")
+        .select("id,student_user_id,course_id,lesson_id,is_started,is_completed,last_activity_at,position_seconds,first_started_at,first_completed_at")
+        .eq("trader_id", traderId)
+        .order("id")
+        .range(from, to),
+    ),
   ]);
 
   const allCourses = (coursesResult.data ?? []) as PulseCourse[];
@@ -121,24 +172,46 @@ export async function loadAcademyProgressPulse(
     (group) => group.system_key == null,
   ) as Array<{ id: string; name: string; color: string; system_key: string | null }>;
 
-  const applications = (applicationsResult.data ?? []).filter(
+  const applications = applicationRows.filter(
     (row) => Boolean(row.student_user_id),
   );
 
   const membersByApplication = new Map<string, string[]>();
-  for (const member of membersResult.data ?? []) {
+  for (const member of memberRows) {
     const list = membersByApplication.get(member.application_id) ?? [];
     list.push(member.group_id);
     membersByApplication.set(member.application_id, list);
   }
 
-  const grants = (grantsResult.data ?? []) as PulseGrant[];
-  const requiredLessons = ((lessonsResult.data ?? []) as Array<
-    PulseLessonRef & { is_required: boolean; status: string }
-  >).filter((lesson) => courseIds.has(lesson.course_id));
+  const grants: PulseGrant[] = grantRows;
+  // Students only see lessons whose module is published, so only those count.
+  // Order them the way students see them: course, then module, then lesson.
+  const courseOrder = new Map(allCourses.map((course, index) => [course.id, index]));
+  const moduleOf = (lesson: LessonRow) =>
+    Array.isArray(lesson.module) ? lesson.module[0] ?? null : lesson.module;
+  const requiredLessons: PulseLessonRef[] = lessonRows
+    .filter((lesson) => courseIds.has(lesson.course_id))
+    .filter((lesson) => {
+      const courseModule = moduleOf(lesson);
+      return !courseModule || courseModule.status === "published";
+    })
+    .sort(
+      (a, b) =>
+        (courseOrder.get(a.course_id) ?? 0) - (courseOrder.get(b.course_id) ?? 0) ||
+        (moduleOf(a)?.sort_order ?? 0) - (moduleOf(b)?.sort_order ?? 0) ||
+        a.sort_order - b.sort_order ||
+        a.title.localeCompare(b.title),
+    )
+    .map((lesson) => ({
+      id: lesson.id,
+      course_id: lesson.course_id,
+      title: lesson.title,
+      sort_order: lesson.sort_order,
+      duration_seconds: lesson.duration_seconds,
+    }));
 
   const progressByStudent = new Map<string, PulseProgressRow[]>();
-  for (const row of progressResult.data ?? []) {
+  for (const row of progressRows) {
     if (!courseIds.has(row.course_id)) continue;
     const list = progressByStudent.get(row.student_user_id) ?? [];
     list.push({
@@ -155,6 +228,8 @@ export async function loadAcademyProgressPulse(
 
   const now = Date.now();
   let learners: PulseLearner[] = [];
+  // Which courses each learner can open, for the per-lesson "Access" column.
+  const accessByStudent = new Map<string, Set<string>>();
 
   for (const application of applications) {
     const groupIds = membersByApplication.get(application.id) ?? [];
@@ -172,6 +247,7 @@ export async function loadAcademyProgressPulse(
     if (accessible.length === 0) continue;
 
     const accessibleIds = new Set(accessible.map((course) => course.id));
+    accessByStudent.set(application.student_user_id, accessibleIds);
     const scopedLessons = requiredLessons.filter((lesson) =>
       accessibleIds.has(lesson.course_id),
     );
@@ -213,7 +289,10 @@ export async function loadAcademyProgressPulse(
     const course = courses.find((item) => item.id === lesson.course_id);
     let startedCount = 0;
     let completedCount = 0;
-    for (const learner of accessStudents) {
+    const withAccess = accessStudents.filter((learner) =>
+      accessByStudent.get(learner.studentUserId)?.has(lesson.course_id),
+    );
+    for (const learner of withAccess) {
       const rows = progressByStudent.get(learner.studentUserId) ?? [];
       const row = rows.find((item) => item.lesson_id === lesson.id);
       if (row?.is_started || row?.is_completed) startedCount += 1;
@@ -225,7 +304,7 @@ export async function loadAcademyProgressPulse(
       courseTitle: course?.title ?? "Course",
       title: lesson.title,
       sortOrder: lesson.sort_order,
-      accessCount: accessStudents.length,
+      accessCount: withAccess.length,
       startedCount,
       completedCount,
     };

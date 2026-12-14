@@ -24,11 +24,18 @@ async function maybeIssueCertificate(courseId: string, traderId: string, student
     // required ones, to distinguish "zero required lessons, but some
     // lessons exist" (complete as soon as any is done) from "zero lessons
     // at all" (never issue a certificate), per the brief's edge case.
-    const { data: allLessons } = await admin
+    const { data: lessonRows } = await admin
       .from("lessons")
-      .select("id, is_required")
+      .select("id, is_required, module:course_modules(status)")
       .eq("course_id", courseId)
+      .eq("trader_id", traderId)
       .eq("status", "published");
+    // Lessons in a draft module are hidden from students, so they can't be
+    // required for the certificate either.
+    const allLessons = (lessonRows ?? []).filter((lesson) => {
+      const courseModule = Array.isArray(lesson.module) ? lesson.module[0] : lesson.module;
+      return !courseModule || courseModule.status === "published";
+    });
 
     if (!allLessons || allLessons.length === 0) return null;
 
