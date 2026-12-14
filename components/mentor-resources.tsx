@@ -12,6 +12,8 @@ import {
   resolveUploadContentType,
 } from "@/lib/media-limits";
 import { storageUploadErrorMessage, uploadDirectToStorage } from "@/lib/tus-direct-upload";
+import { VideoFramePreview } from "@/components/video-frame-preview";
+import { captureVideoFrame } from "@/lib/video-thumbnail";
 import styles from "./mentor-resources.module.css";
 
 /* ── Types ──────────────────────────────────────────────────────────────── */
@@ -82,6 +84,35 @@ async function uploadFile(
   return storagePath;
 }
 
+/** Upload a captured video frame as the resource thumbnail. Never throws. */
+async function uploadThumbnail(video: File): Promise<string | undefined> {
+  try {
+    const frame = await captureVideoFrame(video);
+    if (!frame) return undefined;
+    const file = new File([frame], "thumbnail.jpg", { type: "image/jpeg" });
+    const res = await fetch("/api/resources/upload", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fileName: file.name,
+        contentType: "image/jpeg",
+        sizeBytes: file.size,
+        subPath: "resources/thumbnails",
+      }),
+    });
+    if (!res.ok) return undefined;
+    const { uploadUrl, bucketName, storagePath } = (await res.json()) as {
+      uploadUrl: string;
+      bucketName: string;
+      storagePath: string;
+    };
+    await uploadDirectToStorage({ file, uploadUrl, bucketName, objectName: storagePath });
+    return storagePath;
+  } catch {
+    return undefined;
+  }
+}
+
 /* ── Component ──────────────────────────────────────────────────────────── */
 
 export function MentorResources({ resources: initial, traderId: _traderId }: Props) {
@@ -117,6 +148,7 @@ export function MentorResources({ resources: initial, traderId: _traderId }: Pro
     const fd = new FormData(e.currentTarget);
 
     let storagePath: string | undefined;
+    let thumbnailPath: string | undefined;
     if (itemType !== "link") {
       const file = fileRef.current?.files?.[0];
       if (!file) { setError("Please select a file."); setBusy(false); return; }
@@ -124,6 +156,10 @@ export function MentorResources({ resources: initial, traderId: _traderId }: Pro
         storagePath = await uploadFile(file, "resources", itemType, (percent, eta) => {
           setUploadProgress(`${percent}%${eta ? ` · ${eta}` : ""}`);
         });
+        if (itemType === "video") {
+          setUploadProgress("100% · adding thumbnail");
+          thumbnailPath = await uploadThumbnail(file);
+        }
       }
       catch (err) {
         setError(storageUploadErrorMessage(err));
@@ -138,6 +174,7 @@ export function MentorResources({ resources: initial, traderId: _traderId }: Pro
       description: String(fd.get("description") || "") || undefined,
       type:        itemType,
       storagePath,
+      thumbnailPath,
       externalUrl: itemType === "link" ? String(fd.get("externalUrl")) : undefined,
       labels,
       accessScope: String(fd.get("accessScope")) as "all_students" | "all_verified",
@@ -396,6 +433,8 @@ export function MentorResources({ resources: initial, traderId: _traderId }: Pro
                 <div className={styles.thumbnail}>
                   {r.thumbnailUrl ? (
                     <Image alt="" fill sizes="280px" src={r.thumbnailUrl} unoptimized />
+                  ) : r.type === "video" && r.mediaUrl ? (
+                    <VideoFramePreview src={r.mediaUrl} />
                   ) : (
                     <TypeIcon type={r.type} />
                   )}
