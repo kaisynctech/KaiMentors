@@ -5,6 +5,7 @@ import type { ProjectFile, ProjectMessage, ProjectReviewStatus, ProjectVersion }
 import { reviewStatusLabel, resolveProjectFileType } from "@/lib/project-submissions";
 import { safeExternalUrl } from "@/lib/safe-html";
 import { storageUploadErrorMessage, uploadDirectToStorage } from "@/lib/tus-direct-upload";
+import { formatBytes, listZipEntries, type ZipEntry } from "@/lib/zip-listing";
 import styles from "./project-submissions.module.css";
 
 export async function postProjectAction<T = { ok: true }>(
@@ -35,6 +36,60 @@ export function StatusBadge({ status }: { status: ProjectReviewStatus }) {
   return <span className={`${styles.badge} ${BADGE_CLASS[status] ?? styles.badgeNeutral}`}>{reviewStatusLabel(status)}</span>;
 }
 
+function DocumentFile({ file }: { file: ProjectFile & { url: string } }) {
+  const [open, setOpen] = useState(false);
+  const [zip, setZip] = useState<{ entries: ZipEntry[]; truncated: boolean } | null>(null);
+  const [error, setError] = useState("");
+  const isPdf = /\.pdf$/i.test(file.path);
+  const isZip = /\.zip$/i.test(file.path);
+
+  async function toggle() {
+    const next = !open;
+    setOpen(next);
+    if (next && isZip && !zip) {
+      try {
+        setZip(await listZipEntries(file.url));
+      } catch {
+        setError("Couldn't read what's inside. Download it to open it.");
+      }
+    }
+  }
+
+  return (
+    <div className={open ? styles.fileWrap : undefined}>
+      <span className={styles.actions}>
+        <a className={styles.fileChip} href={file.url} rel="noopener noreferrer" target="_blank">
+          📄 <span>{file.name}</span>
+        </a>
+        {isPdf || isZip ? (
+          <button className={styles.linkButton} onClick={() => void toggle()} type="button">
+            {open ? "Hide" : isPdf ? "Preview" : "See files inside"}
+          </button>
+        ) : null}
+      </span>
+      {open && isPdf ? <iframe className={styles.preview} src={file.url} title={file.name} /> : null}
+      {open && isZip ? (
+        error ? (
+          <p className={styles.status}>{error}</p>
+        ) : !zip ? (
+          <p className={styles.status}>Reading the zip…</p>
+        ) : (
+          <ul className={styles.zipList}>
+            {zip.entries.map((entry) => (
+              <li key={entry.name}>
+                {entry.isFolder ? "📁" : "📄"} {entry.name}
+                {entry.isFolder ? "" : ` (${formatBytes(entry.size)})`}
+              </li>
+            ))}
+            {zip.truncated ? <li>…and more. Download it to see everything.</li> : null}
+            {zip.entries.length === 0 ? <li>This zip is empty.</li> : null}
+          </ul>
+        )
+      ) : null}
+    </div>
+  );
+}
+
 export function FileGallery({ files }: { files: ProjectFile[] }) {
   if (files.length === 0) return null;
   return (
@@ -63,11 +118,7 @@ export function FileGallery({ files }: { files: ProjectFile[] }) {
             </span>
           );
         }
-        return (
-          <a className={styles.fileChip} href={file.url} key={file.path} rel="noopener noreferrer" target="_blank">
-            📄 <span>{file.name}</span>
-          </a>
-        );
+        return <DocumentFile file={{ ...file, url: file.url }} key={file.path} />;
       })}
     </div>
   );

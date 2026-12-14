@@ -64,6 +64,17 @@ export default async function MentorProjectsPage({
       portalName={portal.portal_name}
       portalSlug={portal.slug}
     >
+      <p style={{ margin: "0 0 1rem", fontSize: "0.88rem" }}>
+        Approved projects you switch to &ldquo;Show on my website&rdquo; appear on your{" "}
+        <a
+          href={`/portal/${portal.slug}/student-projects`}
+          rel="noopener noreferrer"
+          style={{ color: "var(--brand)", fontWeight: 600 }}
+          target="_blank"
+        >
+          student projects page ↗
+        </a>
+      </p>
       <MentorProjectSubmissions
         briefs={briefs}
         focusProjectId={query?.project ?? null}

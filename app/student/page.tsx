@@ -98,6 +98,7 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
     messages: isPortalFeatureEnabled(academy.studentPortalFeatures, "messages", academy.accessModel),
     broker: isPortalFeatureEnabled(academy.studentPortalFeatures, "broker", academy.accessModel),
     referrals: isPortalFeatureEnabled(academy.studentPortalFeatures, "referrals", academy.accessModel),
+    projects: isPortalFeatureEnabled(academy.studentPortalFeatures, "projects", academy.accessModel),
   };
   const referralsHref =
     basePath === "/academy"
@@ -138,6 +139,7 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
   }> = [];
   let courseCount = 0;
   let certificateCount = 0;
+  let approvedProjectCount = 0;
   let nextSession: {
     id: string;
     starts_at: string;
@@ -233,6 +235,16 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
     } | null;
     todaySignal = signalResult;
     certificateCount = certificatesResult.count ?? 0;
+    if (featuresOn.projects) {
+      // Recognition: how many of this student's projects their mentor approved.
+      const { count } = await supabase
+        .from("student_projects")
+        .select("id", { count: "exact", head: true })
+        .eq("trader_id", application.trader_id)
+        .eq("student_user_id", user.id)
+        .eq("review_status", "approved");
+      approvedProjectCount = count ?? 0;
+    }
     if (chartsOn) {
       chartSignals = await loadLatestChartSignals(supabase, application.trader_id);
     }
@@ -542,6 +554,19 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
                     {certificateCount}
                   </p>
                   <p className={styles.statLabel}>Certificates</p>
+                </Link>
+              ) : null}
+              {featuresOn.projects ? (
+                <Link
+                  className={styles.statCard}
+                  href={`${basePath}/projects${querySuffix}`}
+                  style={{ textDecoration: "none", color: "inherit" }}
+                >
+                  <p className={styles.statValue}>
+                    <span aria-hidden="true" style={{ marginRight: 4 }}>🏅</span>
+                    {approvedProjectCount}
+                  </p>
+                  <p className={styles.statLabel}>Approved projects</p>
                 </Link>
               ) : null}
             </div>

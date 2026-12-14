@@ -440,6 +440,7 @@ export function StudentProjectSubmissions({
   const [newBriefId, setNewBriefId] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(focusProjectId ?? null);
   const openBriefs = briefs.filter((brief) => brief.status === "open");
+  const approvedCount = projects.filter((project) => project.review_status === "approved").length;
   const [notice, setNotice] = useState("");
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("sent")) {
@@ -468,6 +469,11 @@ export function StudentProjectSubmissions({
         <div>
           <h2 className={styles.sectionTitle}>My projects</h2>
           <p className={styles.sectionHint}>Send your work to your mentor for marking, or ask for help when you&apos;re stuck.</p>
+          {approvedCount > 0 ? (
+            <p className={styles.briefTag} style={{ marginTop: "0.4rem" }}>
+              🏅 {approvedCount} approved project{approvedCount === 1 ? "" : "s"}
+            </p>
+          ) : null}
         </div>
         {mode === "list" ? (
           <button className={buttons.primary} onClick={() => { setNotice(""); setNewBriefId(null); setMode("new"); }} type="button">+ Submit a project</button>
