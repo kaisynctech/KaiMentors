@@ -35,7 +35,9 @@
   list-style: none;
   font-size: 0.86rem;
   font-weight: 700;
-  color: var(--accent, #111314);
+  color: var(--text-primary, #111314);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .details summary::-webkit-details-marker { display: none; }
 .details[open] summary { margin-bottom: 0.6rem; }
