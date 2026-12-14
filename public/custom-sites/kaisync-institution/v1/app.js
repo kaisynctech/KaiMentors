@@ -261,8 +261,9 @@
   var allProjects = [];
   var activeFilter = "all";
 
+  // Categories are named by each academy (and students), so always escape them.
   function catLabel(v) {
-    return CATEGORY_LABELS[v] || v;
+    return esc(CATEGORY_LABELS[v] || v);
   }
   function catIcon(v) {
     return CATEGORY_ICONS[v] || "🛠️";
@@ -294,7 +295,7 @@
       .map(function (p) {
         var thumb = p.thumbnail_url
           ? '<img class="project-thumb" src="' +
-            p.thumbnail_url +
+            esc(p.thumbnail_url) +
             '" alt="' +
             esc(p.title) +
             '" loading="lazy">'
@@ -336,6 +337,29 @@
       .join("");
   }
 
+  // The filter buttons come from the categories the academy actually uses.
+  function buildFilters() {
+    var bar = document.getElementById("filter-bar");
+    if (!bar) return;
+    var seen = {};
+    var cats = [];
+    allProjects.forEach(function (p) {
+      if (!seen[p.category]) {
+        seen[p.category] = true;
+        cats.push(p.category);
+      }
+    });
+    bar.hidden = cats.length < 2;
+    bar.innerHTML =
+      '<button class="filter-btn active" data-cat="all">All</button>' +
+      cats
+        .map(function (c) {
+          return '<button class="filter-btn" data-cat="' + esc(c) + '">' + catLabel(c) + "</button>";
+        })
+        .join("");
+    activeFilter = "all";
+  }
+
   function applyFilter() {
     var filtered =
       activeFilter === "all"
@@ -355,6 +379,7 @@
       allProjects = data.filter(function (p) {
         return KIND === "main" ? !!p.featured : !p.featured;
       });
+      buildFilters();
       applyFilter();
     })
     .catch(function () {
