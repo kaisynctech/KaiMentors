@@ -2,11 +2,23 @@ import { redirect } from "next/navigation";
 import { ArticleSectionTabs, GoldNewsPanel } from "@/components/article-section-tabs";
 import { StudentShell } from "@/components/student-shell";
 import { getGoldBrief } from "@/lib/fxstreet-gold";
-import { academyPublishesExternalNews, marketNotesTabLabel } from "@/lib/market-articles";
+import {
+  academyPublishesExternalNews,
+  articleKindFor,
+  marketNotesTabLabel,
+  readingMinutes,
+  type MarketArticle,
+} from "@/lib/market-articles";
 import { isPortalFeatureEnabled } from "@/lib/portal-features";
 import { createClient } from "@/lib/supabase/server";
 import { loadStudentSessionContext } from "@/lib/student-access-server";
 import { getStudentAcademyContext, getStudentLoginHref } from "@/lib/student-routing";
+import styles from "./articles.module.css";
+
+function formatDate(value: string | null) {
+  if (!value) return "";
+  return new Date(value).toLocaleDateString("en-ZA", { day: "numeric", month: "long", year: "numeric" });
+}
 
 export const dynamic = "force-dynamic";
 
@@ -45,12 +57,18 @@ export default async function StudentArticlesPage({
   const [{ data: articles }, gold] = await Promise.all([
     supabase
       .from("market_articles")
-      .select("id,title,yesterday,today,published_at")
+      .select("id,kind,title,summary,body,yesterday,today,published_at")
       .eq("trader_id", traderId)
       .eq("published", true)
       .order("published_at", { ascending: false }),
     showNews ? getGoldBrief() : Promise.resolve(null),
   ]);
+
+  const list = (articles ?? []) as Pick<
+    MarketArticle,
+    "id" | "kind" | "title" | "summary" | "body" | "yesterday" | "today" | "published_at"
+  >[];
+  const kind = articleKindFor(portal.slug);
 
   return (
     <StudentShell
@@ -63,22 +81,47 @@ export default async function StudentArticlesPage({
       querySuffix={querySuffix}
       traderId={traderId}
     >
-      <div style={{ display: "grid", gap: "1rem", maxWidth: 760, padding: "36px 40px 60px" }}>
-        <h1 style={{ margin: 0 }}>Articles</h1>
+      <div className={styles.page}>
+        <h1 className={styles.heading}>Articles</h1>
         <ArticleSectionTabs
           notesLabel={marketNotesTabLabel(portal.slug)}
           notes={
-            <div style={{ display: "grid", gap: "1rem" }}>
-              {(articles ?? []).length === 0 ? (
-                <p>{portal.slug === "bandi-shares" ? "No notes from Bandile yet." : "No notes yet."}</p>
+            <div className={styles.list}>
+              {list.length === 0 ? (
+                <p className={styles.empty}>
+                  {portal.slug === "bandi-shares"
+                    ? "No notes from Bandile yet."
+                    : kind === "note"
+                      ? "No notes yet."
+                      : "No articles yet. Your mentor's articles will appear here."}
+                </p>
               ) : null}
-              {(articles ?? []).map((article) => (
-                <article key={article.id} style={{ border: "1px solid var(--border)", borderRadius: 12, padding: "1rem", background: "white" }}>
-                  <h2 style={{ marginTop: 0 }}>{article.title}</h2>
-                  <h3 style={{ fontSize: "0.95rem" }}>Yesterday</h3>
-                  <p style={{ whiteSpace: "pre-wrap" }}>{article.yesterday}</p>
-                  <h3 style={{ fontSize: "0.95rem" }}>Today</h3>
-                  <p style={{ whiteSpace: "pre-wrap" }}>{article.today}</p>
+              {list.map((article) => (
+                <article className={styles.card} key={article.id}>
+                  <p className={styles.meta}>
+                    {formatDate(article.published_at)}
+                    {article.kind === "article" ? ` · ${readingMinutes(article.body)} min read` : ""}
+                  </p>
+                  <h2 className={styles.title}>{article.title}</h2>
+                  {article.kind === "note" ? (
+                    <>
+                      <h3 className={styles.sectionLabel}>Yesterday</h3>
+                      <p className={styles.body}>{article.yesterday}</p>
+                      <h3 className={styles.sectionLabel}>Today</h3>
+                      <p className={styles.body}>{article.today}</p>
+                    </>
+                  ) : (
+                    <>
+                      {article.summary ? <p className={styles.summary}>{article.summary}</p> : null}
+                      <details className={styles.details} open={list.length === 1}>
+                        <summary>
+                          <span className={styles.more}>Read article →</span>
+                          <span className={styles.less}>Show less ↑</span>
+                        </summary>
+                        <p className={styles.body}>{article.body}</p>
+                      </details>
+                    </>
+                  )}
                 </article>
               ))}
             </div>
