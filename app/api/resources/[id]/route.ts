@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireActiveMentorWorkspace } from "@/lib/entitlements";
+import { isAcademyResourcePath } from "@/lib/resource-paths";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -19,13 +21,26 @@ export async function DELETE(_: Request, { params }: Params) {
   if ("error" in workspaceResult) return workspaceResult.error;
   const workspace = workspaceResult.workspace;
 
-  const { error } = await workspace.supabase
+  const { data: deleted, error } = await workspace.supabase
     .from("resource_items")
     .delete()
     .eq("id", id)
-    .eq("trader_id", workspace.traderId);
+    .eq("trader_id", workspace.traderId)
+    .select("storage_path,thumbnail_path");
 
   if (error) return NextResponse.json({ error: "Could not delete resource." }, { status: 400 });
+  if (!deleted || deleted.length === 0) {
+    return NextResponse.json({ error: "Resource not found." }, { status: 404 });
+  }
+
+  // Remove the uploaded files too, so they don't sit in storage forever.
+  const files = deleted
+    .flatMap((row) => [row.storage_path, row.thumbnail_path])
+    .filter((path) => isAcademyResourcePath(workspace.traderId, path));
+  const admin = createAdminClient();
+  if (admin && files.length > 0) {
+    await admin.storage.from("academy-media").remove(files).catch(() => null);
+  }
   return new NextResponse(null, { status: 204 });
 }
 

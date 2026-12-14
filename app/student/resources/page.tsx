@@ -4,6 +4,8 @@ import { ResourcesView } from "@/components/resources-view";
 import { StudentShell } from "@/components/student-shell";
 import { ACADEMY_MEDIA_SIGNED_TTL_SECONDS } from "@/lib/media-limits";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isAcademyResourcePath } from "@/lib/resource-paths";
+import { safeExternalUrl } from "@/lib/safe-html";
 import { createClient } from "@/lib/supabase/server";
 import { loadStudentSessionContext } from "@/lib/student-access-server";
 import { isPortalFeatureEnabled } from "@/lib/portal-features";
@@ -95,12 +97,12 @@ export default async function StudentResourcesPage({
   const resources = await Promise.all(
     (rows ?? []).map(async (r) => {
       const mediaUrl =
-        r.storage_path && admin
+        admin && isAcademyResourcePath(traderId, r.storage_path)
           ? (await admin.storage.from("academy-media").createSignedUrl(r.storage_path, ACADEMY_MEDIA_SIGNED_TTL_SECONDS))
               .data?.signedUrl ?? null
           : null;
       const thumbnailUrl =
-        r.thumbnail_path && admin
+        admin && isAcademyResourcePath(traderId, r.thumbnail_path)
           ? (await admin.storage.from("academy-media").createSignedUrl(r.thumbnail_path, ACADEMY_MEDIA_SIGNED_TTL_SECONDS))
               .data?.signedUrl ?? null
           : null;
@@ -111,7 +113,7 @@ export default async function StudentResourcesPage({
         type: r.type as "video" | "pdf" | "link",
         mediaUrl,
         thumbnailUrl,
-        externalUrl: r.external_url,
+        externalUrl: safeExternalUrl(r.external_url),
         labels: (r.labels ?? []) as string[],
         accessScope: r.access_scope as "all_students" | "all_verified",
       };
