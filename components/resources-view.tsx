@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { ExternalLink, FileText, Film, X } from "lucide-react";
 import styles from "./resources-view.module.css";
+import { VideoFramePreview } from "@/components/video-frame-preview";
 
 /* ── Types ──────────────────────────────────────────────────────────────── */
 
@@ -100,6 +101,8 @@ export function ResourcesView({ resources, hasModuleAccess: _hasModuleAccess }: 
               <div className={styles.thumbnail}>
                 {r.thumbnailUrl ? (
                   <Image alt="" fill sizes="280px" src={r.thumbnailUrl} unoptimized />
+                ) : r.type === "video" && r.mediaUrl ? (
+                  <VideoFramePreview src={r.mediaUrl} />
                 ) : (
                   <TypeIcon type={r.type} />
                 )}
