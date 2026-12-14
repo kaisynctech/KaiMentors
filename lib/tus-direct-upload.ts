@@ -41,6 +41,7 @@ export async function uploadDirectToStorage(options: {
   bucketName: string;
   objectName: string;
   upsert?: boolean;
+  contentType?: string;
   onProgress?: (percent: number, sent: number, total: number) => void;
 }) {
   const supabase = createClient();
@@ -63,7 +64,7 @@ export async function uploadDirectToStorage(options: {
       metadata: {
         bucketName: options.bucketName,
         objectName: options.objectName,
-        contentType: resolveUploadContentType(options.file),
+        contentType: options.contentType || resolveUploadContentType(options.file),
         cacheControl: "3600",
       },
       chunkSize: TUS_CHUNK_SIZE,

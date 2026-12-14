@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createNotification } from "@/lib/notifications";
 import {
   MAX_PROJECT_FILE_BYTES,
+  MAX_PROJECT_FILE_LABEL,
   MAX_PROJECT_FILES,
   PROJECT_FILE_TYPES,
   PROJECT_FILES_BUCKET,
@@ -12,6 +13,7 @@ import {
 import { mentorUserIds, requireProjectsCaller, type ProjectsCaller } from "@/lib/project-submissions-server";
 import { safeExternalUrl } from "@/lib/safe-html";
 import { normalizeStudentProjectCategory } from "@/lib/student-projects";
+import { resumableUploadUrl } from "@/lib/media-limits";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -161,14 +163,15 @@ export async function POST(request: Request) {
     case "upload": {
       const ext = PROJECT_FILE_TYPES[input.contentType];
       if (!ext) {
-        return fail("That file type can't be uploaded. Use PDF, pictures, videos, Word, Excel, PowerPoint, text, CSV or ZIP.");
+        return fail("That file type can't be uploaded. Use PDF, pictures, videos, Word, Excel, PowerPoint, text, CSV, ZIP, RAR or 7z.");
       }
-      if (input.sizeBytes > MAX_PROJECT_FILE_BYTES) return fail("Each file can be up to 200 MB.");
-      // Every student uploads into their own folder inside this academy.
+      if (input.sizeBytes > MAX_PROJECT_FILE_BYTES) return fail(`Each file can be up to ${MAX_PROJECT_FILE_LABEL}.`);
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      if (!supabaseUrl) return fail("Uploads are unavailable right now.", 503);
+      // Every person uploads into their own folder inside this academy; the
+      // storage rules only allow that folder.
       const path = `${traderId}/${user.id}/${crypto.randomUUID()}-${safeProjectFileName(input.fileName, ext)}`;
-      const { data, error } = await admin.storage.from(PROJECT_FILES_BUCKET).createSignedUploadUrl(path);
-      if (error || !data) return fail("Could not start the upload. Please try again.", 500);
-      return NextResponse.json({ path, token: data.token });
+      return NextResponse.json({ bucket: PROJECT_FILES_BUCKET, path, uploadUrl: resumableUploadUrl(supabaseUrl) });
     }
 
     case "submit": {

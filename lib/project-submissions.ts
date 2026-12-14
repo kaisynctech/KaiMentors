@@ -3,7 +3,10 @@
 
 export const PROJECT_FILES_BUCKET = "project-submissions";
 export const MAX_PROJECT_FILES = 10;
-export const MAX_PROJECT_FILE_BYTES = 200 * 1024 * 1024;
+// Whole zipped folders (code, journals, exports) must fit: 2 GB per file,
+// sent in resumable chunks so a dropped connection doesn't start over.
+export const MAX_PROJECT_FILE_BYTES = 2 * 1024 * 1024 * 1024;
+export const MAX_PROJECT_FILE_LABEL = "2 GB";
 
 export const PROJECT_FILE_TYPES: Record<string, string> = {
   "application/pdf": "pdf",
@@ -24,9 +27,46 @@ export const PROJECT_FILE_TYPES: Record<string, string> = {
   "text/csv": "csv",
   "application/zip": "zip",
   "application/x-zip-compressed": "zip",
+  "application/vnd.rar": "rar",
+  "application/x-rar-compressed": "rar",
+  "application/x-7z-compressed": "7z",
 };
 
-export const PROJECT_FILE_ACCEPT = Object.keys(PROJECT_FILE_TYPES).join(",");
+// Some computers give zipped folders no type, or a generic one; go by the name then.
+const TYPE_BY_EXTENSION: Record<string, string> = {
+  pdf: "application/pdf",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+  gif: "image/gif",
+  mp4: "video/mp4",
+  mov: "video/quicktime",
+  webm: "video/webm",
+  doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xls: "application/vnd.ms-excel",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ppt: "application/vnd.ms-powerpoint",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  txt: "text/plain",
+  csv: "text/csv",
+  zip: "application/zip",
+  rar: "application/vnd.rar",
+  "7z": "application/x-7z-compressed",
+};
+
+/** The type to store a file as, or "" when it isn't allowed. */
+export function resolveProjectFileType(file: { name: string; type: string }): string {
+  if (file.type && PROJECT_FILE_TYPES[file.type]) return file.type;
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return TYPE_BY_EXTENSION[ext] ?? "";
+}
+
+export const PROJECT_FILE_ACCEPT = [
+  ...Object.keys(PROJECT_FILE_TYPES),
+  ...Object.keys(TYPE_BY_EXTENSION).map((ext) => `.${ext}`),
+].join(",");
 
 export type ProjectReviewStatus = "submitted" | "needs_help" | "needs_changes" | "approved";
 

@@ -4,15 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   MAX_PROJECT_FILE_BYTES,
+  MAX_PROJECT_FILE_LABEL,
   MAX_PROJECT_FILES,
   PROJECT_FILE_ACCEPT,
-  PROJECT_FILE_TYPES,
-  PROJECT_FILES_BUCKET,
+  resolveProjectFileType,
   type ProjectSubmission,
 } from "@/lib/project-submissions";
 import { safeExternalUrl } from "@/lib/safe-html";
 import { studentProjectCategoryLabel } from "@/lib/student-projects";
-import { createClient } from "@/lib/supabase/browser";
+import { storageUploadErrorMessage, uploadDirectToStorage } from "@/lib/tus-direct-upload";
 import { FeedbackThread, FileGallery, StatusBadge, postProjectAction, submittedLabel } from "./project-submission-parts";
 import buttons from "./mentor-student-projects.module.css";
 import styles from "./project-submissions.module.css";
@@ -29,7 +29,7 @@ function SubmitForm({
   traderId: string;
   categories: string[];
   initial?: ProjectSubmission;
-  onDone: (message: string) => void;
+  onDone: (message: string, projectId?: string) => void;
   onCancel: () => void;
 }) {
   const [title, setTitle] = useState(initial?.title ?? "");
@@ -52,12 +52,12 @@ function SubmitForm({
     setError("");
     const next = [...picked];
     for (const file of Array.from(list)) {
-      if (!PROJECT_FILE_TYPES[file.type]) {
-        setError(`“${file.name}” can't be uploaded. Use PDF, pictures, videos, Word, Excel, PowerPoint, text, CSV or ZIP.`);
+      if (!resolveProjectFileType(file)) {
+        setError(`“${file.name}” can't be uploaded. Use PDF, pictures, videos, Word, Excel, PowerPoint, text, CSV, ZIP, RAR or 7z.`);
         continue;
       }
       if (file.size > MAX_PROJECT_FILE_BYTES) {
-        setError(`“${file.name}” is bigger than 200 MB.`);
+        setError(`“${file.name}” is bigger than ${MAX_PROJECT_FILE_LABEL}. Zip it smaller or share it as a Google Drive link.`);
         continue;
       }
       next.push(file);
@@ -72,21 +72,30 @@ function SubmitForm({
   }
 
   async function uploadOne(file: File, position: number, total: number): Promise<string> {
+    const contentType = resolveProjectFileType(file);
     setStatus(`Uploading file ${position} of ${total}…`);
-    const start = await postProjectAction<{ path: string; token: string }>({
+    const start = await postProjectAction<{ bucket: string; path: string; uploadUrl: string }>({
       action: "upload",
       traderId,
       fileName: file.name,
-      contentType: file.type,
+      contentType,
       sizeBytes: file.size,
     });
     if (start.error || !start.path) throw new Error(start.error ?? "Upload failed.");
-    const supabase = createClient();
-    if (!supabase) throw new Error("Uploads are unavailable right now.");
-    const { error: uploadError } = await supabase.storage
-      .from(PROJECT_FILES_BUCKET)
-      .uploadToSignedUrl(start.path, start.token, file, { contentType: file.type });
-    if (uploadError) throw new Error(`“${file.name}” didn't upload. Please try again.`);
+    try {
+      // Sent in chunks and resumable, so big zipped folders survive a dropped connection.
+      await uploadDirectToStorage({
+        file,
+        uploadUrl: start.uploadUrl,
+        bucketName: start.bucket,
+        objectName: start.path,
+        contentType,
+        onProgress: (percent) => setStatus(`Uploading file ${position} of ${total} (${file.name}) · ${percent}%`),
+      });
+    } catch (err) {
+      const message = storageUploadErrorMessage(err);
+      throw new Error(/video/i.test(message) ? `“${file.name}” didn't upload. Please try again.` : message);
+    }
     return start.path;
   }
 
@@ -126,6 +135,7 @@ function SubmitForm({
           : initial
             ? "Saved and sent back to your mentor for marking."
             : "Submitted. Your mentor will mark it and give feedback.",
+        result.projectId,
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
@@ -158,7 +168,7 @@ function SubmitForm({
       </label>
       <label className={styles.label}>
         Files
-        <span className={styles.hint}>PDFs, chart screenshots, videos, Word, Excel or PowerPoint. Up to {MAX_PROJECT_FILES} files, 200 MB each.</span>
+        <span className={styles.hint}>PDFs, chart screenshots, videos, Word, Excel, PowerPoint, or a zipped folder (e.g. your code). ZIP, RAR or 7z for whole folders. Up to {MAX_PROJECT_FILES} files, {MAX_PROJECT_FILE_LABEL} each.</span>
         <input accept={PROJECT_FILE_ACCEPT} className={styles.input} multiple onChange={(e) => addFiles(e.target.files)} ref={fileInput} type="file" />
       </label>
       {kept.length + picked.length > 0 ? (
@@ -348,9 +358,22 @@ export function StudentProjectSubmissions({
   const router = useRouter();
   const [mode, setMode] = useState<"list" | "new" | string>("list");
   const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("sent")) {
+      setNotice("Sent to your mentor. You'll get a notification when they reply.");
+    }
+  }, []);
   const editing = projects.find((project) => project.id === mode);
 
-  function done(message?: string) {
+  function done(message?: string, projectId?: string) {
+    if (projectId) {
+      // Load the page fresh, opened on this project, so it shows straight away.
+      const url = new URL(window.location.href);
+      url.searchParams.set("project", projectId);
+      if (message) url.searchParams.set("sent", "1");
+      window.location.assign(url.toString());
+      return;
+    }
     setMode("list");
     if (message) setNotice(message);
     router.refresh();
