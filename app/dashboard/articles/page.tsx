@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { MentorMarketArticles } from "@/components/mentor-market-articles";
+import { articleMediaPathsFor, sendDueArticleNotifications, signArticleMedia } from "@/lib/articles-server";
+import { activeCustomDomainForPortalSlug } from "@/lib/domains/portal-domain";
 import { getGoldBrief } from "@/lib/fxstreet-gold";
 import { isPortalFeatureEnabled } from "@/lib/portal-features";
 import {
@@ -30,14 +32,19 @@ export default async function MentorArticlesPage() {
   const notesLabel = marketNotesTabLabel(portal.slug);
   const showNews = academyPublishesExternalNews(portal.slug);
 
-  const [{ data: rows }, gold] = await Promise.all([
+  await sendDueArticleNotifications(traderId);
+  const [{ data: rows }, gold, domain] = await Promise.all([
     supabase
       .from("market_articles")
       .select(MARKET_ARTICLE_COLUMNS)
       .eq("trader_id", traderId)
       .order("created_at", { ascending: false }),
     showNews ? getGoldBrief() : Promise.resolve(null),
+    activeCustomDomainForPortalSlug(portal.slug),
   ]);
+  const articles = (rows ?? []) as unknown as MarketArticle[];
+  const urls = await signArticleMedia(traderId, articleMediaPathsFor(articles));
+  const publicBase = domain ? `https://${domain}/read` : `/portal/${portal.slug}/read`;
 
   return (
     <DashboardShell
@@ -54,7 +61,9 @@ export default async function MentorArticlesPage() {
       portalSlug={portal.slug}
     >
       <MentorMarketArticles
-        articles={(rows ?? []) as MarketArticle[]}
+        articles={articles}
+        publicBase={publicBase}
+        urls={urls}
         gold={gold}
         kind={articleKindFor(portal.slug)}
         notesLabel={notesLabel}

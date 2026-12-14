@@ -105,3 +105,35 @@
 .editorContent :global(.ProseMirror.is-editor-empty) {
   position: relative;
 }
+
+.linkBar {
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid #e9edef;
+  background: #fff;
+}
+.linkBar input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #dfe3e5;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+.linkBar button {
+  border: 1px solid #dfe3e5;
+  background: #f8f9fa;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.editorContent :global(.ProseMirror a) { color: #2563eb; text-decoration: underline; }
+.editorContent :global(.ProseMirror blockquote) {
+  margin: 0.5em 0;
+  padding-left: 0.9em;
+  border-left: 3px solid #cbd5e1;
+  color: #475569;
+}

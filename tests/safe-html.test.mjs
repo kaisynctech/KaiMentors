@@ -28,3 +28,18 @@ test("only allows normal web links", () => {
   assert.equal(safeExternalUrl("not a url"), null);
   assert.equal(safeExternalUrl(undefined), null);
 });
+
+test("article text keeps safe links and drops everything dangerous", async () => {
+  const { sanitizeArticleHtml, htmlToPlainText } = await import("../lib/safe-html.ts");
+  assert.equal(
+    sanitizeArticleHtml('<p>See <a href="https://example.com/a?b=1&c=2" onclick="x()">this</a></p>'),
+    '<p>See <a href="https://example.com/a?b=1&amp;c=2" target="_blank" rel="noopener noreferrer nofollow">this</a></p>',
+  );
+  assert.equal(sanitizeArticleHtml('<a href="javascript:alert(1)">x</a>'), "x");
+  assert.equal(sanitizeArticleHtml('<a href="data:text/html,hi">x</a>'), "x");
+  assert.equal(sanitizeArticleHtml('<a href="mailto:me@example.com">mail</a>'), '<a href="mailto:me@example.com" target="_blank" rel="noopener noreferrer nofollow">mail</a>');
+  assert.equal(sanitizeArticleHtml('<img src=x onerror=alert(1)><script>alert(1)</script><p>ok</p>'), "<p>ok</p>");
+  assert.equal(sanitizeArticleHtml('<a href="https://x.com">open'), '<a href="https://x.com/" target="_blank" rel="noopener noreferrer nofollow">open</a>');
+  assert.equal(sanitizeArticleHtml('<p style="color:red" class="x">hi</p>'), "<p>hi</p>");
+  assert.equal(htmlToPlainText("<h2>Title</h2><p>One &amp; two</p><ul><li>a</li></ul>"), "Title\nOne & two\na");
+});

@@ -1,10 +1,13 @@
 import { redirect } from "next/navigation";
 import { ArticleSectionTabs, GoldNewsPanel } from "@/components/article-section-tabs";
+import { ArticleCardGrid, articleCategories } from "@/components/article-reader";
+import { articleExcerpt, sendDueArticleNotifications, signArticleCovers } from "@/lib/articles-server";
 import { StudentShell } from "@/components/student-shell";
 import { getGoldBrief } from "@/lib/fxstreet-gold";
 import {
   academyPublishesExternalNews,
   articleKindFor,
+  MARKET_ARTICLE_COLUMNS,
   marketNotesTabLabel,
   readingMinutes,
   type MarketArticle,
@@ -25,7 +28,7 @@ export const dynamic = "force-dynamic";
 export default async function StudentArticlesPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ portal?: string }>;
+  searchParams?: Promise<{ portal?: string; category?: string }>;
 }) {
   const query = await searchParams;
   const academy = await getStudentAcademyContext(query?.portal);
@@ -54,21 +57,69 @@ export default async function StudentArticlesPage({
   const traderId = ctx.application.trader_id;
 
   const showNews = academyPublishesExternalNews(portal.slug);
+  await sendDueArticleNotifications(traderId);
   const [{ data: articles }, gold] = await Promise.all([
     supabase
       .from("market_articles")
-      .select("id,kind,title,summary,body,yesterday,today,published_at")
+      .select(MARKET_ARTICLE_COLUMNS)
       .eq("trader_id", traderId)
       .eq("published", true)
+      .lte("published_at", new Date().toISOString())
+      .order("pinned", { ascending: false })
       .order("published_at", { ascending: false }),
     showNews ? getGoldBrief() : Promise.resolve(null),
   ]);
 
-  const list = (articles ?? []) as Pick<
-    MarketArticle,
-    "id" | "kind" | "title" | "summary" | "body" | "yesterday" | "today" | "published_at"
-  >[];
+  const list = (articles ?? []) as unknown as MarketArticle[];
   const kind = articleKindFor(portal.slug);
+
+  if (kind === "article") {
+    const covers = await signArticleCovers(traderId, list);
+    const categories = articleCategories(list);
+    const activeCategory =
+      query?.category && categories.includes(query.category) ? query.category : null;
+    const withQuery = (path: string, extra?: Record<string, string>) => {
+      const params = new URLSearchParams(querySuffix.replace(/^\?/, ""));
+      for (const [key, value] of Object.entries(extra ?? {})) params.set(key, value);
+      const text = params.toString();
+      return text ? `${path}?${text}` : path;
+    };
+    return (
+      <StudentShell
+        academyName={portal.portal_name}
+        basePath={basePath}
+        displayName={displayName}
+        hasModuleAccess={hasModuleAccess}
+        logoPath={portal.logo_path}
+        portalSlug={portal.slug}
+        querySuffix={querySuffix}
+        traderId={traderId}
+      >
+        <div className={styles.page} style={{ maxWidth: 1040 }}>
+          <h1 className={styles.heading}>Articles</h1>
+          <p className={styles.lead}>Reading from {portal.portal_name}.</p>
+          <ArticleCardGrid
+            activeCategory={activeCategory}
+            articles={list}
+            categories={categories}
+            covers={covers}
+            emptyText={
+              activeCategory
+                ? `No articles in ${activeCategory} yet.`
+                : "No articles yet. Your mentor's articles will appear here."
+            }
+            excerptFor={(article) => articleExcerpt(article)}
+            filterHref={(category) =>
+              withQuery(`${basePath}/articles`, category ? { category } : undefined)
+            }
+            hrefFor={(article) =>
+              withQuery(`${basePath}/articles/${article.slug ?? article.id}`)
+            }
+          />
+        </div>
+      </StudentShell>
+    );
+  }
 
   return (
     <StudentShell
