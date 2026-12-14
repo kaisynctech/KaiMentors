@@ -39,6 +39,7 @@ type ProjectPayload = {
   tools: string[];
   featured: boolean;
   published: boolean;
+  show_on_website: boolean;
 };
 
 function optionalUrl(formData: FormData, key: string): { value: string | null; bad: boolean } {
@@ -71,6 +72,8 @@ function payloadFromForm(formData: FormData): { payload?: ProjectPayload; error?
       tools: parseStudentProjectTools(formData.get("tools")).slice(0, 20),
       featured: formData.get("featured") === "on",
       published: formData.get("published") === "on",
+      // Projects a mentor adds by hand show in the app and on the website together.
+      show_on_website: formData.get("published") === "on",
     },
   };
 }
@@ -113,7 +116,8 @@ export async function updateProject(id: string, formData: FormData): Promise<Pro
       .from("student_projects")
       .update(payload)
       .eq("id", id)
-      .eq("trader_id", workspace.traderId);
+      .eq("trader_id", workspace.traderId)
+      .is("student_user_id", null);
   });
 }
 
@@ -124,7 +128,8 @@ export async function deleteProject(id: string): Promise<ProjectActionResult> {
       .from("student_projects")
       .delete()
       .eq("id", id)
-      .eq("trader_id", workspace.traderId);
+      .eq("trader_id", workspace.traderId)
+      .is("student_user_id", null);
   });
 }
 
@@ -133,9 +138,10 @@ export async function togglePublished(id: string, current: boolean): Promise<Pro
     const workspace = await requireProjectsWorkspace();
     return workspace.supabase
       .from("student_projects")
-      .update({ published: !current })
+      .update({ published: !current, show_on_website: !current })
       .eq("id", id)
-      .eq("trader_id", workspace.traderId);
+      .eq("trader_id", workspace.traderId)
+      .is("student_user_id", null);
   });
 }
 
@@ -146,6 +152,7 @@ export async function toggleFeatured(id: string, current: boolean): Promise<Proj
       .from("student_projects")
       .update({ featured: !current })
       .eq("id", id)
-      .eq("trader_id", workspace.traderId);
+      .eq("trader_id", workspace.traderId)
+      .is("student_user_id", null);
   });
 }
