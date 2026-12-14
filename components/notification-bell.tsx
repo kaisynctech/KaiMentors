@@ -16,7 +16,7 @@ interface Notification {
   created_at: string;
   booking_id: string | null;
   conversation_id: string | null;
-  metadata: { path?: string; conversationId?: string; symbol?: string; date?: string; postId?: string } | null;
+  metadata: { path?: string; conversationId?: string; symbol?: string; date?: string; postId?: string; projectId?: string } | null;
 }
 
 interface NotificationBellProps {
@@ -103,6 +103,16 @@ export function NotificationBell({
       const communityPath = messagesBasePath.replace(/\/messages$/, "/community");
       const separator = querySuffix ? "&" : "?";
       router.push(`${communityPath}${querySuffix}${separator}post=${n.metadata.postId}`);
+      return;
+    }
+
+    // Project submissions and feedback open that project.
+    if (n.type.startsWith("project_") && n.metadata?.projectId) {
+      void markRead(n.id);
+      setOpen(false);
+      const projectsPath = messagesBasePath.replace(/\/messages$/, "/projects");
+      const separator = querySuffix ? "&" : "?";
+      router.push(`${projectsPath}${querySuffix}${separator}project=${n.metadata.projectId}`);
       return;
     }
 
