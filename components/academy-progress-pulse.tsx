@@ -404,7 +404,9 @@ export function AcademyProgressPulse({
                       : ` · Completed ${learner.thinWatchCount} lessons without watching most of the video`
                     : ""}
                   {" · "}
-                  Last active {timeAgo(learner.lastActivityAt)}
+                  {learner.lastActivityAt
+                    ? `Last active ${timeAgo(learner.lastActivityAt)}`
+                    : "No lesson activity yet"}
                 </p>
                 <div
                   aria-label={`${learner.fullName} progress`}
