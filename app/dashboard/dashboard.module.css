@@ -220,3 +220,19 @@
     grid-template-columns: 1fr;
   }
 }
+
+.projectsToMark {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 0 0 1.25rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--radius-md, 16px);
+  border: 1px solid var(--brand, #2563eb);
+  background: var(--brand-soft, #eff4ff);
+  color: var(--foreground, #111315);
+  text-decoration: none;
+}
+.projectsToMark span { display: grid; gap: 0.1rem; }
+.projectsToMark small { color: var(--muted, #687078); font-size: 0.82rem; }
+.projectsToMark em { margin-left: auto; font-style: normal; font-weight: 700; color: var(--brand, #2563eb); }

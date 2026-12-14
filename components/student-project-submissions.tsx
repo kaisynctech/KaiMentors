@@ -7,13 +7,22 @@ import {
   MAX_PROJECT_FILE_LABEL,
   MAX_PROJECT_FILES,
   PROJECT_FILE_ACCEPT,
+  dueLabel,
   resolveProjectFileType,
+  type ProjectBrief,
   type ProjectSubmission,
 } from "@/lib/project-submissions";
 import { safeExternalUrl } from "@/lib/safe-html";
 import { studentProjectCategoryLabel } from "@/lib/student-projects";
-import { storageUploadErrorMessage, uploadDirectToStorage } from "@/lib/tus-direct-upload";
-import { FeedbackThread, FileGallery, StatusBadge, postProjectAction, submittedLabel } from "./project-submission-parts";
+import {
+  FeedbackThread,
+  FileGallery,
+  StatusBadge,
+  VersionHistory,
+  postProjectAction,
+  submittedLabel,
+  uploadProjectFile,
+} from "./project-submission-parts";
 import buttons from "./mentor-student-projects.module.css";
 import styles from "./project-submissions.module.css";
 
@@ -22,17 +31,23 @@ type KeptFile = { path: string; name: string };
 function SubmitForm({
   traderId,
   categories,
+  briefs,
+  initialBriefId,
   initial,
   onDone,
   onCancel,
 }: {
   traderId: string;
   categories: string[];
+  briefs: ProjectBrief[];
+  initialBriefId?: string | null;
   initial?: ProjectSubmission;
   onDone: (message: string, projectId?: string) => void;
   onCancel: () => void;
 }) {
-  const [title, setTitle] = useState(initial?.title ?? "");
+  const [briefId, setBriefId] = useState<string>(initial?.brief_id ?? initialBriefId ?? "");
+  const brief = briefs.find((item) => item.id === briefId);
+  const [title, setTitle] = useState(initial?.title ?? brief?.title ?? "");
   const [category, setCategory] = useState(initial ? studentProjectCategoryLabel(initial.category) : "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [liveUrl, setLiveUrl] = useState(initial?.live_url ?? "");
@@ -72,31 +87,10 @@ function SubmitForm({
   }
 
   async function uploadOne(file: File, position: number, total: number): Promise<string> {
-    const contentType = resolveProjectFileType(file);
     setStatus(`Uploading file ${position} of ${total}…`);
-    const start = await postProjectAction<{ bucket: string; path: string; uploadUrl: string }>({
-      action: "upload",
-      traderId,
-      fileName: file.name,
-      contentType,
-      sizeBytes: file.size,
+    return uploadProjectFile(traderId, file, {
+      onProgress: (percent) => setStatus(`Uploading file ${position} of ${total} (${file.name}) · ${percent}%`),
     });
-    if (start.error || !start.path) throw new Error(start.error ?? "Upload failed.");
-    try {
-      // Sent in chunks and resumable, so big zipped folders survive a dropped connection.
-      await uploadDirectToStorage({
-        file,
-        uploadUrl: start.uploadUrl,
-        bucketName: start.bucket,
-        objectName: start.path,
-        contentType,
-        onProgress: (percent) => setStatus(`Uploading file ${position} of ${total} (${file.name}) · ${percent}%`),
-      });
-    } catch (err) {
-      const message = storageUploadErrorMessage(err);
-      throw new Error(/video/i.test(message) ? `“${file.name}” didn't upload. Please try again.` : message);
-    }
-    return start.path;
   }
 
   async function submit(event: React.FormEvent) {
@@ -118,6 +112,7 @@ function SubmitForm({
         action: "submit",
         traderId,
         projectId: initial?.id,
+        briefId: briefId || null,
         title,
         category,
         description,
@@ -148,6 +143,34 @@ function SubmitForm({
   return (
     <form className={`${styles.card} ${styles.form}`} onSubmit={submit}>
       <h3 className={styles.sectionTitle}>{initial ? "Update your project" : "Submit a project"}</h3>
+      {briefs.length > 0 || briefId ? (
+        <label className={styles.label}>
+          Assignment
+          <span className={styles.hint}>Is this for an assignment your mentor set? Pick it, or leave it as your own project.</span>
+          <select className={styles.input} onChange={(e) => setBriefId(e.target.value)} value={briefId}>
+            <option value="">My own project (no assignment)</option>
+            {briefs.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.title}
+                {item.due_at ? ` (${dueLabel(item.due_at)})` : ""}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {brief ? (
+        <div className={`${styles.card} ${styles.brief}`}>
+          {brief.instructions ? <p className={styles.desc}>{brief.instructions}</p> : null}
+          {brief.checklist.length ? (
+            <>
+              <p className={styles.threadTitle}>Your mentor will check</p>
+              <ul className={styles.checklist}>
+                {brief.checklist.map((item) => <li key={item}>☐ {item}</li>)}
+              </ul>
+            </>
+          ) : null}
+        </div>
+      ) : null}
       <label className={styles.label}>
         Project title *
         <span className={styles.hint}>What is your project called?</span>
@@ -283,6 +306,7 @@ function MyProject({
           <p className={styles.meta}>
             {studentProjectCategoryLabel(project.category)} · {submittedLabel(project.submitted_at)}
           </p>
+          {project.brief_title ? <span className={styles.briefTag}>📋 {project.brief_title}</span> : null}
         </div>
         <div className={styles.badges}>
           <StatusBadge status={project.review_status} />
@@ -298,6 +322,7 @@ function MyProject({
       ) : null}
       <FileGallery files={project.files} />
       <FeedbackThread messages={project.messages} />
+      <VersionHistory versions={project.versions} />
       <form
         className={styles.actions}
         onSubmit={async (event) => {
@@ -344,19 +369,77 @@ function MyProject({
   );
 }
 
+function BriefCard({
+  brief,
+  submission,
+  highlighted,
+  onSubmit,
+  onOpen,
+}: {
+  brief: ProjectBrief;
+  submission?: ProjectSubmission;
+  highlighted: boolean;
+  onSubmit: () => void;
+  onOpen: () => void;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (highlighted) ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [highlighted]);
+  return (
+    <article className={`${styles.card} ${styles.brief} ${highlighted ? styles.highlight : ""}`} ref={ref}>
+      <div className={styles.cardTop}>
+        <div>
+          <p className={styles.cardTitle}>{brief.title}</p>
+          <div className={styles.briefMeta}>
+            {brief.due_at ? <span>{dueLabel(brief.due_at)}</span> : null}
+            {brief.course_title ? <span>Course: {brief.course_title}</span> : null}
+          </div>
+        </div>
+        <div className={styles.badges}>
+          {submission ? <StatusBadge status={submission.review_status} /> : <span className={`${styles.badge} ${styles.badgeNeutral}`}>Not submitted</span>}
+        </div>
+      </div>
+      {brief.instructions ? <p className={styles.desc}>{brief.instructions}</p> : null}
+      {brief.checklist.length ? (
+        <>
+          <p className={styles.threadTitle}>Your mentor will check</p>
+          <ul className={styles.checklist}>
+            {brief.checklist.map((item) => <li key={item}>☐ {item}</li>)}
+          </ul>
+        </>
+      ) : null}
+      <div className={styles.actions}>
+        {submission ? (
+          <button className={`${buttons.ghost} ${buttons.small}`} onClick={onOpen} type="button">View my submission</button>
+        ) : (
+          <button className={`${buttons.primary} ${buttons.small}`} onClick={onSubmit} type="button">Submit for this assignment</button>
+        )}
+      </div>
+    </article>
+  );
+}
+
 export function StudentProjectSubmissions({
   traderId,
   projects,
   categories,
+  briefs,
   focusProjectId,
+  focusBriefId,
 }: {
   traderId: string;
   projects: ProjectSubmission[];
   categories: string[];
+  briefs: ProjectBrief[];
   focusProjectId?: string | null;
+  focusBriefId?: string | null;
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<"list" | "new" | string>("list");
+  const [newBriefId, setNewBriefId] = useState<string | null>(null);
+  const [focused, setFocused] = useState<string | null>(focusProjectId ?? null);
+  const openBriefs = briefs.filter((brief) => brief.status === "open");
   const [notice, setNotice] = useState("");
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("sent")) {
@@ -387,20 +470,39 @@ export function StudentProjectSubmissions({
           <p className={styles.sectionHint}>Send your work to your mentor for marking, or ask for help when you&apos;re stuck.</p>
         </div>
         {mode === "list" ? (
-          <button className={buttons.primary} onClick={() => { setNotice(""); setMode("new"); }} type="button">+ Submit a project</button>
+          <button className={buttons.primary} onClick={() => { setNotice(""); setNewBriefId(null); setMode("new"); }} type="button">+ Submit a project</button>
         ) : null}
       </div>
       {notice ? <p className={styles.notice}>{notice}</p> : null}
+      {mode === "list" && openBriefs.length > 0 ? (
+        <>
+          <h3 className={styles.sectionTitle} style={{ fontSize: "1rem" }}>Assignments from your mentor</h3>
+          {openBriefs.map((brief) => (
+            <BriefCard
+              brief={brief}
+              highlighted={brief.id === focusBriefId}
+              key={brief.id}
+              onOpen={() => {
+                const mine = projects.find((project) => project.brief_id === brief.id);
+                if (mine) setFocused(mine.id);
+              }}
+              onSubmit={() => { setNotice(""); setNewBriefId(brief.id); setMode("new"); }}
+              submission={projects.find((project) => project.brief_id === brief.id)}
+            />
+          ))}
+          <h3 className={styles.sectionTitle} style={{ fontSize: "1rem" }}>Your submissions</h3>
+        </>
+      ) : null}
       {mode === "new" ? (
-        <SubmitForm categories={categories} onCancel={() => setMode("list")} onDone={done} traderId={traderId} />
+        <SubmitForm briefs={openBriefs} categories={categories} initialBriefId={newBriefId} onCancel={() => setMode("list")} onDone={done} traderId={traderId} />
       ) : editing ? (
-        <SubmitForm categories={categories} initial={editing} onCancel={() => setMode("list")} onDone={done} traderId={traderId} />
+        <SubmitForm briefs={briefs} categories={categories} initial={editing} onCancel={() => setMode("list")} onDone={done} traderId={traderId} />
       ) : projects.length === 0 ? (
         <div className={`${styles.card} ${styles.empty}`}>You haven&apos;t submitted a project yet.</div>
       ) : (
         projects.map((project) => (
           <MyProject
-            highlighted={project.id === focusProjectId}
+            highlighted={project.id === focused}
             key={project.id}
             onChanged={(message) => { if (message) setNotice(message); router.refresh(); }}
             onEdit={() => { setNotice(""); setMode(project.id); }}

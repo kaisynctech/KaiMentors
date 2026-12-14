@@ -32,3 +32,21 @@ test("file names are cleaned and shown without the random prefix", () => {
   assert.equal(projectFileKind("a/b/walkthrough.mov"), "video");
   assert.equal(projectFileKind("a/b/journal.xlsx"), "file");
 });
+
+test("mentor feedback files must be in this project's feedback folder", async () => {
+  const { isMentorFeedbackFilePath } = await import("../lib/project-submissions.ts");
+  const project = "33333333-3333-4333-8333-333333333333";
+  assert.equal(isMentorFeedbackFilePath(ksi, project, `${ksi}/feedback/${project}/abc-notes.pdf`), true);
+  assert.equal(isMentorFeedbackFilePath(ksi, project, `${other}/feedback/${project}/abc-notes.pdf`), false);
+  assert.equal(isMentorFeedbackFilePath(ksi, project, `${ksi}/feedback/${someoneElse}/abc-notes.pdf`), false);
+  assert.equal(isMentorFeedbackFilePath(ksi, project, `${ksi}/feedback/${project}/../x.pdf`), false);
+});
+
+test("marking checklists are cleaned: trimmed, no blanks or repeats, max 20", async () => {
+  const { normalizeChecklist } = await import("../lib/project-submissions.ts");
+  assert.deepEqual(normalizeChecklist("Entry rule clear\n\n  Stop  loss logical \nentry rule clear"), [
+    "Entry rule clear",
+    "Stop loss logical",
+  ]);
+  assert.equal(normalizeChecklist(Array.from({ length: 30 }, (_, i) => `Point ${i}`)).length, 20);
+});

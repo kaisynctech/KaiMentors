@@ -2,10 +2,26 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { ProjectSubmission } from "@/lib/project-submissions";
+import {
+  MAX_PROJECT_FILE_BYTES,
+  MAX_PROJECT_FILE_LABEL,
+  MAX_PROJECT_FILES,
+  PROJECT_FILE_ACCEPT,
+  resolveProjectFileType,
+  type ProjectBrief,
+  type ProjectSubmission,
+} from "@/lib/project-submissions";
 import { safeExternalUrl } from "@/lib/safe-html";
 import { studentProjectCategoryLabel } from "@/lib/student-projects";
-import { FeedbackThread, FileGallery, StatusBadge, postProjectAction, submittedLabel } from "./project-submission-parts";
+import {
+  FeedbackThread,
+  FileGallery,
+  StatusBadge,
+  VersionHistory,
+  postProjectAction,
+  submittedLabel,
+  uploadProjectFile,
+} from "./project-submission-parts";
 import buttons from "./mentor-student-projects.module.css";
 import styles from "./project-submissions.module.css";
 
@@ -26,11 +42,13 @@ function matches(project: ProjectSubmission, filter: Filter) {
 
 function SubmissionCard({
   project,
+  brief,
   traderId,
   highlighted,
   onChanged,
 }: {
   project: ProjectSubmission;
+  brief?: ProjectBrief;
   traderId: string;
   highlighted: boolean;
   onChanged: (message?: string) => void;
@@ -40,7 +58,46 @@ function SubmissionCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [checks, setChecks] = useState<Record<string, boolean | undefined>>({});
+  const [files, setFiles] = useState<File[]>([]);
+  const [status, setStatus] = useState("");
+  const fileInput = useRef<HTMLInputElement>(null);
   const ref = useRef<HTMLElement>(null);
+  const checklistItems = brief?.checklist ?? [];
+
+  function addFiles(list: FileList | null) {
+    if (!list) return;
+    setError("");
+    const next = [...files];
+    for (const file of Array.from(list)) {
+      if (!resolveProjectFileType(file)) {
+        setError(`“${file.name}” can't be attached. Use PDF, pictures, videos, Office files, text, CSV, ZIP, RAR or 7z.`);
+        continue;
+      }
+      if (file.size > MAX_PROJECT_FILE_BYTES) {
+        setError(`“${file.name}” is bigger than ${MAX_PROJECT_FILE_LABEL}.`);
+        continue;
+      }
+      next.push(file);
+    }
+    setFiles(next.slice(0, MAX_PROJECT_FILES));
+    if (fileInput.current) fileInput.current.value = "";
+  }
+
+  async function uploadAll(): Promise<string[]> {
+    const paths: string[] = [];
+    for (const [index, file] of files.entries()) {
+      setStatus(`Uploading file ${index + 1} of ${files.length}…`);
+      paths.push(
+        await uploadProjectFile(traderId, file, {
+          feedbackProjectId: project.id,
+          onProgress: (percent) => setStatus(`Uploading file ${index + 1} of ${files.length} (${file.name}) · ${percent}%`),
+        }),
+      );
+    }
+    setStatus("");
+    return paths;
+  }
 
   useEffect(() => {
     if (highlighted) ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -59,14 +116,47 @@ function SubmissionCard({
     return true;
   }
 
+  async function withFiles(payload: Record<string, unknown>, done: string) {
+    setBusy(true);
+    setError("");
+    let filePaths: string[] = [];
+    try {
+      filePaths = await uploadAll();
+    } catch (err) {
+      setBusy(false);
+      setStatus("");
+      setError(err instanceof Error ? err.message : "A file didn't upload. Please try again.");
+      return false;
+    }
+    const ok = await run({ ...payload, filePaths }, done);
+    if (ok) {
+      setFeedback("");
+      setFiles([]);
+      setChecks({});
+    }
+    return ok;
+  }
+
   async function mark(verdict: "approved" | "needs_changes") {
-    if (verdict === "needs_changes" && !feedback.trim()) {
+    const unmarked = checklistItems.filter((item) => checks[item] === undefined);
+    if (checklistItems.length && unmarked.length) {
+      setError(`Tick ✓ or ✗ for every checklist point first (${unmarked.length} left).`);
+      return;
+    }
+    const failed = checklistItems.some((item) => checks[item] === false);
+    if (verdict === "needs_changes" && !feedback.trim() && !failed) {
       setError("Write what the student should change, then press Needs changes.");
       return;
     }
-    if (await run({ action: "review", verdict, body: feedback }, verdict === "approved" ? `“${project.title}” approved. The student has been told.` : `Sent back to ${project.student_name} with your feedback.`)) {
-      setFeedback("");
-    }
+    await withFiles(
+      {
+        action: "review",
+        verdict,
+        body: feedback,
+        checklist: checklistItems.map((item) => ({ item, passed: checks[item] === true })),
+      },
+      verdict === "approved" ? `“${project.title}” approved. The student has been told.` : `Sent back to ${project.student_name} with your feedback.`,
+    );
   }
 
   async function showcase(next: { published?: boolean; showOnWebsite?: boolean; featured?: boolean }) {
@@ -92,6 +182,7 @@ function SubmissionCard({
             {project.student_name} · {studentProjectCategoryLabel(project.category)} · {submittedLabel(project.submitted_at)}
             {project.files.length ? ` · ${project.files.length} file${project.files.length === 1 ? "" : "s"}` : ""}
           </p>
+          {project.brief_title ? <span className={styles.briefTag}>📋 {project.brief_title}</span> : null}
         </div>
         <div className={styles.badges}>
           <StatusBadge status={project.review_status} />
@@ -112,7 +203,32 @@ function SubmissionCard({
             </div>
           ) : null}
           <FileGallery files={project.files} />
+          <VersionHistory versions={project.versions} />
           <FeedbackThread messages={project.messages} />
+          {checklistItems.length ? (
+            <div className={styles.toggles}>
+              <p className={styles.threadTitle}>Marking checklist</p>
+              {checklistItems.map((item) => (
+                <div className={styles.checkRow} key={item}>
+                  <button
+                    className={`${styles.checkToggle} ${checks[item] === true ? styles.checkToggleOn : ""}`}
+                    onClick={() => setChecks((prev) => ({ ...prev, [item]: true }))}
+                    type="button"
+                  >
+                    ✓
+                  </button>
+                  <button
+                    className={`${styles.checkToggle} ${checks[item] === false ? styles.checkToggleOff : ""}`}
+                    onClick={() => setChecks((prev) => ({ ...prev, [item]: false }))}
+                    type="button"
+                  >
+                    ✗
+                  </button>
+                  <span>{item}</span>
+                </div>
+              ))}
+            </div>
+          ) : null}
           <label className={styles.label}>
             Your feedback
             <span className={styles.hint}>
@@ -122,19 +238,33 @@ function SubmissionCard({
             </span>
             <textarea className={styles.input} maxLength={5000} onChange={(e) => setFeedback(e.target.value)} rows={4} style={{ resize: "vertical" }} value={feedback} />
           </label>
+          <label className={styles.label}>
+            Attach files to your feedback
+            <span className={styles.hint}>Optional. e.g. a marked-up chart, a PDF or a short screen recording.</span>
+            <input accept={PROJECT_FILE_ACCEPT} className={styles.input} multiple onChange={(e) => addFiles(e.target.files)} ref={fileInput} type="file" />
+          </label>
+          {files.length ? (
+            <div className={styles.pickedList}>
+              {files.map((file, index) => (
+                <div className={styles.picked} key={`${file.name}-${index}`}>
+                  <span>⬆ {file.name}</span>
+                  <button className={styles.linkDanger} onClick={() => setFiles((prev) => prev.filter((_, i) => i !== index))} type="button">Remove</button>
+                </div>
+              ))}
+            </div>
+          ) : null}
           <div className={styles.actions}>
             <button className={buttons.primary} disabled={busy} onClick={() => void mark("approved")} type="button">✓ Approve</button>
             <button className={buttons.ghost} disabled={busy} onClick={() => void mark("needs_changes")} type="button">Needs changes</button>
             <button
               className={buttons.ghost}
-              disabled={busy || !feedback.trim()}
-              onClick={async () => {
-                if (await run({ action: "message", body: feedback }, `Message sent to ${project.student_name}.`)) setFeedback("");
-              }}
+              disabled={busy || (!feedback.trim() && files.length === 0)}
+              onClick={() => void withFiles({ action: "message", body: feedback }, `Message sent to ${project.student_name}.`)}
               type="button"
             >
               Send as message only
             </button>
+            {status ? <span className={styles.status}>{status}</span> : null}
           </div>
           <div className={styles.toggles}>
             <p className={styles.threadTitle}>Show this project</p>
@@ -179,10 +309,12 @@ function SubmissionCard({
 export function MentorProjectSubmissions({
   traderId,
   projects,
+  briefs,
   focusProjectId,
 }: {
   traderId: string;
   projects: ProjectSubmission[];
+  briefs: ProjectBrief[];
   focusProjectId?: string | null;
 }) {
   const router = useRouter();
@@ -217,6 +349,7 @@ export function MentorProjectSubmissions({
       ) : (
         visible.map((project) => (
           <SubmissionCard
+            brief={briefs.find((brief) => brief.id === project.brief_id)}
             highlighted={project.id === focusProjectId}
             key={project.id}
             onChanged={(message) => { if (message) setNotice(message); router.refresh(); }}

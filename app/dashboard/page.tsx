@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, CheckCircle2, Clock3, Users } from "lucide-react";
+import { BookOpen, CheckCircle2, Clock3, FolderKanban, Users } from "lucide-react";
 import { DashboardAnnouncementsPanel } from "@/components/dashboard-announcements-panel";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { PwaInstallCard } from "@/components/pwa-install-card";
@@ -9,6 +9,7 @@ import { ChartSignalCards } from "@/components/chart-signal-cards";
 import { loadLatestChartSignals } from "@/lib/chart-signal-feed";
 import { loadAcademyProgressPulse } from "@/lib/academy-progress-server";
 import { isPortalFeatureEnabled } from "@/lib/portal-features";
+import { countProjectsToMark } from "@/lib/project-submissions-server";
 import { getMentorWorkspace } from "@/lib/workspace";
 import styles from "./dashboard.module.css";
 
@@ -48,6 +49,11 @@ export default async function TraderDashboard() {
         workspace.accessModel,
       )
     : false;
+
+  const projectsEnabled = workspace
+    ? isPortalFeatureEnabled(workspace.studentPortalFeatures, "projects", workspace.accessModel)
+    : false;
+  const projectsToMark = traderId && projectsEnabled ? await countProjectsToMark(traderId) : 0;
 
   if (supabase && traderId) {
     const [students, verified, pending, courses, applications, announcementRows, groupRows, grantRows, pulseResult] = await Promise.all([
@@ -123,6 +129,19 @@ export default async function TraderDashboard() {
         <MetricCard icon={Clock3} label="Needs attention" note="Pending or manual review" value={stats.pending} />
         <MetricCard icon={BookOpen} label="Courses" note="Draft and published" value={stats.courses} />
       </section>
+
+      {projectsToMark > 0 ? (
+        <Link className={styles.projectsToMark} href="/dashboard/projects">
+          <FolderKanban size={20} />
+          <span>
+            <strong>
+              {projectsToMark} student project{projectsToMark === 1 ? "" : "s"} to mark
+            </strong>
+            <small>Submitted for marking or asking for help</small>
+          </span>
+          <em>Open →</em>
+        </Link>
+      ) : null}
 
       {workspace &&
       academyChartsEnabled(workspace.studentPortalFeatures) &&

@@ -31,6 +31,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { MessagesUnreadDot } from "@/components/messages-unread-dot";
 import { NotificationBell } from "@/components/notification-bell";
 import { usePortalFeatures } from "@/components/portal-features-context";
+import { ProjectsToMarkBadge } from "@/components/projects-to-mark-badge";
 import { PwaRegistrar } from "@/components/pwa-registrar";
 import { MENTOR_NAV_FEATURE_BY_HREF } from "@/lib/portal-features";
 import styles from "./dashboard-shell.module.css";
@@ -144,6 +145,9 @@ export function DashboardShell({
         {label}
         {href === "/dashboard/messages" ? (
           <MessagesUnreadDot traderId={traderId} />
+        ) : null}
+        {href === "/dashboard/projects" && mode !== "admin" ? (
+          <ProjectsToMarkBadge traderId={traderId} />
         ) : null}
       </Link>
     ));

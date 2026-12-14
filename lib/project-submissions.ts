@@ -90,17 +90,48 @@ export interface ProjectFile {
   kind: "image" | "video" | "file";
 }
 
+export interface ChecklistResult {
+  item: string;
+  passed: boolean;
+}
+
 export interface ProjectMessage {
   id: string;
   author_role: "mentor" | "student";
   author_name: string;
   body: string;
   verdict: "approved" | "needs_changes" | null;
+  checklist: ChecklistResult[] | null;
+  files: ProjectFile[];
+  created_at: string;
+}
+
+export interface ProjectVersion {
+  version: number;
+  title: string;
+  description: string | null;
+  live_url: string | null;
+  github_url: string | null;
+  review_status: string | null;
+  submitted_at: string | null;
+  files: ProjectFile[];
+}
+
+export interface ProjectBrief {
+  id: string;
+  title: string;
+  instructions: string;
+  course_id: string | null;
+  course_title: string | null;
+  due_at: string | null;
+  checklist: string[];
+  status: "open" | "closed";
   created_at: string;
 }
 
 export interface ProjectSubmission {
   id: string;
+  student_user_id: string;
   title: string;
   student_name: string;
   description: string | null;
@@ -115,8 +146,44 @@ export interface ProjectSubmission {
   featured: boolean;
   submitted_at: string | null;
   created_at: string;
+  brief_id: string | null;
+  brief_title: string | null;
   files: ProjectFile[];
   messages: ProjectMessage[];
+  versions: ProjectVersion[];
+}
+
+export const MAX_CHECKLIST_ITEMS = 20;
+
+/** Clean a mentor's marking checklist: one item per line, trimmed, no blanks or repeats. */
+export function normalizeChecklist(items: unknown): string[] {
+  const list = Array.isArray(items) ? items : String(items ?? "").split("\n");
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of list) {
+    const item = String(raw ?? "").replace(/\s+/g, " ").trim().slice(0, 200);
+    const key = item.toLowerCase();
+    if (!item || seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+    if (out.length >= MAX_CHECKLIST_ITEMS) break;
+  }
+  return out;
+}
+
+/** A file a mentor attaches to feedback lives under <academy>/feedback/<project>/. */
+export function isMentorFeedbackFilePath(traderId: string, projectId: string, path: unknown): path is string {
+  if (typeof path !== "string" || path.length > 400) return false;
+  if (path.includes("..") || path.includes("//") || path.includes("\\")) return false;
+  const prefix = `${traderId}/feedback/${projectId}/`;
+  return path.startsWith(prefix) && path.length > prefix.length;
+}
+
+export function dueLabel(iso: string | null): string {
+  if (!iso) return "";
+  const due = new Date(iso);
+  const text = due.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  return due.getTime() < Date.now() ? `Was due ${text}` : `Due ${text}`;
 }
 
 /**

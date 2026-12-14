@@ -7,7 +7,10 @@ import {
   MAX_PROJECT_FILES,
   PROJECT_FILE_TYPES,
   PROJECT_FILES_BUCKET,
+  MAX_CHECKLIST_ITEMS,
+  isMentorFeedbackFilePath,
   isStudentProjectFilePath,
+  normalizeChecklist,
   safeProjectFileName,
 } from "@/lib/project-submissions";
 import { mentorUserIds, requireProjectsCaller, type ProjectsCaller } from "@/lib/project-submissions-server";
@@ -28,11 +31,14 @@ const schema = z.discriminatedUnion("action", [
     fileName: z.string().min(1).max(200),
     contentType: z.string().max(200),
     sizeBytes: z.number().int().positive(),
+    // Mentors attach files to feedback on a project.
+    feedbackProjectId: uuid.optional(),
   }),
   z.object({
     action: z.literal("submit"),
     traderId: uuid,
     projectId: uuid.optional(),
+    briefId: uuid.nullable().optional(),
     title: z.string().max(200),
     description: z.string().max(5000).optional().default(""),
     category: z.string().max(200).optional().default(""),
@@ -44,14 +50,37 @@ const schema = z.discriminatedUnion("action", [
     note: z.string().max(5000).optional().default(""),
   }),
   z.object({ action: z.literal("consent"), traderId: uuid, projectId: uuid, consent: z.boolean() }),
-  z.object({ action: z.literal("message"), traderId: uuid, projectId: uuid, body: z.string().max(5000) }),
+  z.object({
+    action: z.literal("message"),
+    traderId: uuid,
+    projectId: uuid,
+    body: z.string().max(5000),
+    filePaths: z.array(z.string().max(400)).max(MAX_PROJECT_FILES).default([]),
+  }),
   z.object({
     action: z.literal("review"),
     traderId: uuid,
     projectId: uuid,
     verdict: z.enum(["approved", "needs_changes"]),
     body: z.string().max(5000).optional().default(""),
+    filePaths: z.array(z.string().max(400)).max(MAX_PROJECT_FILES).default([]),
+    checklist: z
+      .array(z.object({ item: z.string().max(200), passed: z.boolean() }))
+      .max(MAX_CHECKLIST_ITEMS)
+      .default([]),
   }),
+  z.object({
+    action: z.literal("brief_save"),
+    traderId: uuid,
+    briefId: uuid.optional(),
+    title: z.string().max(200),
+    instructions: z.string().max(10000).optional().default(""),
+    courseId: uuid.nullable().optional(),
+    dueAt: z.string().max(40).nullable().optional(),
+    checklist: z.array(z.string().max(200)).max(50).default([]),
+    status: z.enum(["open", "closed"]).default("open"),
+  }),
+  z.object({ action: z.literal("brief_delete"), traderId: uuid, briefId: uuid }),
   z.object({
     action: z.literal("showcase"),
     traderId: uuid,
@@ -67,12 +96,21 @@ type ProjectRow = {
   id: string;
   trader_id: string;
   student_user_id: string | null;
+  brief_id: string | null;
   title: string;
   student_name: string;
+  description: string | null;
+  category: string | null;
+  live_url: string | null;
+  github_url: string | null;
   review_status: string | null;
   showcase_consent: boolean;
   file_paths: string[] | null;
+  submitted_at: string | null;
 };
+
+const PROJECT_ROW =
+  "id,trader_id,student_user_id,brief_id,title,student_name,description,category,live_url,github_url,review_status,showcase_consent,file_paths,submitted_at";
 
 function fail(error: string, status = 400) {
   return NextResponse.json({ error }, { status });
@@ -83,7 +121,7 @@ async function loadProject(traderId: string, projectId: string): Promise<Project
   if (!admin) return null;
   const { data } = await admin
     .from("student_projects")
-    .select("id,trader_id,student_user_id,title,student_name,review_status,showcase_consent,file_paths")
+    .select(PROJECT_ROW)
     .eq("id", projectId)
     .eq("trader_id", traderId)
     .not("student_user_id", "is", null)
@@ -168,9 +206,19 @@ export async function POST(request: Request) {
       if (input.sizeBytes > MAX_PROJECT_FILE_BYTES) return fail(`Each file can be up to ${MAX_PROJECT_FILE_LABEL}.`);
       const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
       if (!supabaseUrl) return fail("Uploads are unavailable right now.", 503);
-      // Every person uploads into their own folder inside this academy; the
-      // storage rules only allow that folder.
-      const path = `${traderId}/${user.id}/${crypto.randomUUID()}-${safeProjectFileName(input.fileName, ext)}`;
+      const fileName = `${crypto.randomUUID()}-${safeProjectFileName(input.fileName, ext)}`;
+      let path: string;
+      if (input.feedbackProjectId) {
+        // Mentors attach files to feedback in the academy's feedback folder.
+        if (!isMentor) return fail("Only mentors can attach files to feedback.", 403);
+        const project = await loadProject(traderId, input.feedbackProjectId);
+        if (!project) return fail("Project not found.", 404);
+        path = `${traderId}/feedback/${project.id}/${fileName}`;
+      } else {
+        // Every student uploads into their own folder inside this academy; the
+        // storage rules only allow that folder.
+        path = `${traderId}/${user.id}/${fileName}`;
+      }
       return NextResponse.json({ bucket: PROJECT_FILES_BUCKET, path, uploadUrl: resumableUploadUrl(supabaseUrl) });
     }
 
@@ -190,6 +238,20 @@ export async function POST(request: Request) {
       }
       const description = input.description.trim() || null;
       const category = normalizeStudentProjectCategory(input.category);
+      let briefId: string | null = null;
+      if (input.briefId) {
+        const { data: brief } = await admin
+          .from("project_briefs")
+          .select("id,status")
+          .eq("id", input.briefId)
+          .eq("trader_id", traderId)
+          .maybeSingle();
+        if (!brief) return fail("That assignment is no longer available.");
+        if (brief.status !== "open" && !input.projectId) {
+          return fail("That assignment is closed. Ask your mentor if you still want to submit.");
+        }
+        briefId = brief.id as string;
+      }
       const reviewStatus = input.needsHelp ? "needs_help" : "submitted";
       const now = new Date().toISOString();
 
@@ -201,13 +263,31 @@ export async function POST(request: Request) {
         if (project.review_status === "approved") {
           return fail("This project is already approved. Send your mentor a message if you want to change it.");
         }
-        const removed = (project.file_paths ?? []).filter((path) => !filePaths.includes(path));
+        // Keep the version the mentor saw, so they can compare after a resubmit.
+        const { count: earlier } = await admin
+          .from("student_project_versions")
+          .select("id", { count: "exact", head: true })
+          .eq("project_id", project.id);
+        await admin.from("student_project_versions").insert({
+          project_id: project.id,
+          trader_id: traderId,
+          version: (earlier ?? 0) + 1,
+          title: project.title,
+          description: project.description,
+          category: project.category,
+          live_url: project.live_url,
+          github_url: project.github_url,
+          file_paths: project.file_paths ?? [],
+          review_status: project.review_status,
+          submitted_at: project.submitted_at,
+        });
         const { error } = await admin
           .from("student_projects")
           .update({
             title,
             description,
             category,
+            brief_id: briefId ?? project.brief_id,
             live_url: liveUrl,
             github_url: extraUrl,
             file_paths: filePaths,
@@ -221,8 +301,6 @@ export async function POST(request: Request) {
           .eq("trader_id", traderId)
           .eq("student_user_id", user.id);
         if (error) return fail("Could not save your project. Please try again.", 500);
-        const ownRemoved = removed.filter((path) => isStudentProjectFilePath(traderId, user.id, path));
-        if (ownRemoved.length) await admin.storage.from(PROJECT_FILES_BUCKET).remove(ownRemoved);
       } else {
         const name = await studentName(caller);
         const { data, error } = await admin
@@ -232,6 +310,7 @@ export async function POST(request: Request) {
             student_user_id: user.id,
             created_by: user.id,
             student_name: name,
+            brief_id: briefId,
             title,
             description,
             category,
@@ -245,7 +324,7 @@ export async function POST(request: Request) {
             featured: false,
             submitted_at: now,
           })
-          .select("id,trader_id,student_user_id,title,student_name,review_status,showcase_consent,file_paths")
+          .select(PROJECT_ROW)
           .single();
         if (error || !data) return fail("Could not submit your project. Please try again.", 500);
         project = data as ProjectRow;
@@ -291,23 +370,28 @@ export async function POST(request: Request) {
 
     case "message": {
       const body = input.body.trim();
-      if (!body) return fail("Write a message first.");
       const project = await loadProject(traderId, input.projectId);
       if (!project) return fail("Project not found.", 404);
       const asStudent = project.student_user_id === user.id;
       if (!asStudent && !isMentor) return fail("Project not found.", 404);
+      const files = asStudent ? [] : [...new Set(input.filePaths)];
+      if (files.some((path) => !isMentorFeedbackFilePath(traderId, project.id, path))) {
+        return fail("A file couldn't be used. Please upload it again.");
+      }
+      if (!body && files.length === 0) return fail("Write a message first.");
       const { error } = await admin.from("student_project_messages").insert({
         project_id: project.id,
         trader_id: traderId,
         author_id: user.id,
         author_role: asStudent ? "student" : "mentor",
         body,
+        file_paths: files,
       });
       if (error) return fail("Could not send your message. Please try again.", 500);
       if (asStudent) {
         await notifyMentors(caller, `${project.student_name} replied on “${project.title}”`, preview(body), project.id);
       } else {
-        await notifyStudent(project, `New feedback on “${project.title}”`, preview(body));
+        await notifyStudent(project, `New feedback on “${project.title}”`, preview(body || "Your mentor sent you a file."));
       }
       return NextResponse.json({ ok: true });
     }
@@ -317,7 +401,14 @@ export async function POST(request: Request) {
       const project = await loadProject(traderId, input.projectId);
       if (!project) return fail("Project not found.", 404);
       const body = input.body.trim();
-      if (input.verdict === "needs_changes" && !body) {
+      const files = [...new Set(input.filePaths)];
+      if (files.some((path) => !isMentorFeedbackFilePath(traderId, project.id, path))) {
+        return fail("A file couldn't be used. Please upload it again.");
+      }
+      const checklist = input.checklist
+        .map((row) => ({ item: row.item.replace(/\s+/g, " ").trim().slice(0, 200), passed: row.passed }))
+        .filter((row) => row.item);
+      if (input.verdict === "needs_changes" && !body && checklist.every((row) => row.passed)) {
         return fail("Tell the student what to change.");
       }
       const now = new Date().toISOString();
@@ -339,6 +430,8 @@ export async function POST(request: Request) {
         author_role: "mentor",
         body,
         verdict: input.verdict,
+        checklist: checklist.length ? checklist : null,
+        file_paths: files,
       });
       await notifyStudent(
         project,
@@ -375,6 +468,90 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true });
     }
 
+    case "brief_save": {
+      if (!isMentor) return fail("Only mentors can set assignments.", 403);
+      const title = input.title.replace(/\s+/g, " ").trim();
+      if (!title) return fail("Give the assignment a title.");
+      let courseId: string | null = null;
+      if (input.courseId) {
+        const { data: course } = await admin
+          .from("courses")
+          .select("id")
+          .eq("id", input.courseId)
+          .eq("trader_id", traderId)
+          .maybeSingle();
+        if (!course) return fail("That course isn't in this academy.");
+        courseId = course.id as string;
+      }
+      let dueAt: string | null = null;
+      if (input.dueAt) {
+        const due = new Date(input.dueAt);
+        if (Number.isNaN(due.getTime())) return fail("That due date isn't valid.");
+        dueAt = due.toISOString();
+      }
+      const row = {
+        title,
+        instructions: input.instructions.trim(),
+        course_id: courseId,
+        due_at: dueAt,
+        checklist: normalizeChecklist(input.checklist),
+        status: input.status,
+        updated_at: new Date().toISOString(),
+      };
+      if (input.briefId) {
+        const { data, error } = await admin
+          .from("project_briefs")
+          .update(row)
+          .eq("id", input.briefId)
+          .eq("trader_id", traderId)
+          .select("id");
+        if (error || !data?.length) return fail("Could not save the assignment. Please try again.", 500);
+        return NextResponse.json({ ok: true, briefId: input.briefId });
+      }
+      const { data, error } = await admin
+        .from("project_briefs")
+        .insert({ ...row, trader_id: traderId, created_by: user.id })
+        .select("id")
+        .single();
+      if (error || !data) return fail("Could not save the assignment. Please try again.", 500);
+      // Tell this academy's students there's a new assignment.
+      if (input.status === "open") {
+        const { data: students } = await admin
+          .from("student_applications")
+          .select("student_user_id")
+          .eq("trader_id", traderId)
+          .eq("status", "verified")
+          .not("student_user_id", "is", null)
+          .limit(2000);
+        const ids = [...new Set((students ?? []).map((s) => s.student_user_id as string))];
+        if (ids.length) {
+          await admin.from("notifications").insert(
+            ids.map((userId) => ({
+              user_id: userId,
+              trader_id: traderId,
+              type: "project_brief",
+              title: `New assignment: ${title}`,
+              body: preview(input.instructions) || null,
+              metadata: { briefId: data.id },
+            })),
+          );
+        }
+      }
+      return NextResponse.json({ ok: true, briefId: data.id });
+    }
+
+    case "brief_delete": {
+      if (!isMentor) return fail("Only mentors can delete assignments.", 403);
+      const { data, error } = await admin
+        .from("project_briefs")
+        .delete()
+        .eq("id", input.briefId)
+        .eq("trader_id", traderId)
+        .select("id");
+      if (error || !data?.length) return fail("Could not delete the assignment. Please try again.", 500);
+      return NextResponse.json({ ok: true });
+    }
+
     case "delete": {
       const project = await loadProject(traderId, input.projectId);
       if (!project) return fail("Project not found.", 404);
@@ -383,6 +560,21 @@ export async function POST(request: Request) {
       if (asStudent && !isMentor && project.review_status === "approved") {
         return fail("This project is approved. Ask your mentor if you want it removed.");
       }
+      const owner = project.student_user_id ?? "";
+      // Collect every file this project used (before the rows go), in its own folders only.
+      const [{ data: versionFiles }, { data: messageFiles }] = await Promise.all([
+        admin.from("student_project_versions").select("file_paths").eq("project_id", project.id),
+        admin.from("student_project_messages").select("file_paths").eq("project_id", project.id),
+      ]);
+      const files = [
+        ...new Set([
+          ...(project.file_paths ?? []),
+          ...(versionFiles ?? []).flatMap((row) => (row.file_paths as string[] | null) ?? []),
+          ...(messageFiles ?? []).flatMap((row) => (row.file_paths as string[] | null) ?? []),
+        ]),
+      ].filter(
+        (path) => isStudentProjectFilePath(traderId, owner, path) || isMentorFeedbackFilePath(traderId, project.id, path),
+      );
       const { data: deleted, error } = await admin
         .from("student_projects")
         .delete()
@@ -390,8 +582,6 @@ export async function POST(request: Request) {
         .eq("trader_id", traderId)
         .select("id");
       if (error || !deleted?.length) return fail("Could not delete the project. Please try again.", 500);
-      const owner = project.student_user_id ?? "";
-      const files = (project.file_paths ?? []).filter((path) => isStudentProjectFilePath(traderId, owner, path));
       if (files.length) await admin.storage.from(PROJECT_FILES_BUCKET).remove(files);
       return NextResponse.json({ ok: true });
     }
