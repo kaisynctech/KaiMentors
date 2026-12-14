@@ -14,6 +14,7 @@ import {
   studentProjectCategorySuggestions,
   type StudentProject,
 } from "@/lib/student-projects";
+import styles from "./mentor-student-projects.module.css";
 import { safeExternalUrl } from "@/lib/safe-html";
 
 function ProjectForm({
@@ -94,10 +95,10 @@ function ProjectForm({
         </label>
       </div>
       <div style={{ display: "flex", gap: "0.75rem", marginTop: "0.5rem" }}>
-        <button type="submit" className="btn primary" disabled={loading} style={{ opacity: loading ? 0.6 : 1 }}>
+        <button type="submit" className={styles.primary} disabled={loading}>
           {loading ? "Saving…" : "Save project"}
         </button>
-        <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>
+        <button type="button" className={styles.ghost} onClick={onCancel}>Cancel</button>
       </div>
     </form>
   );
@@ -154,7 +155,7 @@ export function MentorStudentProjects({ projects }: { projects: StudentProject[]
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <p style={{ margin: 0, color: "var(--muted)" }}>{projects.length} project{projects.length !== 1 ? "s" : ""}</p>
         {!showForm && !editing && (
-          <button className="btn primary" onClick={() => setShowForm(true)}>+ New project</button>
+          <button className={styles.primary} onClick={() => setShowForm(true)}>+ New project</button>
         )}
       </div>
 
@@ -224,18 +225,16 @@ export function MentorStudentProjects({ projects }: { projects: StudentProject[]
               </div>
 
               <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
-                <button className="btn ghost" style={{ fontSize: "0.8rem", padding: "4px 12px" }} onClick={() => setEditing(p)}>Edit</button>
+                <button className={`${styles.ghost} ${styles.small}`} onClick={() => setEditing(p)}>Edit</button>
                 <button
-                  className="btn ghost"
-                  style={{ fontSize: "0.8rem", padding: "4px 12px" }}
+                  className={`${styles.ghost} ${styles.small}`}
                   disabled={isPending}
                   onClick={() => handleTogglePublished(p.id, p.published)}
                 >
                   {p.published ? "Unpublish" : "Publish"}
                 </button>
                 <button
-                  className="btn ghost"
-                  style={{ fontSize: "0.8rem", padding: "4px 12px" }}
+                  className={`${styles.ghost} ${styles.small}`}
                   disabled={isPending}
                   onClick={() => handleToggleFeatured(p.id, p.featured)}
                 >
@@ -243,13 +242,13 @@ export function MentorStudentProjects({ projects }: { projects: StudentProject[]
                 </button>
                 {confirmDelete === p.id ? (
                   <>
-                    <button className="btn" style={{ fontSize: "0.8rem", padding: "4px 12px", background: "#dc2626", color: "#fff", border: "none", borderRadius: 6, cursor: "pointer" }} disabled={isPending} onClick={() => handleDelete(p.id)}>
+                    <button className={`${styles.ghost} ${styles.small} ${styles.danger}`} disabled={isPending} onClick={() => handleDelete(p.id)}>
                       Confirm delete
                     </button>
-                    <button className="btn ghost" style={{ fontSize: "0.8rem", padding: "4px 12px" }} onClick={() => setConfirmDelete(null)}>Cancel</button>
+                    <button className={`${styles.ghost} ${styles.small}`} onClick={() => setConfirmDelete(null)}>Cancel</button>
                   </>
                 ) : (
-                  <button className="btn ghost" style={{ fontSize: "0.8rem", padding: "4px 12px", color: "#dc2626" }} onClick={() => setConfirmDelete(p.id)}>Delete</button>
+                  <button className={`${styles.ghost} ${styles.small} ${styles.dangerText}`} onClick={() => setConfirmDelete(p.id)}>Delete</button>
                 )}
               </div>
             </>
