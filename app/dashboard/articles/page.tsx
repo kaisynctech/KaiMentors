@@ -3,7 +3,13 @@ import { DashboardShell } from "@/components/dashboard-shell";
 import { MentorMarketArticles } from "@/components/mentor-market-articles";
 import { getGoldBrief } from "@/lib/fxstreet-gold";
 import { isPortalFeatureEnabled } from "@/lib/portal-features";
-import { academyPublishesExternalNews, marketNotesTabLabel, type MarketArticle } from "@/lib/market-articles";
+import {
+  academyPublishesExternalNews,
+  articleKindFor,
+  MARKET_ARTICLE_COLUMNS,
+  marketNotesTabLabel,
+  type MarketArticle,
+} from "@/lib/market-articles";
 import { getMentorWorkspace } from "@/lib/workspace";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +33,7 @@ export default async function MentorArticlesPage() {
   const [{ data: rows }, gold] = await Promise.all([
     supabase
       .from("market_articles")
-      .select("id,title,yesterday,today,published,published_at,created_at")
+      .select(MARKET_ARTICLE_COLUMNS)
       .eq("trader_id", traderId)
       .order("created_at", { ascending: false }),
     showNews ? getGoldBrief() : Promise.resolve(null),
@@ -39,7 +45,7 @@ export default async function MentorArticlesPage() {
       description={
         showNews
           ? `${notesLabel} are the morning posts. News is what FXStreet is reporting on gold.`
-          : "Publish articles for the website and the student portal."
+          : "Write articles for your website and your students."
       }
       title="Articles"
       userLabel={displayName}
@@ -47,7 +53,12 @@ export default async function MentorArticlesPage() {
       portalName={portal.portal_name}
       portalSlug={portal.slug}
     >
-      <MentorMarketArticles articles={(rows ?? []) as MarketArticle[]} gold={gold} notesLabel={notesLabel} />
+      <MentorMarketArticles
+        articles={(rows ?? []) as MarketArticle[]}
+        gold={gold}
+        kind={articleKindFor(portal.slug)}
+        notesLabel={notesLabel}
+      />
     </DashboardShell>
   );
 }

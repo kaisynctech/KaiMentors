@@ -470,20 +470,48 @@
       .replace(/"/g, "&quot;");
   }
 
+  function paragraphs(text) {
+    return String(text || "")
+      .split(/\n\s*\n/)
+      .map(function (part) { return part.trim(); })
+      .filter(Boolean)
+      .map(function (part) {
+        return '<p style="margin:0 0 0.9rem;white-space:pre-wrap;line-height:1.7;color:var(--text-muted,#9B98B8)">' + escapeHtml(part) + "</p>";
+      })
+      .join("");
+  }
+
+  function minutes(text) {
+    var words = String(text || "").trim().split(/\s+/).filter(Boolean).length;
+    return Math.max(1, Math.round(words / 200));
+  }
+
   function render(data) {
     var articles = Array.isArray(data.articles) ? data.articles : [];
     root.innerHTML = articles.length
-      ? articles.map(function (article) {
+      ? articles.map(function (article, index) {
           var when = article.published_at
             ? new Date(article.published_at).toLocaleDateString("en-ZA", { year: "numeric", month: "long", day: "numeric" })
             : "";
+          var isNote = article.kind !== "article";
+          var meta = when + (isNote ? "" : (when ? " · " : "") + minutes(article.body) + " min read");
+          var content = isNote
+            ? '<h3 style="margin:1rem 0 0.25rem;font-size:0.85rem;color:var(--cyan,#00C4D8)">Yesterday</h3>' +
+              '<p style="margin:0;white-space:pre-wrap;color:var(--text-muted,#9B98B8)">' + escapeHtml(article.yesterday) + "</p>" +
+              '<h3 style="margin:1rem 0 0.25rem;font-size:0.85rem;color:var(--cyan,#00C4D8)">Today</h3>' +
+              '<p style="margin:0;white-space:pre-wrap;color:var(--text-muted,#9B98B8)">' + escapeHtml(article.today) + "</p>"
+            : (article.summary
+                ? '<p style="margin:0.7rem 0 0;line-height:1.6">' + escapeHtml(article.summary) + "</p>"
+                : "") +
+              '<details class="ksi-article-more" style="margin-top:0.9rem"' + (articles.length === 1 || index === 0 && !article.summary ? " open" : "") + ">" +
+              '<summary style="cursor:pointer;font-weight:700;color:var(--cyan,#00C4D8);margin-bottom:0.8rem">Read article</summary>' +
+              paragraphs(article.body) +
+              "</details>";
           return '<article style="border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.25rem 1.4rem;margin-bottom:1rem;background:var(--surface,#0A0A0F)">' +
-            (when ? '<p style="margin:0;font-size:0.75rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-muted,#9B98B8)">' + escapeHtml(when) + "</p>" : "") +
+            (meta ? '<p style="margin:0;font-size:0.75rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-muted,#9B98B8)">' + escapeHtml(meta) + "</p>" : "") +
             '<h2 style="margin:0.4rem 0 0;font-size:1.25rem">' + escapeHtml(article.title) + "</h2>" +
-            '<h3 style="margin:1rem 0 0.25rem;font-size:0.85rem;color:var(--cyan,#00C4D8)">Yesterday</h3>' +
-            '<p style="margin:0;white-space:pre-wrap;color:var(--text-muted,#9B98B8)">' + escapeHtml(article.yesterday) + "</p>" +
-            '<h3 style="margin:1rem 0 0.25rem;font-size:0.85rem;color:var(--cyan,#00C4D8)">Today</h3>' +
-            '<p style="margin:0;white-space:pre-wrap;color:var(--text-muted,#9B98B8)">' + escapeHtml(article.today) + "</p></article>";
+            content +
+            "</article>";
         }).join("")
       : '<p style="color:var(--text-muted,#9B98B8)">No articles yet.</p>';
   }

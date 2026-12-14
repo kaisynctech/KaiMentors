@@ -1,0 +1,176 @@
+.wrapper { display: grid; gap: 1.25rem; width: 100%; max-width: 760px; }
+
+.intro { margin: 0; color: var(--text-muted); font-size: 0.9rem; line-height: 1.55; }
+
+.actionRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.count { margin: 0; font-size: 0.85rem; color: var(--text-muted); }
+
+.primaryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1.05rem;
+  border-radius: 999px;
+  background: #111314;
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+}
+.primaryBtn:disabled { opacity: 0.6; cursor: not-allowed; }
+.ghostBtn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.42rem 0.95rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text-primary);
+}
+.ghostBtn:hover { border-color: #111314; }
+.ghostBtn:disabled { opacity: 0.6; cursor: not-allowed; }
+.dangerBtn {
+  background: var(--destructive, #dc2626);
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  padding: 0.42rem 0.95rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.linkBtn {
+  background: none;
+  border: none;
+  padding: 0.42rem 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--destructive, #dc2626);
+  cursor: pointer;
+}
+
+.notice {
+  margin: 0;
+  padding: 0.65rem 0.9rem;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  background: #ecfdf3;
+  color: #166534;
+}
+.error {
+  margin: 0;
+  padding: 0.65rem 0.9rem;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.form {
+  background: var(--surface, #fff);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 0.75rem);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+.formTitle { margin: 0; font-size: 1rem; font-weight: 800; }
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.form input:not([type="checkbox"]),
+.form textarea {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.55rem 0.75rem;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--text-primary);
+  background: var(--background, #fff);
+  outline: none;
+  width: 100%;
+  box-sizing: border-box;
+}
+.form textarea { resize: vertical; line-height: 1.55; }
+.form input:focus,
+.form textarea:focus { border-color: #111314; box-shadow: 0 0 0 3px rgba(17, 19, 20, 0.08); }
+.hint { font-size: 0.75rem; font-weight: 400; color: var(--text-muted); }
+.checkRow {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0.55rem !important;
+  font-weight: 500 !important;
+}
+.checkRow input { width: 1rem; height: 1rem; accent-color: #111314; }
+.formActions { display: flex; gap: 0.5rem; justify-content: flex-end; flex-wrap: wrap; }
+
+.list { display: grid; gap: 0.85rem; }
+.empty {
+  margin: 0;
+  padding: 2rem 1rem;
+  text-align: center;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md, 0.75rem);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.card {
+  background: var(--surface, #fff);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 0.75rem);
+  padding: 1.1rem 1.2rem;
+  display: grid;
+  gap: 0.55rem;
+}
+.cardHead { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.cardTitle { margin: 0; font-size: 1.02rem; font-weight: 750; line-height: 1.35; }
+.meta { margin: 0; font-size: 0.76rem; color: var(--text-muted); }
+.pill {
+  flex-shrink: 0;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.pillLive { background: #dcfce7; color: #166534; }
+.pillDraft { background: #f1f5f9; color: #475569; }
+.summary { margin: 0; font-size: 0.9rem; color: var(--text-primary); line-height: 1.5; }
+.sectionLabel {
+  margin: 0.25rem 0 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.bodyText {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  color: var(--text-primary);
+}
+.clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cardActions { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; margin-top: 0.25rem; }
+.confirmText { font-size: 0.8rem; color: var(--text-muted); margin-right: 0.2rem; }

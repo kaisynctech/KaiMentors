@@ -43,7 +43,7 @@ export async function GET(request: Request) {
   const [{ data, error }, gold] = await Promise.all([
     admin
       .from("market_articles")
-      .select("id,title,yesterday,today,published_at")
+      .select("id,kind,title,summary,body,yesterday,today,published_at")
       .eq("trader_id", portal.trader_id)
       .eq("published", true)
       .order("published_at", { ascending: false })
