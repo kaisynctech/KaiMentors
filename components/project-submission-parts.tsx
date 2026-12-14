@@ -1,7 +1,10 @@
 "use client";
 
-import type { ProjectFile, ProjectMessage, ProjectReviewStatus } from "@/lib/project-submissions";
-import { reviewStatusLabel } from "@/lib/project-submissions";
+import { useState } from "react";
+import type { ProjectFile, ProjectMessage, ProjectReviewStatus, ProjectVersion } from "@/lib/project-submissions";
+import { reviewStatusLabel, resolveProjectFileType } from "@/lib/project-submissions";
+import { safeExternalUrl } from "@/lib/safe-html";
+import { storageUploadErrorMessage, uploadDirectToStorage } from "@/lib/tus-direct-upload";
 import styles from "./project-submissions.module.css";
 
 export async function postProjectAction<T = { ok: true }>(
@@ -74,6 +77,92 @@ function when(iso: string) {
   return new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
+/**
+ * Upload one file for a project in resumable chunks. Students upload into
+ * their own folder; mentors pass feedbackProjectId to attach it to feedback.
+ */
+export async function uploadProjectFile(
+  traderId: string,
+  file: File,
+  options: { feedbackProjectId?: string; onProgress?: (percent: number) => void } = {},
+): Promise<string> {
+  const contentType = resolveProjectFileType(file);
+  const start = await postProjectAction<{ bucket: string; path: string; uploadUrl: string }>({
+    action: "upload",
+    traderId,
+    fileName: file.name,
+    contentType,
+    sizeBytes: file.size,
+    feedbackProjectId: options.feedbackProjectId,
+  });
+  if (start.error || !start.path) throw new Error(start.error ?? "Upload failed.");
+  try {
+    await uploadDirectToStorage({
+      file,
+      uploadUrl: start.uploadUrl,
+      bucketName: start.bucket,
+      objectName: start.path,
+      contentType,
+      onProgress: options.onProgress,
+    });
+  } catch (err) {
+    const message = storageUploadErrorMessage(err);
+    throw new Error(/video/i.test(message) ? `“${file.name}” didn't upload. Please try again.` : message);
+  }
+  return start.path;
+}
+
+export function ChecklistView({ items }: { items: { item: string; passed: boolean }[] }) {
+  if (items.length === 0) return null;
+  return (
+    <ul className={styles.checklist}>
+      {items.map((row) => (
+        <li className={row.passed ? styles.checkPass : styles.checkFail} key={row.item}>
+          <span aria-hidden="true">{row.passed ? "✓" : "✗"}</span> {row.item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function VersionHistory({ versions }: { versions: ProjectVersion[] }) {
+  const [open, setOpen] = useState(false);
+  if (versions.length === 0) return null;
+  return (
+    <div className={styles.versions}>
+      <button className={styles.linkButton} onClick={() => setOpen((value) => !value)} type="button">
+        {open ? "Hide earlier versions" : `Earlier versions (${versions.length})`}
+      </button>
+      {open
+        ? versions.map((version) => {
+            const live = safeExternalUrl(version.live_url);
+            const extra = safeExternalUrl(version.github_url);
+            return (
+              <div className={styles.version} key={version.version}>
+                <div className={styles.msgHead}>
+                  <strong>Version {version.version}</strong>
+                  {version.submitted_at ? <span>{submittedLabel(version.submitted_at)}</span> : null}
+                  {version.review_status && version.review_status in BADGE_CLASS ? (
+                    <StatusBadge status={version.review_status as ProjectReviewStatus} />
+                  ) : null}
+                </div>
+                {version.title ? <p className={styles.msgBody}><strong>{version.title}</strong></p> : null}
+                {version.description ? <p className={styles.msgBody}>{version.description}</p> : null}
+                {live || extra ? (
+                  <div className={styles.links}>
+                    {live ? <a href={live} rel="noopener noreferrer" target="_blank">Main link ↗</a> : null}
+                    {extra ? <a href={extra} rel="noopener noreferrer" target="_blank">Extra link ↗</a> : null}
+                  </div>
+                ) : null}
+                <FileGallery files={version.files} />
+              </div>
+            );
+          })
+        : null}
+    </div>
+  );
+}
+
 export function FeedbackThread({ messages }: { messages: ProjectMessage[] }) {
   if (messages.length === 0) return null;
   return (
@@ -86,7 +175,9 @@ export function FeedbackThread({ messages }: { messages: ProjectMessage[] }) {
             <span>{when(message.created_at)}</span>
             {message.verdict ? <StatusBadge status={message.verdict} /> : null}
           </div>
+          {message.checklist?.length ? <ChecklistView items={message.checklist} /> : null}
           {message.body ? <p className={styles.msgBody}>{message.body}</p> : null}
+          <FileGallery files={message.files} />
         </div>
       ))}
     </div>

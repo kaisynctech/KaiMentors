@@ -1,8 +1,13 @@
 import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard-shell";
+import { MentorProjectBriefs } from "@/components/mentor-project-briefs";
 import { MentorProjectSubmissions } from "@/components/mentor-project-submissions";
 import { MentorStudentProjects } from "@/components/mentor-student-projects";
-import { loadProjectSubmissions } from "@/lib/project-submissions-server";
+import {
+  loadAcademyStudents,
+  loadProjectBriefs,
+  loadProjectSubmissions,
+} from "@/lib/project-submissions-server";
 import { isPortalFeatureEnabled } from "@/lib/portal-features";
 import type { StudentProject } from "@/lib/student-projects";
 import { getMentorWorkspace } from "@/lib/workspace";
@@ -12,7 +17,7 @@ export const dynamic = "force-dynamic";
 export default async function MentorProjectsPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ project?: string }>;
+  searchParams?: Promise<{ project?: string; brief?: string }>;
 }) {
   const query = await searchParams;
   const workspace = await getMentorWorkspace();
@@ -28,7 +33,7 @@ export default async function MentorProjectsPage({
   }
   const { supabase, traderId, displayName, portal } = workspace;
 
-  const [{ data: rows }, submissions] = await Promise.all([
+  const [{ data: rows }, submissions, briefs, students, { data: courseRows }] = await Promise.all([
     supabase
       .from("student_projects")
       .select(
@@ -38,7 +43,11 @@ export default async function MentorProjectsPage({
       .is("student_user_id", null)
       .order("created_at", { ascending: false }),
     loadProjectSubmissions(traderId),
+    loadProjectBriefs(traderId),
+    loadAcademyStudents(traderId),
+    supabase.from("courses").select("id,title").eq("trader_id", traderId).order("sort_order"),
   ]);
+  const courses = (courseRows ?? []).map((row) => ({ id: row.id as string, title: row.title as string }));
 
   const projects = (rows ?? []).map((row) => ({
     ...row,
@@ -56,8 +65,17 @@ export default async function MentorProjectsPage({
       portalSlug={portal.slug}
     >
       <MentorProjectSubmissions
+        briefs={briefs}
         focusProjectId={query?.project ?? null}
         projects={submissions}
+        traderId={traderId}
+      />
+      <MentorProjectBriefs
+        briefs={briefs}
+        courses={courses}
+        focusBriefId={query?.brief ?? null}
+        students={students}
+        submissions={submissions}
         traderId={traderId}
       />
       <h2

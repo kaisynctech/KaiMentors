@@ -3,7 +3,7 @@ import { ContentGate } from "@/components/content-gate";
 import { StudentShell } from "@/components/student-shell";
 import { StudentProjectSubmissions } from "@/components/student-project-submissions";
 import { StudentProjectsView } from "@/components/student-projects-view";
-import { loadProjectSubmissions, showcaseCoverUrls } from "@/lib/project-submissions-server";
+import { loadProjectBriefs, loadProjectSubmissions, showcaseCoverUrls } from "@/lib/project-submissions-server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { loadStudentSessionContext } from "@/lib/student-access-server";
@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export default async function StudentProjectsPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ portal?: string; project?: string }>;
+  searchParams?: Promise<{ portal?: string; project?: string; brief?: string }>;
 }) {
   const query = await searchParams;
   const academy = await getStudentAcademyContext(query?.portal);
@@ -82,7 +82,7 @@ export default async function StudentProjectsPage({
   }
 
   const admin = createAdminClient();
-  const [{ data: rows }, mySubmissions, { data: categoryRows }] = await Promise.all([
+  const [{ data: rows }, mySubmissions, { data: categoryRows }, briefs] = await Promise.all([
     supabase
       .from("student_projects")
       .select(
@@ -96,6 +96,7 @@ export default async function StudentProjectsPage({
     admin
       ? admin.from("student_projects").select("category").eq("trader_id", traderId).limit(500)
       : Promise.resolve({ data: [] as { category: string }[] }),
+    loadProjectBriefs(traderId),
   ]);
 
   const covers = await showcaseCoverUrls(rows ?? []);
@@ -128,7 +129,9 @@ export default async function StudentProjectsPage({
           Submit your work for marking, and see the best projects from this academy.
         </p>
         <StudentProjectSubmissions
+          briefs={briefs}
           categories={categories}
+          focusBriefId={query?.brief ?? null}
           focusProjectId={query?.project ?? null}
           projects={mySubmissions}
           traderId={traderId}
