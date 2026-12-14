@@ -1,0 +1,30 @@
+.primary,
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0.5rem 1.05rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1.2;
+}
+.primary {
+  background: #111827;
+  color: #fff;
+  border: 1px solid #111827;
+}
+.primary:hover { background: var(--brand, #2563eb); border-color: var(--brand, #2563eb); }
+.ghost {
+  background: #fff;
+  color: #111827;
+  border: 1px solid #d1d5db;
+}
+.ghost:hover { border-color: var(--brand, #2563eb); color: var(--brand, #2563eb); }
+.primary:disabled,
+.ghost:disabled { opacity: 0.6; cursor: default; }
+.small { padding: 0.3rem 0.8rem; font-size: 0.8rem; }
+.danger { background: #dc2626; border-color: #dc2626; color: #fff; }
+.danger:hover { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+.dangerText { color: #dc2626; }
