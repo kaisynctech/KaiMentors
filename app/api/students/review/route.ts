@@ -92,6 +92,16 @@ export async function POST(request: Request) {
     );
   }
 
+  // The mentor decided by hand, so a plan running out no longer changes this student's status.
+  const admin = createAdminClient();
+  if (admin) {
+    await admin
+      .from("student_applications")
+      .update({ subscription_verified: false })
+      .in("id", parsed.data.applications.map((application) => application.id))
+      .eq("subscription_verified", true);
+  }
+
   let emailedCount = 0;
   if (parsed.data.status === "needs_more_information" && parsed.data.reason) {
     emailedCount = await emailStudentsForMoreInformation(

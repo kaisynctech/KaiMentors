@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AcademyPlan } from "./academy-plans";
 
 export const PLAN_COLUMNS =
-  "id,trader_id,portal_id,slug,name,description,amount_cents,currency,billing_interval,highlights,is_popular,is_active,sort_order";
+  "id,trader_id,portal_id,slug,name,description,amount_cents,currency,billing_interval,highlights,is_popular,is_active,sort_order,trial_days";
 
 export interface PlanRow {
   id: string;
@@ -19,6 +19,7 @@ export interface PlanRow {
   is_popular: boolean;
   is_active: boolean;
   sort_order: number;
+  trial_days: number | null;
 }
 
 export function toAcademyPlan(row: PlanRow): AcademyPlan {
@@ -31,6 +32,7 @@ export function toAcademyPlan(row: PlanRow): AcademyPlan {
     features: row.highlights ?? [],
     popular: row.is_popular,
     active: row.is_active,
+    trialDays: row.trial_days ?? 0,
   };
 }
 

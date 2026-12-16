@@ -298,8 +298,9 @@ export default async function StudentsPage({
         .not("student_reply", "is", null),
     ]);
     for (const row of proofRows ?? []) resubmittedProof.add(row.id);
-    if (isSubscriptionAcademy) {
-      // Plans and EFT proofs of payment, this academy and this page only.
+    {
+      // Plans (any academy: XM academies can sell plans too) and, in
+      // subscription academies, EFT proofs of payment. This page only.
       const [{ data: subscriptionRows }, { data: paymentRows }] = await Promise.all([
         supabase
           .from("student_subscriptions")
@@ -307,12 +308,14 @@ export default async function StudentsPage({
           .eq("trader_id", traderId)
           .in("student_application_id", pageIds)
           .order("created_at", { ascending: true }),
-        supabase
-          .from("student_applications")
-          .select("id,payment_proof_plan_id,payment_proof_at")
-          .eq("trader_id", traderId)
-          .in("id", pageIds)
-          .not("payment_proof_path", "is", null),
+        isSubscriptionAcademy
+          ? supabase
+              .from("student_applications")
+              .select("id,payment_proof_plan_id,payment_proof_at")
+              .eq("trader_id", traderId)
+              .in("id", pageIds)
+              .not("payment_proof_path", "is", null)
+          : Promise.resolve({ data: [] as Array<{ id: string; payment_proof_plan_id: string | null; payment_proof_at: string | null }> }),
       ]);
       const now = Date.now();
       for (const row of subscriptionRows ?? []) {
@@ -399,9 +402,7 @@ export default async function StudentsPage({
       broker?.is_active !== false
     );
   });
-  const academyPlans = isSubscriptionAcademy
-    ? await getAcademyPlans(createAdminClient() ?? supabase, portal.id, { includeArchived: true })
-    : [];
+  const academyPlans = await getAcademyPlans(createAdminClient() ?? supabase, portal.id, { includeArchived: true });
   const academyMode: "xm" | "manual" | "subscription" = isSubscriptionAcademy
     ? "subscription"
     : hasXmConnection

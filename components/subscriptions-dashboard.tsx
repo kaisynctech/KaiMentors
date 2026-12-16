@@ -6,6 +6,7 @@ import {
   findPlan,
   formatPlanAmount,
   MAX_PLAN_CENTS,
+  MAX_TRIAL_DAYS,
   MIN_PLAN_CENTS,
   planPriceLabel,
   type AcademyPlan,
@@ -37,8 +38,10 @@ interface SubscriptionsDashboardProps {
   payments: PaymentLine[];
   canEdit: boolean;
   cardPaymentsOn: boolean;
-  /** Only subscription academies show plans to students today. */
-  studentsCanSubscribe: boolean;
+  /** KSI-style academies: every student pays for a plan. */
+  subscriptionAcademy: boolean;
+  /** XM academies: students who aren't XM-verified may subscribe instead. */
+  offerSubscriptions: boolean;
   /** The payout bank account section. */
   payouts: ReactNode;
   initialView?: View;
@@ -47,6 +50,7 @@ interface SubscriptionsDashboardProps {
 type View = "subscribers" | "plans" | "payments" | "payouts";
 
 const STATE_LABEL: Record<SubscriberState, string> = {
+  trial: "Free trial",
   renews: "Active",
   active: "Active",
   cancelled: "Cancelled",
@@ -74,6 +78,8 @@ function monthsSince(value: string) {
 function nextStep(row: SubscriberLine) {
   const amount = planPriceLabel({ amountCents: row.amountCents, interval: row.interval });
   switch (row.state) {
+    case "trial":
+      return { title: `Trial ends ${date(row.periodEnd)}`, note: `Then ${amount} if they subscribe` };
     case "renews":
       return { title: date(row.periodEnd), note: `${amount}, charged to their card` };
     case "active":
@@ -87,7 +93,7 @@ function nextStep(row: SubscriberLine) {
   }
 }
 
-const EMPTY_FORM = { name: "", price: "", interval: "month" as BillingInterval, description: "", highlights: "", popular: false };
+const EMPTY_FORM = { name: "", price: "", interval: "month" as BillingInterval, description: "", highlights: "", popular: false, trialDays: "0" };
 
 export function SubscriptionsDashboard({
   plans,
@@ -95,7 +101,8 @@ export function SubscriptionsDashboard({
   payments,
   canEdit,
   cardPaymentsOn,
-  studentsCanSubscribe,
+  subscriptionAcademy,
+  offerSubscriptions,
   payouts,
   initialView,
 }: SubscriptionsDashboardProps) {
@@ -109,6 +116,34 @@ export function SubscriptionsDashboard({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [offering, setOffering] = useState(offerSubscriptions);
+  const [savingOffer, setSavingOffer] = useState(false);
+
+  async function toggleOffer(next: boolean) {
+    setSavingOffer(true);
+    setError("");
+    try {
+      const response = await fetch("/api/subscriptions/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ offerSubscriptions: next }),
+        signal: AbortSignal.timeout(20000),
+      });
+      const data = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!response.ok || !data.ok) throw new Error(data.error ?? "Could not save.");
+      setOffering(next);
+      setNotice(
+        next
+          ? "Students who aren't XM-verified now see your plans on their dashboard."
+          : "Your plans are hidden from students who aren't XM-verified.",
+      );
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save.");
+    } finally {
+      setSavingOffer(false);
+    }
+  }
 
   const countByPlan = useMemo(() => {
     const counts = new Map<string, number>();
@@ -145,6 +180,7 @@ export function SubscriptionsDashboard({
       description: plan.description,
       highlights: plan.features.join("\n"),
       popular: plan.popular,
+      trialDays: String(plan.trialDays),
     });
     setEditing(plan.rowId);
   }
@@ -179,7 +215,12 @@ export function SubscriptionsDashboard({
     if (!Number.isFinite(rand) || amountCents < MIN_PLAN_CENTS || amountCents > MAX_PLAN_CENTS) {
       return setError(`Enter a price between ${formatPlanAmount(MIN_PLAN_CENTS)} and ${formatPlanAmount(MAX_PLAN_CENTS)}.`);
     }
+    const trialDays = Number(form.trialDays || 0);
+    if (!Number.isInteger(trialDays) || trialDays < 0 || trialDays > MAX_TRIAL_DAYS) {
+      return setError(`A free trial can be 0 to ${MAX_TRIAL_DAYS} days.`);
+    }
     const payload = {
+      trialDays,
       name: form.name.trim(),
       description: form.description.trim(),
       highlights: form.highlights
@@ -207,11 +248,27 @@ export function SubscriptionsDashboard({
 
   return (
     <div className={styles.wrap}>
-      {!studentsCanSubscribe ? (
-        <p className={styles.banner}>
-          Your students can&apos;t buy these plans yet. Next we&apos;re adding the choice for students who aren&apos;t
-          XM-verified to subscribe instead. You can set up your plans now.
-        </p>
+      {!subscriptionAcademy ? (
+        <section className={styles.card}>
+          <label className={styles.check}>
+            <input
+              checked={offering}
+              disabled={!canEdit || savingOffer}
+              onChange={(event) => toggleOffer(event.target.checked)}
+              type="checkbox"
+            />
+            <strong>Let students who aren&apos;t XM-verified subscribe to a plan instead</strong>
+          </label>
+          <p className={styles.muted}>
+            {offering
+              ? "Students who haven't verified with XM see your plans on their dashboard. Paying (or a free trial) gives them full access until their plan ends. XM-verified students keep free access."
+              : "Off: students need to verify with XM to get access, as before."}
+          </p>
+          {offering && plans.every((plan) => !plan.active) ? (
+            <p className={styles.error}>Add a plan under Plans so students have something to subscribe to.</p>
+          ) : null}
+          {error && !editing ? <p className={styles.error}>{error}</p> : null}
+        </section>
       ) : null}
       {!cardPaymentsOn && view !== "payouts" ? (
         <p className={styles.banner}>
@@ -272,6 +329,7 @@ export function SubscriptionsDashboard({
             >
               <option value="current">Current subscribers</option>
               <option value="active">Active</option>
+              <option value="trial">Free trial</option>
               <option value="payment_failed">Payment failed</option>
               <option value="cancelled">Cancelled</option>
               <option value="ended">Ended</option>
@@ -321,7 +379,7 @@ export function SubscriptionsDashboard({
                           <strong>{next.title}</strong>
                           <small>{next.note}</small>
                         </td>
-                        <td>{row.provider === "paystack" ? row.cardLabel ?? "Card" : "EFT"}</td>
+                        <td>{row.provider === "paystack" ? row.cardLabel ?? "Card" : row.provider === "trial" ? "–" : "EFT"}</td>
                         <td>
                           <strong>{formatPlanAmount(row.totalPaidCents)}</strong>
                           <small>
@@ -352,7 +410,10 @@ export function SubscriptionsDashboard({
                       {plan.popular ? <span className={styles.badge}>Most popular</span> : null}
                       {plan.active ? null : <span className={`${styles.badge} ${styles.state_ended}`}>Archived</span>}
                     </p>
-                    <p className={styles.price}>{planPriceLabel(plan)}</p>
+                    <p className={styles.price}>
+                      {planPriceLabel(plan)}
+                      {plan.trialDays > 0 ? ` · ${plan.trialDays}-day free trial` : ""}
+                    </p>
                   </div>
                   <p className={styles.count}>
                     {countByPlan.get(plan.id) ?? 0} subscriber{(countByPlan.get(plan.id) ?? 0) === 1 ? "" : "s"}
@@ -425,6 +486,18 @@ export function SubscriptionsDashboard({
                   </label>
                 </fieldset>
               </div>
+              <label className={styles.field}>
+                Free trial (days)
+                <input
+                  inputMode="numeric"
+                  max={MAX_TRIAL_DAYS}
+                  min={0}
+                  onChange={(event) => setForm({ ...form, trialDays: event.target.value })}
+                  type="number"
+                  value={form.trialDays}
+                />
+                <small>0 for no trial. A student can have one free trial per academy, then pays by card to keep access.</small>
+              </label>
               <label className={styles.field}>
                 Short description
                 <textarea
