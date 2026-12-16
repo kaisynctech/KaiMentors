@@ -23,12 +23,15 @@ interface NotificationBellProps {
   messagesBasePath?: string;
   chartsBasePath?: string;
   querySuffix?: string;
+  /** "up" opens the list above the bell, for a bell at the bottom of a sidebar. */
+  placement?: "down" | "up";
 }
 
 export function NotificationBell({
   messagesBasePath = "/dashboard/messages",
   chartsBasePath = "/dashboard/charts",
   querySuffix = "",
+  placement = "down",
 }: NotificationBellProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -196,7 +199,7 @@ export function NotificationBell({
       </button>
 
       {open && (
-        <div aria-label="Notifications" className={styles.dropdown} role="dialog">
+        <div aria-label="Notifications" className={`${styles.dropdown} ${placement === "up" ? styles.dropdownUp : ""}`} role="dialog">
           <p className={styles.dropdownTitle}>Notifications</p>
           {!loaded ? (
             <p className={styles.empty}>Loading…</p>
