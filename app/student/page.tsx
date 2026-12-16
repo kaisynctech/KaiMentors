@@ -30,6 +30,8 @@ import { loadStudentSessionContext } from "@/lib/student-access-server";
 import { isOpenWithOptionalBrokerVerify } from "@/lib/student-access";
 import { isPortalFeatureEnabled } from "@/lib/portal-features";
 import { loadPaymentProofWaiting } from "@/lib/payment-proof-server";
+import { getAcademyPlans } from "@/lib/academy-plans-server";
+import { findPlan } from "@/lib/academy-plans";
 import { formatWatchPosition } from "@/lib/courses";
 import {
   affiliateMismatchMessage,
@@ -300,6 +302,10 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
           portalId: application.portal_id,
         })
       : null;
+  // The academy's plans, archived ones too so a student on an old plan still sees its name.
+  const academyPlans = isSubscriptionPortal
+    ? await getAcademyPlans(extrasAdmin ?? supabase, application.portal_id, { includeArchived: Boolean(extrasAdmin) })
+    : [];
   const hasPictureWithMentor = Boolean(
     application.verification_screenshot_path || extras?.screenshot_path,
   );
@@ -503,8 +509,11 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
 
         {isSubscriptionPortal && hasModuleAccess && activeSubscription ? (
           <MySubscriptionCard
+            amountCents={activeSubscription.amount_cents}
             currentPeriodEnd={activeSubscription.current_period_end}
+            interval={activeSubscription.billing_interval === "year" ? "year" : "month"}
             planId={activeSubscription.plan_id}
+            planLabel={findPlan(academyPlans, activeSubscription.plan_id)?.label ?? null}
             portalSlug={portal.slug}
             provider={activeSubscription.provider}
             status={activeSubscription.status}
@@ -518,6 +527,7 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
             justCancelled={justCancelledCheckout}
             justSubscribed={justSubscribed}
             paymentFailed={paymentFailed}
+            plans={academyPlans}
             portalSlug={portal.slug}
           />
         ) : null}

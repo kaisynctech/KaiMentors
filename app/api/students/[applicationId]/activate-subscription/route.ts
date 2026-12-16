@@ -1,22 +1,17 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { resolveActiveTraderId } from "@/lib/active-workspace";
-import { getPlanById, PLAN_IDS } from "@/lib/subscription-plans";
+import { getActivePlan } from "@/lib/academy-plans-server";
+import { addBillingPeriod } from "@/lib/billing-period";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const paramsSchema = z.object({ applicationId: z.string().uuid() });
-const bodySchema = z.object({ planId: z.enum(PLAN_IDS) });
-
-function addOneMonth(date: Date) {
-  const next = new Date(date);
-  next.setMonth(next.getMonth() + 1);
-  return next;
-}
+const bodySchema = z.object({ planId: z.string().trim().min(1).max(60) });
 
 /**
  * Subscription academies: after checking a student's proof of payment, the
- * mentor switches their plan on for one month. A month already paid for is
+ * mentor switches their plan on for one period (a month or a year). A month already paid for is
  * not lost: the new month starts when the current one ends.
  */
 export async function POST(
@@ -67,9 +62,9 @@ export async function POST(
     return NextResponse.json({ error: "Student not found in this academy." }, { status: 404 });
   }
 
-  const plan = getPlanById(body.data.planId);
+  const plan = await getActivePlan(admin, application.portal_id, body.data.planId);
   if (!plan) {
-    return NextResponse.json({ error: "Unknown plan." }, { status: 400 });
+    return NextResponse.json({ error: "That plan isn't available any more." }, { status: 400 });
   }
 
   const now = new Date();
@@ -85,7 +80,7 @@ export async function POST(
     .limit(1)
     .maybeSingle();
   const start = current?.current_period_end ? new Date(current.current_period_end) : now;
-  const end = addOneMonth(start);
+  const end = addBillingPeriod(start, plan.interval);
 
   const { data: subscription, error } = await admin
     .from("student_subscriptions")
@@ -97,6 +92,7 @@ export async function POST(
       plan_id: plan.id,
       status: "active",
       amount_cents: plan.amountCents,
+      billing_interval: plan.interval,
       current_period_start: start.toISOString(),
       current_period_end: end.toISOString(),
     })

@@ -120,22 +120,20 @@ test("ContentGate maps manual_review to 'More information needed', not 'being re
   assert.doesNotMatch(gate, /being reviewed/);
 });
 
-test("KSI student plans are Library R99, Scholar R149, and Studio R249", async () => {
-  const plans = await read("lib", "subscription-plans.ts");
+test("plans come from the academy's own plan table, not from code", async () => {
   const subscribe = await read("app", "api", "student", "subscribe", "route.ts");
+  const activate = await read("app", "api", "students", "[applicationId]", "activate-subscription", "route.ts");
+  const seed = await read("supabase", "migrations", "20261216190000_academy_plan_highlights.sql");
+  assert.match(subscribe, /getActivePlan\(admin, portal\.id, planId\)/);
+  assert.match(subscribe, /billing_interval: plan\.interval/);
+  assert.match(activate, /addBillingPeriod\(start, plan\.interval\)/);
+  assert.match(seed, /'library'/);
+  assert.match(seed, /2 AI seminars a week/);
+  assert.match(seed, /'scholar'[\s\S]*true\)/);
+});
+
+test("KSI public pricing page shows Library R99, Scholar R149, and Studio R249", async () => {
   const pricing = await read("public", "custom-sites", "kaisync-institution", "v1", "pricing.html");
-  assert.match(plans, /id: "library"/);
-  assert.match(plans, /amountZAR: 99/);
-  assert.match(plans, /id: "scholar"/);
-  assert.match(plans, /amountZAR: 149/);
-  assert.match(plans, /id: "studio"/);
-  assert.match(plans, /amountZAR: 249/);
-  assert.match(plans, /freeOneToOnePerMonth: 1/);
-  assert.match(plans, /oneToOnePriceZAR: 49/);
-  assert.match(plans, /sundayBusinessSeminar: true/);
-  assert.match(plans, /2 AI seminars a week/);
-  assert.doesNotMatch(plans, /id: "basic"/);
-  assert.match(subscribe, /PLAN_IDS/);
   assert.match(pricing, /R99/);
   assert.match(pricing, /R149/);
   assert.match(pricing, /R249/);

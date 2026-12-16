@@ -3,7 +3,8 @@ import { OwnerEmailChangeForm } from "@/components/owner-email-change-form";
 import { StudentPlanCard } from "@/components/student-plan-card";
 import { StudentProfileForm } from "@/components/student-profile-form";
 import { loadPaymentProofWaiting } from "@/lib/payment-proof-server";
-import { getPlanById } from "@/lib/subscription-plans";
+import { getAcademyPlans } from "@/lib/academy-plans-server";
+import { findPlan } from "@/lib/academy-plans";
 import { StudentShell } from "@/components/student-shell";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -65,6 +66,9 @@ export default async function StudentAccountPage({
           portalId: application.portal_id,
         })
       : null;
+  const academyPlans = isSubscriptionPortal
+    ? await getAcademyPlans(admin ?? supabase, application.portal_id, { includeArchived: Boolean(admin) })
+    : [];
 
   return (
     <StudentShell
@@ -89,6 +93,7 @@ export default async function StudentAccountPage({
         {isSubscriptionPortal && !isAcademyStaff ? (
           <StudentPlanCard
             paymentProofWaiting={paymentProofWaiting}
+            plans={academyPlans}
             plansHref={`${academy.basePath}${academy.querySuffix}`}
             portalId={application.portal_id}
             subscription={activeSubscription}
@@ -103,7 +108,7 @@ export default async function StudentAccountPage({
               joinedAt: profile.created_at,
               statusLabel: isSubscriptionPortal
                 ? activeSubscription
-                  ? `${getPlanById(activeSubscription.plan_id)?.label ?? activeSubscription.plan_id} plan`
+                  ? `${findPlan(academyPlans, activeSubscription.plan_id)?.label ?? activeSubscription.plan_id} plan`
                   : "No plan yet"
                 : STATUS_LABELS[profile.status] ?? profile.status,
               verifiedAt: profile.verified_at,

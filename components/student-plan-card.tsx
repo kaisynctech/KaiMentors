@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PaymentProofForm } from "@/components/payment-proof-form";
-import { getPlanById, SUBSCRIPTION_PLANS } from "@/lib/subscription-plans";
+import { findPlan, planPriceLabel, type AcademyPlan } from "@/lib/academy-plans";
 import styles from "./student-plan-card.module.css";
 
 interface StudentPlanCardProps {
@@ -9,6 +9,8 @@ interface StudentPlanCardProps {
   portalId: string;
   /** The student's dashboard, where the plans and card checkout live. */
   plansHref: string;
+  /** The academy's plans, archived ones included so an old plan still shows its name. */
+  plans: AcademyPlan[];
 }
 
 function formatDate(value: string) {
@@ -21,8 +23,9 @@ export function StudentPlanCard({
   paymentProofWaiting,
   portalId,
   plansHref,
+  plans,
 }: StudentPlanCardProps) {
-  const plan = subscription ? getPlanById(subscription.plan_id) : null;
+  const plan = subscription ? findPlan(plans, subscription.plan_id) : null;
   const until = subscription?.current_period_end
     ? formatDate(subscription.current_period_end)
     : null;
@@ -31,10 +34,10 @@ export function StudentPlanCard({
     : subscription.status === "active"
       ? `Active${until ? `, paid until ${until}` : ""}.`
       : subscription.status === "cancelled"
-        ? `Cancelled. You keep access until ${until ?? "the end of the month"}.`
-        : `Your last payment failed. You keep access until ${until ?? "the end of the month"}.`;
-  const upgrades = SUBSCRIPTION_PLANS.filter(
-    (option) => !plan || option.amountCents > plan.amountCents,
+        ? `Cancelled. You keep access until ${until ?? "the end of your period"}.`
+        : `Your last payment failed. You keep access until ${until ?? "the end of your period"}.`;
+  const upgrades = plans.filter(
+    (option) => option.active && option.id !== plan?.id && (!plan || option.amountCents > plan.amountCents),
   );
 
   return (
@@ -43,7 +46,7 @@ export function StudentPlanCard({
       <div className={styles.current}>
         <div>
           <p className={styles.planName}>{plan?.label ?? "No plan"}</p>
-          {plan ? <p className={styles.price}>R{plan.amountZAR}/month</p> : null}
+          {plan ? <p className={styles.price}>{planPriceLabel(plan)}</p> : null}
         </div>
         <p className={styles.status}>{statusLine}</p>
       </div>
@@ -62,7 +65,7 @@ export function StudentPlanCard({
             {upgrades.map((option) => (
               <div className={styles.upgrade} key={option.id}>
                 <p className={styles.planName}>{option.label}</p>
-                <p className={styles.price}>R{option.amountZAR}/month</p>
+                <p className={styles.price}>{planPriceLabel(option)}</p>
                 <p className={styles.desc}>{option.description}</p>
               </div>
             ))}
@@ -86,6 +89,7 @@ export function StudentPlanCard({
               : "Send your proof of payment here. Your mentor checks it and switches your plan on."
           }
           paymentProofWaiting={paymentProofWaiting}
+          plans={plans}
           portalId={portalId}
           title={plan ? "Upgrade by EFT or bank deposit" : "Paid by EFT or bank deposit?"}
         />

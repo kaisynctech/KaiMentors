@@ -3,12 +3,12 @@ import { z } from "zod";
 import { paystackReference } from "@/lib/billing-period";
 import { chargeRoutingFor } from "@/lib/academy-payouts-server";
 import { initializeTransaction, paystackConfigured } from "@/lib/paystack";
-import { PLAN_IDS, getPlanById } from "@/lib/subscription-plans";
+import { getActivePlan } from "@/lib/academy-plans-server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const subscribeSchema = z.object({
-  planId: z.enum(PLAN_IDS),
+  planId: z.string().trim().min(1).max(60),
   portalSlug: z.string().min(1),
 });
 
@@ -43,11 +43,6 @@ export async function POST(request: Request) {
   }
   const { planId, portalSlug } = parsed.data;
 
-  const plan = getPlanById(planId);
-  if (!plan) {
-    return NextResponse.json({ error: "Unknown plan." }, { status: 400 });
-  }
-
   const admin = createAdminClient();
   if (!admin) {
     return NextResponse.json({ error: "Service not available." }, { status: 503 });
@@ -81,6 +76,11 @@ export async function POST(request: Request) {
       { error: "This academy does not use subscription billing." },
       { status: 400 },
     );
+  }
+
+  const plan = await getActivePlan(admin, portal.id, planId);
+  if (!plan) {
+    return NextResponse.json({ error: "This plan isn't available any more." }, { status: 400 });
   }
 
   // Step 2 — verify no existing active subscription.
@@ -130,7 +130,7 @@ export async function POST(request: Request) {
       status: "pending",
       amount_cents: plan.amountCents,
       provider: "paystack",
-      billing_interval: "month",
+      billing_interval: plan.interval,
     })
     .select("id")
     .single();
