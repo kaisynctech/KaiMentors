@@ -42,6 +42,25 @@ export function MySubscriptionCard({
   const endDate = longDate(currentPeriodEnd);
   const renewsByCard = provider === "paystack";
 
+  async function handleSubscribeNow() {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/student/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ planId, portalSlug }),
+        signal: AbortSignal.timeout(20000),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error ?? "Could not start checkout.");
+      window.location.assign(data.authorizationUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not start checkout.");
+      setLoading(false);
+    }
+  }
+
   async function handleCancel() {
     setLoading(true);
     setError("");
@@ -61,6 +80,26 @@ export function MySubscriptionCard({
       setLoading(false);
       setConfirming(false);
     }
+  }
+
+  if (provider === "trial") {
+    return (
+      <div className={styles.card}>
+        <div>
+          <p className={styles.eyebrow}>My subscription</p>
+          <p className={styles.planName}>{planLabel ?? planId} · free trial</p>
+          <p className={styles.body}>
+            Your free trial ends on {endDate}. Subscribe to keep access: you won&apos;t lose any trial days, because
+            your paid {interval === "year" ? "year" : "month"} starts when the trial ends.
+          </p>
+        </div>
+        {error ? <p className={styles.error}>{error}</p> : null}
+        <button className={styles.subscribe} disabled={loading} onClick={handleSubscribeNow} type="button">
+          {loading ? <Loader2 className={styles.spin} size={14} /> : null}
+          Subscribe – {planPriceLabel({ amountCents, interval })}
+        </button>
+      </div>
+    );
   }
 
   if (cancelledUntil || (renewsByCard && status === "cancelled")) {

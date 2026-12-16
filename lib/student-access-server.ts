@@ -38,6 +38,8 @@ export type StudentSessionContext = {
     logo_path: string | null;
     primary_color: string | null;
     access_model: "verification" | "subscription";
+    /** XM academies: students who aren't XM-verified may subscribe to a plan instead. */
+    offer_subscriptions: boolean;
   };
   policy: PortalAccessPolicy;
   hasModuleAccess: boolean;
@@ -112,6 +114,7 @@ function staffContext(portal: PortalRow, userId: string): StudentSessionContext 
       logo_path: portal.logo_path,
       primary_color: portal.primary_color,
       access_model: accessModel,
+      offer_subscriptions: false,
     },
     policy,
     isAcademyStaff: true,
@@ -131,7 +134,7 @@ export async function loadStudentSessionContext(
   let appQuery = supabase
     .from("student_applications")
     .select(
-      "id,trader_id,status,status_reason,portal_id,broker_verified,verification_screenshot_path,full_name,trading_account_number,broker_account_identifier,portal:portals!inner(id,trader_id,portal_name,slug,logo_path,primary_color,access_model,require_broker_verification_for_modules,allow_full_access_without_verification)",
+      "id,trader_id,status,status_reason,portal_id,broker_verified,verification_screenshot_path,full_name,trading_account_number,broker_account_identifier,portal:portals!inner(id,trader_id,portal_name,slug,logo_path,primary_color,access_model,require_broker_verification_for_modules,allow_full_access_without_verification,offer_subscriptions)",
     )
     .eq("student_user_id", userId);
 
@@ -172,7 +175,8 @@ export async function loadStudentSessionContext(
   let showBrokerVerification = false;
   let activeSubscription: ActiveStudentSubscription | null = null;
 
-  if (accessModel === "subscription") {
+  const offerSubscriptions = accessModel === "verification" && portal.offer_subscriptions === true;
+  if (accessModel === "subscription" || offerSubscriptions) {
     const { data: subscriptionRow } = await supabase
       .from("student_subscriptions")
       .select("id,plan_id,status,current_period_end,provider,amount_cents,billing_interval")
@@ -186,7 +190,8 @@ export async function loadStudentSessionContext(
       .maybeSingle();
 
     activeSubscription = subscriptionRow as ActiveStudentSubscription | null;
-  } else {
+  }
+  if (accessModel !== "subscription") {
     const { count: brokerCount } = await supabase
       .from("trader_broker_accounts")
       .select("id", { count: "exact", head: true })
@@ -225,11 +230,13 @@ export async function loadStudentSessionContext(
       logo_path: portal.logo_path as string | null,
       primary_color: portal.primary_color as string | null,
       access_model: accessModel,
+      offer_subscriptions: offerSubscriptions,
     },
     policy,
     isAcademyStaff,
     hasModuleAccess:
       isAcademyStaff ||
+      (offerSubscriptions && !!activeSubscription && application.status !== "rejected") ||
       hasStudentModuleAccess(
         accessApplication,
         policy,

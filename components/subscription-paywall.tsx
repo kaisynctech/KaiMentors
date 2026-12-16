@@ -18,6 +18,11 @@ interface SubscriptionPaywallProps {
   paymentFailed?: boolean;
   /** The academy's plans; archived ones are left out of the cards. */
   plans: AcademyPlan[];
+  /** The student has never had a plan or trial here, so plans with a trial offer one. */
+  trialAvailable?: boolean;
+  /** XM academies: a heading and line above the plans. */
+  title?: string;
+  intro?: string;
 }
 
 const POLL_INTERVAL_MS = 5000;
@@ -31,6 +36,9 @@ export function SubscriptionPaywall({
   justCancelled = false,
   paymentFailed = false,
   plans,
+  trialAvailable = false,
+  title,
+  intro,
 }: SubscriptionPaywallProps) {
   const choices = plans.filter((plan) => plan.active);
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
@@ -66,6 +74,25 @@ export function SubscriptionPaywall({
     return () => clearInterval(interval);
   }, [polling, portalSlug]);
 
+  async function handleTrial(planId: string) {
+    setLoadingPlan(`trial:${planId}`);
+    setError("");
+    try {
+      const response = await fetch("/api/student/start-trial", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ planId, portalSlug }),
+        signal: AbortSignal.timeout(20000),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error ?? "Could not start the free trial.");
+      window.location.reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not start the free trial.");
+      setLoadingPlan(null);
+    }
+  }
+
   async function handleSubscribe(planId: string) {
     setLoadingPlan(planId);
     setError("");
@@ -88,6 +115,8 @@ export function SubscriptionPaywall({
 
   return (
     <div className={styles.wrap}>
+      {title ? <h2 className={styles.title}>{title}</h2> : null}
+      {intro ? <p className={styles.intro}>{intro}</p> : null}
       {polling ? (
         <div className={styles.banner} role="status">
           <Loader2 className={styles.spin} size={18} />
@@ -141,14 +170,25 @@ export function SubscriptionPaywall({
                 </li>
               ))}
             </ul>
+            {trialAvailable && plan.trialDays > 0 ? (
+              <button
+                className={styles.subscribeBtn}
+                disabled={loadingPlan !== null}
+                onClick={() => handleTrial(plan.id)}
+                type="button"
+              >
+                {loadingPlan === `trial:${plan.id}` ? <Loader2 className={styles.spin} size={16} /> : null}
+                Start {plan.trialDays}-day free trial
+              </button>
+            ) : null}
             <button
-              className={styles.subscribeBtn}
+              className={trialAvailable && plan.trialDays > 0 ? styles.secondaryBtn : styles.subscribeBtn}
               disabled={loadingPlan !== null}
               onClick={() => handleSubscribe(plan.id)}
               type="button"
             >
               {loadingPlan === plan.id ? <Loader2 className={styles.spin} size={16} /> : null}
-              Subscribe – {plan.label}
+              {trialAvailable && plan.trialDays > 0 ? "Or pay now" : `Subscribe – ${plan.label}`}
             </button>
           </div>
         ))}

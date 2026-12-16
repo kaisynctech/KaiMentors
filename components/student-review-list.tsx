@@ -206,6 +206,14 @@ function statusPresentation(
   plans: readonly AcademyPlan[] = [],
 ) {
   if (mode === "subscription") return subscriptionPresentation(application, plans);
+  // XM academies: a student with access through a plan or free trial instead of XM.
+  const plan = application.subscription;
+  if (plan?.periodEnd && new Date(plan.periodEnd).getTime() > Date.now() && application.status === "verified") {
+    return {
+      label: `${planLabel(plan.planId, plans)} plan – until ${formatDate(plan.periodEnd)}`,
+      className: plan.status === "active" ? styles.verified : styles.manual_review,
+    };
+  }
   if (hasStudentReplyToReview(application)) {
     return { label: STUDENT_REPLIED_LABEL, className: styles.pictureUploaded };
   }

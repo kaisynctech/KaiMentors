@@ -98,7 +98,21 @@ export async function applyPaystackTransaction(
   if (!subscription) return { outcome: "failed", reason: "subscription_missing" };
 
   const currentEnd = subscription.current_period_end ? new Date(subscription.current_period_end) : null;
-  const start = payment.kind === "first" ? now : nextPeriodStart(currentEnd, now);
+  // Paying during a free trial keeps the trial days: the paid period starts when the trial ends.
+  let start = payment.kind === "first" ? now : nextPeriodStart(currentEnd, now);
+  if (payment.kind === "first") {
+    const { data: trial } = await admin
+      .from("student_subscriptions")
+      .select("current_period_end")
+      .eq("student_user_id", subscription.student_user_id)
+      .eq("portal_id", subscription.portal_id)
+      .eq("provider", "trial")
+      .gt("current_period_end", now.toISOString())
+      .order("current_period_end", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (trial?.current_period_end) start = new Date(trial.current_period_end);
+  }
   const end = addBillingPeriod(start, subscription.billing_interval);
 
   await admin
@@ -126,10 +140,11 @@ export async function applyPaystackTransaction(
   }
 
   if (payment.kind === "first") {
-    // A paying student is an approved member (joins groups and chats).
+    // A paying student is an approved member (joins groups and chats). In XM
+    // academies that lasts only while the plan does: see endLapsedSubscriptionAccess.
     await admin
       .from("student_applications")
-      .update({ status: "verified" })
+      .update({ status: "verified", subscription_verified: true })
       .eq("id", subscription.student_application_id)
       .neq("status", "verified");
 
@@ -150,4 +165,47 @@ export async function applyPaystackTransaction(
     outcome: payment.kind === "first" ? "activated" : "renewed",
     subscriptionId: subscription.id,
   };
+}
+
+/**
+ * XM academies: a student who got access by paying (or by a free trial) goes
+ * back to pending once no plan of theirs is running, so they leave groups and
+ * chats and see the plans again. Students verified by XM or by the mentor are
+ * never touched. Runs with the daily renewals.
+ */
+export async function endLapsedSubscriptionAccess(admin: SupabaseClient, now: Date) {
+  const { data: candidates } = await admin
+    .from("student_applications")
+    .select("id,student_user_id,portal_id,broker_verified,portal:portals!inner(access_model)")
+    .eq("subscription_verified", true)
+    .eq("status", "verified")
+    .eq("portal.access_model", "verification")
+    .limit(500);
+  let ended = 0;
+  for (const application of candidates ?? []) {
+    const { count } = await admin
+      .from("student_subscriptions")
+      .select("id", { count: "exact", head: true })
+      .eq("student_user_id", application.student_user_id)
+      .eq("portal_id", application.portal_id)
+      .in("status", ["active", "cancelled", "payment_failed"])
+      .gt("current_period_end", now.toISOString());
+    if ((count ?? 0) > 0) continue;
+    if (application.broker_verified) {
+      // Verified with XM since: keep their access, just stop tracking the plan.
+      await admin.from("student_applications").update({ subscription_verified: false }).eq("id", application.id);
+      continue;
+    }
+    const { error } = await admin
+      .from("student_applications")
+      .update({
+        status: "pending",
+        subscription_verified: false,
+        status_reason: "Your plan has ended. Subscribe again or verify with XM to get access back.",
+      })
+      .eq("id", application.id)
+      .eq("subscription_verified", true);
+    if (!error) ended += 1;
+  }
+  return ended;
 }

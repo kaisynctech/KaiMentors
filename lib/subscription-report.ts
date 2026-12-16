@@ -25,7 +25,7 @@ export interface ReportPayment {
   paidAt: string | null;
 }
 
-export type SubscriberState = "active" | "renews" | "cancelled" | "payment_failed" | "ended";
+export type SubscriberState = "trial" | "active" | "renews" | "cancelled" | "payment_failed" | "ended";
 
 export interface SubscriberRow {
   studentUserId: string;
@@ -76,6 +76,7 @@ export function expectedReceiptCents(
 function stateOf(subscription: ReportSubscription, now: number): SubscriberState {
   const end = subscription.periodEnd ? new Date(subscription.periodEnd).getTime() : 0;
   if (end <= now) return "ended";
+  if (subscription.provider === "trial") return "trial";
   if (subscription.status === "cancelled") return "cancelled";
   if (subscription.status === "payment_failed") return "payment_failed";
   return subscription.provider === "paystack" ? "renews" : "active";
@@ -120,7 +121,7 @@ export function buildSubscriptionReport(input: {
     }
   }
   for (const sub of live) {
-    if (sub.provider === "paystack") continue;
+    if (sub.provider === "paystack" || sub.provider === "trial") continue;
     add(sub.studentUserId, sub.amountCents, sub.amountCents);
     const at = new Date(sub.createdAt).getTime();
     if (at >= monthStart && at <= now) {
@@ -173,7 +174,7 @@ export function buildSubscriptionReport(input: {
     }
   }
 
-  const order: Record<SubscriberState, number> = { payment_failed: 0, renews: 1, active: 1, cancelled: 2, ended: 3 };
+  const order: Record<SubscriberState, number> = { payment_failed: 0, trial: 1, renews: 1, active: 1, cancelled: 2, ended: 3 };
   rows.sort(
     (a, b) =>
       order[a.state] - order[b.state] ||

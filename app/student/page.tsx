@@ -31,6 +31,7 @@ import { isOpenWithOptionalBrokerVerify } from "@/lib/student-access";
 import { isPortalFeatureEnabled } from "@/lib/portal-features";
 import { loadPaymentProofWaiting } from "@/lib/payment-proof-server";
 import { getAcademyPlans } from "@/lib/academy-plans-server";
+import { getPayoutAccount } from "@/lib/academy-payouts-server";
 import { findPlan } from "@/lib/academy-plans";
 import { formatWatchPosition } from "@/lib/courses";
 import {
@@ -302,10 +303,30 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
           portalId: application.portal_id,
         })
       : null;
+  // XM academies can let students who aren't XM-verified subscribe instead.
+  const offersPlans = !isSubscriptionPortal && portal.offer_subscriptions && !ctx.isAcademyStaff;
+  const sellsPlans = isSubscriptionPortal || offersPlans;
   // The academy's plans, archived ones too so a student on an old plan still sees its name.
-  const academyPlans = isSubscriptionPortal
+  const academyPlans = sellsPlans
     ? await getAcademyPlans(extrasAdmin ?? supabase, application.portal_id, { includeArchived: Boolean(extrasAdmin) })
     : [];
+  const [payoutAccount, earlierPlans] =
+    sellsPlans && extrasAdmin && !ctx.isAcademyStaff
+      ? await Promise.all([
+          getPayoutAccount(extrasAdmin, application.trader_id),
+          extrasAdmin
+            .from("student_subscriptions")
+            .select("id", { count: "exact", head: true })
+            .eq("student_user_id", user.id)
+            .eq("portal_id", application.portal_id)
+            .neq("status", "pending")
+            .then((result) => result.count ?? 0),
+        ])
+      : [null, 1];
+  const cardPaymentsOn =
+    payoutAccount?.mode === "platform" || payoutAccount?.verification_status === "verified";
+  // One free trial per student per academy, before they have ever had a plan.
+  const trialAvailable = earlierPlans === 0 && cardPaymentsOn;
   const hasPictureWithMentor = Boolean(
     application.verification_screenshot_path || extras?.screenshot_path,
   );
@@ -507,7 +528,7 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
           />
         ) : null}
 
-        {isSubscriptionPortal && hasModuleAccess && activeSubscription ? (
+        {sellsPlans && hasModuleAccess && activeSubscription ? (
           <MySubscriptionCard
             amountCents={activeSubscription.amount_cents}
             currentPeriodEnd={activeSubscription.current_period_end}
@@ -529,6 +550,20 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
             paymentFailed={paymentFailed}
             plans={academyPlans}
             portalSlug={portal.slug}
+            trialAvailable={trialAvailable}
+          />
+        ) : null}
+
+        {offersPlans && !hasModuleAccess && cardPaymentsOn && academyPlans.some((plan) => plan.active) ? (
+          <SubscriptionPaywall
+            intro={`Get full access to ${academyName} with a plan. If you open an XM account later, verify it and your access is free.`}
+            justCancelled={justCancelledCheckout}
+            justSubscribed={justSubscribed}
+            paymentFailed={paymentFailed}
+            plans={academyPlans}
+            portalSlug={portal.slug}
+            title="No XM account? Subscribe instead"
+            trialAvailable={trialAvailable}
           />
         ) : null}
 

@@ -17,6 +17,7 @@ interface PortalRow {
   slug: string;
   access_model: string;
   portal_name: string;
+  offer_subscriptions: boolean | null;
 }
 
 export async function POST(request: Request) {
@@ -52,7 +53,7 @@ export async function POST(request: Request) {
   const { data: application } = await admin
     .from("student_applications")
     .select(
-      "id,trader_id,portal_id,status,portal:portals!inner(id,slug,access_model,portal_name)",
+      "id,trader_id,portal_id,status,portal:portals!inner(id,slug,access_model,portal_name,offer_subscriptions)",
     )
     .eq("student_user_id", user.id)
     .eq("portal.slug", portalSlug)
@@ -71,9 +72,13 @@ export async function POST(request: Request) {
   const portal = (
     Array.isArray(application.portal) ? application.portal[0] : application.portal
   ) as PortalRow | null;
-  if (!portal || portal.access_model !== "subscription") {
+  if (
+    !portal ||
+    application.status === "rejected" ||
+    (portal.access_model !== "subscription" && portal.offer_subscriptions !== true)
+  ) {
     return NextResponse.json(
-      { error: "This academy does not use subscription billing." },
+      { error: "This academy doesn't offer plans." },
       { status: 400 },
     );
   }
@@ -90,6 +95,7 @@ export async function POST(request: Request) {
     .eq("student_user_id", user.id)
     .eq("portal_id", portal.id)
     .eq("status", "active")
+    .neq("provider", "trial")
     .gt("current_period_end", new Date().toISOString())
     .limit(1)
     .abortSignal(AbortSignal.timeout(10000))

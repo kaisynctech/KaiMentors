@@ -10,6 +10,8 @@ export interface AcademyPlan {
   features: string[];
   popular: boolean;
   active: boolean;
+  /** Free days before the first payment; 0 for none. */
+  trialDays: number;
 }
 
 export function formatPlanAmount(cents: number): string {
@@ -53,3 +55,4 @@ export function monthlyValueCents(amountCents: number, interval: BillingInterval
 export const MIN_PLAN_CENTS = 1000;
 export const MAX_PLAN_CENTS = 10_000_000;
 export const MAX_ACTIVE_PLANS = 10;
+export const MAX_TRIAL_DAYS = 30;

@@ -48,3 +48,21 @@ test("plan price labels and slugs", () => {
   assert.equal(planSlug("Gold Plan!", []), "gold-plan");
   assert.equal(planSlug("Gold Plan", ["gold-plan"]), "gold-plan-2");
 });
+
+test("a free trial shows as a trial, with no money and no renewal due", () => {
+  const { rows, totals } = buildSubscriptionReport({
+    now,
+    monthStart,
+    feePercent: 7,
+    subscriptions: [
+      { id: "t1", studentUserId: "s9", planId: "pro", status: "active", provider: "trial", amountCents: 29900, interval: "month", periodEnd: "2026-12-20T00:00:00Z", createdAt: "2026-12-13T00:00:00Z" },
+    ],
+    payments: [],
+  });
+  assert.equal(rows[0].state, "trial");
+  assert.equal(rows[0].totalPaidCents, 0);
+  assert.equal(totals.activeSubscribers, 1);
+  assert.equal(totals.receivedThisMonthCents, 0);
+  assert.equal(totals.dueNext30DaysCount, 0);
+  assert.equal(totals.monthlyRecurringCents, 0);
+});

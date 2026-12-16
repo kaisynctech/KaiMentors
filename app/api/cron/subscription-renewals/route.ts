@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { MAX_RENEWAL_ATTEMPTS, paystackReference } from "@/lib/billing-period";
 import { chargeRoutingFor } from "@/lib/academy-payouts-server";
 import { chargeAuthorization, paystackConfigured, verifyTransaction } from "@/lib/paystack";
-import { applyPaystackTransaction } from "@/lib/subscription-billing";
+import { applyPaystackTransaction, endLapsedSubscriptionAccess } from "@/lib/subscription-billing";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const maxDuration = 300;
@@ -129,5 +129,11 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.json(summary);
+  // XM academies: students whose paid plan or free trial has run out lose access.
+  const accessEnded = await endLapsedSubscriptionAccess(admin, new Date()).catch((error) => {
+    console.warn("[subscriptions] lapse check failed", error instanceof Error ? error.message : error);
+    return 0;
+  });
+
+  return NextResponse.json({ ...summary, accessEnded });
 }

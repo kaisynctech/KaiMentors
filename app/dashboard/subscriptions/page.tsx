@@ -54,6 +54,13 @@ export default async function SubscriptionsPage({
   const now = new Date();
   const monthStart = startOfMonthIn(workspace.timezone || "Africa/Johannesburg", now);
 
+  const { data: portalSettings } = await admin
+    .from("portals")
+    .select("offer_subscriptions")
+    .eq("id", portal.id)
+    .maybeSingle();
+  const offerSubscriptions = Boolean(portalSettings?.offer_subscriptions);
+
   const [planResult, subscriptionResult, paymentResult, payoutAccount, superAdmin] = await Promise.all([
     admin
       .from("student_subscription_plans")
@@ -279,7 +286,8 @@ export default async function SubscriptionsPage({
         payments={paymentLines}
         payouts={payouts}
         plans={plans}
-        studentsCanSubscribe={workspace.accessModel === "subscription"}
+        offerSubscriptions={offerSubscriptions}
+        subscriptionAcademy={workspace.accessModel === "subscription"}
         subscribers={subscribers}
       />
     </DashboardShell>

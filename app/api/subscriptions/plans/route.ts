@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { PLAN_COLUMNS, toAcademyPlan, type PlanRow } from "@/lib/academy-plans-server";
-import { MAX_ACTIVE_PLANS, MAX_PLAN_CENTS, MIN_PLAN_CENTS, planSlug } from "@/lib/academy-plans";
+import { MAX_ACTIVE_PLANS, MAX_PLAN_CENTS, MAX_TRIAL_DAYS, MIN_PLAN_CENTS, planSlug } from "@/lib/academy-plans";
 import { isSuperAdminUser } from "@/lib/entitlements";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getMentorWorkspace } from "@/lib/workspace";
@@ -23,6 +23,7 @@ const fields = {
     .max(MAX_PLAN_CENTS, "The price is too high."),
   interval: z.enum(["month", "year"]),
   popular: z.boolean(),
+  trialDays: z.number().int().min(0).max(MAX_TRIAL_DAYS, `A free trial can be up to ${MAX_TRIAL_DAYS} days.`),
 };
 
 const createSchema = z.object(fields);
@@ -82,6 +83,7 @@ export async function POST(request: Request) {
       currency: "ZAR",
       billing_interval: input.interval,
       is_popular: input.popular,
+      trial_days: input.trialDays,
       is_active: true,
       sort_order: Math.max(0, ...rows.map((row) => row.sort_order ?? 0)) + 1,
     })
@@ -145,6 +147,7 @@ export async function PATCH(request: Request) {
   if (input.amountCents !== undefined) patch.amount_cents = input.amountCents;
   if (input.interval !== undefined) patch.billing_interval = input.interval;
   if (input.popular !== undefined) patch.is_popular = input.popular;
+  if (input.trialDays !== undefined) patch.trial_days = input.trialDays;
   if (input.active !== undefined) {
     patch.is_active = input.active;
     if (!input.active) patch.is_popular = false;

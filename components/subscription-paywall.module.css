@@ -206,3 +206,16 @@
   opacity: 0.6;
   cursor: default;
 }
+
+.title { margin: 0; font-size: 1.25rem; letter-spacing: -0.02em; }
+.intro { margin: -0.4rem 0 0; color: var(--text-muted, #667085); font-size: 0.92rem; }
+.secondaryBtn {
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 0.6rem;
+  background: #fff;
+  cursor: pointer;
+}
+.secondaryBtn:disabled { opacity: 0.6; cursor: default; }
