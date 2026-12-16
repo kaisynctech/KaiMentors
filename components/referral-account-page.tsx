@@ -89,7 +89,7 @@ export async function ReferralAccountPage({
             </section>
           </div>
           {rows.length === 0 ? (
-            <p className={styles.lead}>No payments yet. Share your code and the commission appears here after Payfast confirms each payment.</p>
+            <p className={styles.lead}>No payments yet. Share your code and the commission appears here after each card payment is confirmed.</p>
           ) : (
             <div className={`card ${styles.tableWrap}`}>
             <table>

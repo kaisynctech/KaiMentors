@@ -147,9 +147,9 @@ export async function recordReferralCommission(
     amount_cents: number;
     plan_id: string;
   },
-  payfastPaymentId: string | null | undefined,
+  paymentReference: string | null | undefined,
 ) {
-  if (!payfastPaymentId) return;
+  if (!paymentReference) return;
 
   const { data: attribution } = await admin
     .from("referral_attributions")
@@ -178,7 +178,7 @@ export async function recordReferralCommission(
     referral_attribution_id: attribution.id,
     student_subscription_id: subscription.id,
     student_name: application?.full_name ?? "",
-    payfast_payment_id: payfastPaymentId,
+    payfast_payment_id: paymentReference,
     plan_id: subscription.plan_id,
     payment_amount_cents: subscription.amount_cents,
     commission_cents: referralCommissionCents(subscription.amount_cents),
@@ -187,7 +187,7 @@ export async function recordReferralCommission(
   if (error && error.code !== "23505") {
     console.warn("[referral] commission insert failed", {
       subscriptionId: subscription.id,
-      paymentId: payfastPaymentId,
+      paymentId: paymentReference,
       code: error.code,
     });
   }

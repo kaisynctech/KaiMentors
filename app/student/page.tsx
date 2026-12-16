@@ -51,7 +51,7 @@ import styles from "./student.module.css";
 export const dynamic = "force-dynamic";
 
 interface StudentPageProps {
-  searchParams?: Promise<{ portal?: string; subscribed?: string; cancelled?: string; discord?: string }>;
+  searchParams?: Promise<{ portal?: string; subscribed?: string; cancelled?: string; payment_failed?: string; discord?: string }>;
 }
 
 export default async function StudentPage({ searchParams }: StudentPageProps) {
@@ -60,6 +60,7 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
   const { basePath, querySuffix, joinAcademyPath } = academy;
   const justSubscribed = query?.subscribed === "1";
   const justCancelledCheckout = query?.cancelled === "1";
+  const paymentFailed = query?.payment_failed === "1";
 
   const supabase = await createClient();
   if (!supabase) redirect(getStudentLoginHref(academy));
@@ -504,6 +505,9 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
           <MySubscriptionCard
             currentPeriodEnd={activeSubscription.current_period_end}
             planId={activeSubscription.plan_id}
+            portalSlug={portal.slug}
+            provider={activeSubscription.provider}
+            status={activeSubscription.status}
           />
         ) : null}
 
@@ -513,6 +517,7 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
             portalId={application.portal_id}
             justCancelled={justCancelledCheckout}
             justSubscribed={justSubscribed}
+            paymentFailed={paymentFailed}
             portalSlug={portal.slug}
           />
         ) : null}
