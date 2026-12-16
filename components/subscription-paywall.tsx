@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2, Loader2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { SUBSCRIPTION_PLANS, type PlanId } from "@/lib/subscription-plans";
 import { PaymentProofForm } from "./payment-proof-form";
 import styles from "./subscription-paywall.module.css";
@@ -14,6 +14,8 @@ interface SubscriptionPaywallProps {
   paymentProofWaiting?: { planId: string | null; sentAt: string } | null;
   justSubscribed?: boolean;
   justCancelled?: boolean;
+  /** Paystack declined the card. */
+  paymentFailed?: boolean;
 }
 
 const POLL_INTERVAL_MS = 5000;
@@ -25,15 +27,12 @@ export function SubscriptionPaywall({
   paymentProofWaiting = null,
   justSubscribed = false,
   justCancelled = false,
+  paymentFailed = false,
 }: SubscriptionPaywallProps) {
   const [loadingPlan, setLoadingPlan] = useState<PlanId | null>(null);
   const [error, setError] = useState("");
   const [polling, setPolling] = useState(justSubscribed);
   const [pollTimedOut, setPollTimedOut] = useState(false);
-  const [formFields, setFormFields] = useState<Record<string, string>>({});
-  const [actionUrl, setActionUrl] = useState("");
-  const [pendingSubmit, setPendingSubmit] = useState(false);
-  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (!polling) return;
@@ -63,16 +62,6 @@ export function SubscriptionPaywall({
     return () => clearInterval(interval);
   }, [polling, portalSlug]);
 
-  // Submitting the hidden form must wait until the fields it needs have actually
-  // committed to the DOM (a following useEffect run), not fire in the same tick as the
-  // setState calls that populate them.
-  useEffect(() => {
-    if (pendingSubmit && actionUrl && Object.keys(formFields).length > 0) {
-      formRef.current?.submit();
-      setPendingSubmit(false);
-    }
-  }, [pendingSubmit, actionUrl, formFields]);
-
   async function handleSubscribe(planId: PlanId) {
     setLoadingPlan(planId);
     setError("");
@@ -85,9 +74,8 @@ export function SubscriptionPaywall({
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Could not start checkout.");
-      setFormFields(data.fields);
-      setActionUrl(data.actionUrl);
-      setPendingSubmit(true);
+      // Paystack's own secure checkout page.
+      window.location.assign(data.authorizationUrl);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not start checkout.");
       setLoadingPlan(null);
@@ -100,7 +88,7 @@ export function SubscriptionPaywall({
         <div className={styles.banner} role="status">
           <Loader2 className={styles.spin} size={18} />
           <span>
-            Payment received — your access is being activated. This can take up to a
+            Payment received. Your access is being switched on, which can take up to a
             minute…
           </span>
         </div>
@@ -116,6 +104,11 @@ export function SubscriptionPaywall({
       {justCancelled && !justSubscribed ? (
         <div className={styles.bannerNeutral} role="status">
           <span>Checkout was cancelled. No charge was made — pick a plan below whenever you&apos;re ready.</span>
+        </div>
+      ) : null}
+      {paymentFailed ? (
+        <div className={styles.bannerNeutral} role="status">
+          <span>The payment didn&apos;t go through and you weren&apos;t charged. Try again, or use another card.</span>
         </div>
       ) : null}
       {error ? <p className={styles.error}>{error}</p> : null}
@@ -157,12 +150,6 @@ export function SubscriptionPaywall({
       {portalId ? (
         <PaymentProofForm paymentProofWaiting={paymentProofWaiting} portalId={portalId} />
       ) : null}
-
-      <form action={actionUrl} method="POST" ref={formRef} style={{ display: "none" }}>
-        {Object.entries(formFields).map(([key, value]) => (
-          <input key={key} name={key} type="hidden" value={value} />
-        ))}
-      </form>
     </div>
   );
 }

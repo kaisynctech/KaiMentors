@@ -27,7 +27,7 @@ export function MentorReferrals({
   return (
     <section>
       <p className={styles.lead}>
-        Owed to referrers: {formatZarFromCents(owed)}. Pay them outside Payfast, then mark the row paid.
+        Owed to referrers: {formatZarFromCents(owed)}. Pay them yourself, then mark the row paid.
       </p>
       {commissions.length === 0 ? (
         <p>No referral commissions yet.</p>

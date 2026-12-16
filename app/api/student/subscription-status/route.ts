@@ -24,7 +24,7 @@ export async function GET(request: Request) {
 
   let query = admin
     .from("student_subscriptions")
-    .select("status,plan_id,current_period_end,payfast_token,portal:portals!inner(slug)")
+    .select("status,plan_id,current_period_end,provider,portal:portals!inner(slug)")
     .eq("student_user_id", user.id)
     .order("created_at", { ascending: false })
     .limit(1);
@@ -39,7 +39,7 @@ export async function GET(request: Request) {
       status: null,
       planId: null,
       currentPeriodEnd: null,
-      payfastToken: null,
+      provider: null,
     });
   }
 
@@ -47,6 +47,6 @@ export async function GET(request: Request) {
     status: data.status,
     planId: data.plan_id,
     currentPeriodEnd: data.current_period_end,
-    payfastToken: data.payfast_token,
+    provider: data.provider,
   });
 }

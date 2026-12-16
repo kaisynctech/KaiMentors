@@ -1,0 +1,153 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { addBillingPeriod, nextPeriodStart, type BillingInterval } from "@/lib/billing-period";
+import { cardLabel, type PaystackTransaction } from "@/lib/paystack";
+import { recordReferralCommission } from "@/lib/referrals";
+
+interface PaymentRow {
+  id: string;
+  subscription_id: string;
+  kind: "first" | "renewal";
+  amount_cents: number;
+  currency: string;
+  status: "pending" | "success" | "failed";
+}
+
+interface SubscriptionRow {
+  id: string;
+  student_application_id: string;
+  student_user_id: string;
+  portal_id: string;
+  plan_id: string;
+  amount_cents: number;
+  status: string;
+  billing_interval: BillingInterval;
+  current_period_end: string | null;
+}
+
+export type ApplyResult =
+  | { outcome: "activated" | "renewed"; subscriptionId: string }
+  | { outcome: "already_done"; subscriptionId: string }
+  | { outcome: "failed"; reason: string }
+  | { outcome: "not_ours" }
+  | { outcome: "not_final" };
+
+/**
+ * Records a Paystack charge we have just verified with Paystack's own API.
+ * Safe to call more than once for the same reference (callback, webhook and
+ * renewal job may all see it): only the first call changes anything.
+ */
+export async function applyPaystackTransaction(
+  admin: SupabaseClient,
+  tx: PaystackTransaction,
+  now = new Date(),
+): Promise<ApplyResult> {
+  const { data: payment } = await admin
+    .from("subscription_payments")
+    .select("id,subscription_id,kind,amount_cents,currency,status")
+    .eq("reference", tx.reference)
+    .maybeSingle<PaymentRow>();
+  if (!payment) return { outcome: "not_ours" };
+  if (payment.status === "success") {
+    return { outcome: "already_done", subscriptionId: payment.subscription_id };
+  }
+
+  if (tx.status !== "success") {
+    if (tx.status === "failed" || tx.status === "reversed" || tx.status === "abandoned") {
+      await admin
+        .from("subscription_payments")
+        .update({ status: "failed", failure_reason: (tx.gateway_response || tx.status).slice(0, 300) })
+        .eq("id", payment.id)
+        .eq("status", "pending");
+      return { outcome: "failed", reason: tx.gateway_response || tx.status };
+    }
+    return { outcome: "not_final" };
+  }
+
+  if (tx.amount !== payment.amount_cents || tx.currency !== payment.currency) {
+    await admin
+      .from("subscription_payments")
+      .update({ status: "failed", failure_reason: `amount_mismatch ${tx.amount} ${tx.currency}` })
+      .eq("id", payment.id)
+      .eq("status", "pending");
+    console.warn("[paystack] amount mismatch", { reference: tx.reference, got: tx.amount, expected: payment.amount_cents });
+    return { outcome: "failed", reason: "amount_mismatch" };
+  }
+
+  // Claim the payment. Whoever flips pending → success does the rest.
+  const { data: claimed } = await admin
+    .from("subscription_payments")
+    .update({
+      status: "success",
+      paid_at: tx.paid_at ?? now.toISOString(),
+      provider_fee_cents: typeof tx.fees === "number" ? tx.fees : null,
+      failure_reason: null,
+    })
+    .eq("id", payment.id)
+    .neq("status", "success")
+    .select("id");
+  if (!claimed || claimed.length === 0) {
+    return { outcome: "already_done", subscriptionId: payment.subscription_id };
+  }
+
+  const { data: subscription } = await admin
+    .from("student_subscriptions")
+    .select("id,student_application_id,student_user_id,portal_id,plan_id,amount_cents,status,billing_interval,current_period_end")
+    .eq("id", payment.subscription_id)
+    .single<SubscriptionRow>();
+  if (!subscription) return { outcome: "failed", reason: "subscription_missing" };
+
+  const currentEnd = subscription.current_period_end ? new Date(subscription.current_period_end) : null;
+  const start = payment.kind === "first" ? now : nextPeriodStart(currentEnd, now);
+  const end = addBillingPeriod(start, subscription.billing_interval);
+
+  await admin
+    .from("student_subscriptions")
+    .update({
+      status: "active",
+      current_period_start: start.toISOString(),
+      current_period_end: end.toISOString(),
+      renewal_attempts: 0,
+      cancelled_at: null,
+    })
+    .eq("id", subscription.id);
+
+  const auth = tx.authorization;
+  if (auth?.authorization_code && auth.reusable && tx.customer?.email) {
+    await admin.from("subscription_payment_methods").upsert({
+      subscription_id: subscription.id,
+      authorization_code: auth.authorization_code,
+      customer_code: tx.customer.customer_code ?? null,
+      email: tx.customer.email,
+      card_label: cardLabel(auth),
+      reusable: true,
+      updated_at: now.toISOString(),
+    });
+  }
+
+  if (payment.kind === "first") {
+    // A paying student is an approved member (joins groups and chats).
+    await admin
+      .from("student_applications")
+      .update({ status: "verified" })
+      .eq("id", subscription.student_application_id)
+      .neq("status", "verified");
+
+    // Only one plan renews at a time: stop renewing any older card plan in this academy.
+    await admin
+      .from("student_subscriptions")
+      .update({ status: "cancelled", cancelled_at: now.toISOString() })
+      .eq("student_user_id", subscription.student_user_id)
+      .eq("portal_id", subscription.portal_id)
+      .eq("provider", "paystack")
+      .in("status", ["active", "payment_failed"])
+      .neq("id", subscription.id);
+  }
+
+  await recordReferralCommission(admin, subscription, tx.reference);
+
+  return {
+    outcome: payment.kind === "first" ? "activated" : "renewed",
+    subscriptionId: subscription.id,
+  };
+}

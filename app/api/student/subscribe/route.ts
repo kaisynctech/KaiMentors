@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { buildPayFastFormFields, getProcessUrl } from "@/lib/payfast";
+import { paystackReference } from "@/lib/billing-period";
+import { initializeTransaction, paystackConfigured } from "@/lib/paystack";
 import { PLAN_IDS, getPlanById } from "@/lib/subscription-plans";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { getStudentAcademyContext } from "@/lib/student-routing";
 
 const subscribeSchema = z.object({
   planId: z.enum(PLAN_IDS),
@@ -90,6 +90,7 @@ export async function POST(request: Request) {
     .eq("portal_id", portal.id)
     .eq("status", "active")
     .gt("current_period_end", new Date().toISOString())
+    .limit(1)
     .abortSignal(AbortSignal.timeout(10000))
     .maybeSingle();
   if (existingActive) {
@@ -99,7 +100,15 @@ export async function POST(request: Request) {
     );
   }
 
-  // Step 3 — create the pending subscription row; its id becomes m_payment_id.
+  if (!paystackConfigured()) {
+    return NextResponse.json({ error: "Card payments are not set up yet. Please pay by EFT below." }, { status: 503 });
+  }
+  const email = user.email?.trim();
+  if (!email) {
+    return NextResponse.json({ error: "Your account needs an email address to pay by card." }, { status: 400 });
+  }
+
+  // Step 3 — a pending subscription and its first payment.
   const { data: subscriptionRow, error: insertError } = await admin
     .from("student_subscriptions")
     .insert({
@@ -110,6 +119,8 @@ export async function POST(request: Request) {
       plan_id: plan.id,
       status: "pending",
       amount_cents: plan.amountCents,
+      provider: "paystack",
+      billing_interval: "month",
     })
     .select("id")
     .single();
@@ -118,51 +129,42 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Could not start checkout." }, { status: 500 });
   }
 
-  // Step 4 — student name/email for the PayFast form.
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("full_name")
-    .eq("id", user.id)
-    .abortSignal(AbortSignal.timeout(10000))
-    .maybeSingle();
-  const fullName = (profile?.full_name ?? "").trim();
-  const [nameFirst, ...rest] = fullName.split(/\s+/).filter(Boolean);
-  const nameLast = rest.join(" ");
-
-  // Build return/cancel URLs on the same origin the checkout was initiated from (works
-  // for both the platform domain and a future custom domain), and the ITN notify_url from
-  // the authoritative platform URL — the brief hardcodes "https://kaimentors.com", which
-  // won't match every deployment; NEXT_PUBLIC_SITE_URL is the platform's real origin.
-  const requestOrigin = new URL(request.url).origin;
-  const academy = await getStudentAcademyContext(portalSlug);
-  const dashboardPath = `${academy.basePath}${academy.querySuffix}`;
-  const joinChar = dashboardPath.includes("?") ? "&" : "?";
-  const returnUrl = `${requestOrigin}${dashboardPath}${joinChar}subscribed=1`;
-  const cancelUrl = `${requestOrigin}${dashboardPath}${joinChar}cancelled=1`;
-  const notifyUrl = `${process.env.NEXT_PUBLIC_SITE_URL ?? requestOrigin}/api/webhooks/payfast`;
-
-  const today = new Date().toISOString().slice(0, 10);
-  const amountStr = plan.amountZAR.toFixed(2);
-
-  const fields = buildPayFastFormFields({
-    merchant_id: process.env.PAYFAST_MERCHANT_ID ?? "",
-    merchant_key: process.env.PAYFAST_MERCHANT_KEY ?? "",
-    return_url: returnUrl,
-    cancel_url: cancelUrl,
-    notify_url: notifyUrl,
-    name_first: nameFirst || "Student",
-    name_last: nameLast || "",
-    email_address: user.email ?? "",
-    m_payment_id: subscriptionRow.id,
-    amount: amountStr,
-    item_name: `${portal.portal_name} – ${plan.label} Plan`,
-    subscription_type: "1",
-    billing_date: today,
-    recurring_amount: amountStr,
-    frequency: "3",
-    cycles: "0",
-    custom_str1: subscriptionRow.id,
+  const reference = paystackReference("first", subscriptionRow.id, new Date());
+  const { error: paymentError } = await admin.from("subscription_payments").insert({
+    subscription_id: subscriptionRow.id,
+    trader_id: application.trader_id,
+    portal_id: portal.id,
+    student_user_id: user.id,
+    reference,
+    kind: "first",
+    amount_cents: plan.amountCents,
   });
+  if (paymentError) {
+    return NextResponse.json({ error: "Could not start checkout." }, { status: 500 });
+  }
 
-  return NextResponse.json({ fields, actionUrl: getProcessUrl() });
+  // Paystack sends the student back to the same site they paid from (the
+  // platform or the academy's own domain); /api is served on both.
+  const requestOrigin = new URL(request.url).origin;
+  const callbackUrl = `${requestOrigin}/api/student/paystack/callback?portal=${encodeURIComponent(portal.slug)}`;
+
+  const result = await initializeTransaction({
+    email,
+    amountCents: plan.amountCents,
+    reference,
+    callbackUrl,
+    metadata: {
+      subscription_id: subscriptionRow.id,
+      portal: portal.slug,
+      plan: plan.id,
+      cancel_action: `${requestOrigin}/api/student/paystack/callback?portal=${encodeURIComponent(portal.slug)}&cancelled=1`,
+    },
+  });
+  if (!result.ok || !result.data?.authorization_url) {
+    console.warn("[paystack] initialize failed", { status: result.httpStatus, message: result.message });
+    await admin.from("subscription_payments").update({ status: "failed", failure_reason: result.message.slice(0, 300) }).eq("reference", reference);
+    return NextResponse.json({ error: "Paystack could not start the payment. Please try again." }, { status: 502 });
+  }
+
+  return NextResponse.json({ authorizationUrl: result.data.authorization_url });
 }

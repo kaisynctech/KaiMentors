@@ -14,6 +14,7 @@ export type ActiveStudentSubscription = {
   plan_id: string;
   status: string;
   current_period_end: string | null;
+  provider: string;
 };
 
 export type StudentSessionContext = {
@@ -172,7 +173,7 @@ export async function loadStudentSessionContext(
   if (accessModel === "subscription") {
     const { data: subscriptionRow } = await supabase
       .from("student_subscriptions")
-      .select("id,plan_id,status,current_period_end")
+      .select("id,plan_id,status,current_period_end,provider")
       .eq("student_user_id", userId)
       .eq("portal_id", application.portal_id)
       .in("status", ["active", "cancelled", "payment_failed"])
