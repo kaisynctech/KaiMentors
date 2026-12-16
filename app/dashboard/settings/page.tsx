@@ -11,10 +11,10 @@ import { StudentAccessSettings }  from "@/components/student-access-settings";
 import { PortalFeaturesSettings } from "@/components/portal-features-settings";
 import { MentorBillingPanel }     from "@/components/mentor-billing-panel";
 import { PayoutSettings }         from "@/components/payout-settings";
-import { getPayoutAccount }       from "@/lib/academy-payouts-server";
+import { bankCheckBalance, getPayoutAccount } from "@/lib/academy-payouts-server";
 import { isSuperAdminUser }       from "@/lib/entitlements";
 import { listSouthAfricanBanks, paystackConfigured } from "@/lib/paystack";
-import { DEFAULT_PLATFORM_FEE_PERCENT } from "@/lib/payout-split";
+import { DEFAULT_PLATFORM_FEE_PERCENT, FREE_BANK_CHECKS } from "@/lib/payout-split";
 import type { VerificationMethod } from "@/lib/database.types";
 import { getSubscriptionSummary } from "@/lib/entitlements";
 import { parsePortalAccessPolicy } from "@/lib/student-access";
@@ -34,7 +34,7 @@ const VALID_TABS = new Set<string>(["account", "team", "brokers", "branding", "s
 export default async function WorkspaceSettingsPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ tab?: string; discord?: string }>;
+  searchParams?: Promise<{ tab?: string; discord?: string; check_fee?: string }>;
 }) {
   const workspace = await getMentorWorkspace();
   if (!workspace) redirect("/login");
@@ -303,6 +303,8 @@ export default async function WorkspaceSettingsPage({
     const paystackReady = paystackConfigured();
     const banks = paystackReady && account?.mode !== "platform" ? await listSouthAfricanBanks() : [];
     const superAdmin = await isSuperAdminUser();
+    const checks = admin ? await bankCheckBalance(admin, traderId) : { used: 0, paid: 0, left: 0 };
+    const checkFee = params?.check_fee;
     return (
       <DashboardShell
         activePath="/dashboard/settings"
@@ -318,11 +320,15 @@ export default async function WorkspaceSettingsPage({
           account={
             account
               ? {
-                  businessName: account.business_name,
+                  holderName: account.account_name || account.business_name,
                   bankName: account.bank_name,
                   bankCode: account.bank_code,
                   accountLast4: account.account_last4,
-                  accountName: account.account_name,
+                  accountType: account.account_type,
+                  status: account.verification_status,
+                  method: account.verification_method,
+                  verifiedAt: account.verified_at,
+                  reviewNote: account.review_note,
                 }
               : null
           }
@@ -331,6 +337,9 @@ export default async function WorkspaceSettingsPage({
           feePercent={account ? Number(account.platform_fee_percent) : DEFAULT_PLATFORM_FEE_PERCENT}
           mode={account?.mode ?? null}
           paystackReady={paystackReady}
+          checksLeft={checks.left}
+          freeChecksUsed={Math.min(checks.used, FREE_BANK_CHECKS)}
+          checkFeeResult={checkFee === "paid" || checkFee === "failed" || checkFee === "pending" ? checkFee : null}
         />
       </DashboardShell>
     );

@@ -161,27 +161,77 @@ export function cardLabel(auth: PaystackAuthorization | null | undefined): strin
 export interface PaystackBank {
   name: string;
   code: string;
-  active?: boolean;
+  /** Account types Paystack can check with this bank; empty means no check. */
+  verifiable: ("personal" | "business")[];
 }
 
-/** South African banks Paystack can pay out to. Cached for a day. */
-export async function listSouthAfricanBanks(): Promise<PaystackBank[]> {
+interface RawBank {
+  name: string;
+  code: string;
+  active?: boolean;
+  supported_types?: string[];
+}
+
+async function fetchBanks(query: string): Promise<RawBank[]> {
   try {
-    const response = await fetch(`${API_BASE}/bank?country=south%20africa&currency=ZAR&perPage=200`, {
+    const response = await fetch(`${API_BASE}/bank?${query}`, {
       headers: { Authorization: `Bearer ${secretKey()}` },
       signal: AbortSignal.timeout(15000),
       next: { revalidate: 86400 },
     });
-    const json = (await response.json()) as PaystackResponse<PaystackBank[]>;
-    if (!response.ok || !json.status || !Array.isArray(json.data)) return [];
-    const seen = new Set<string>();
-    return json.data
-      .filter((bank) => bank.active !== false && bank.code && !seen.has(bank.code) && seen.add(bank.code))
-      .map((bank) => ({ name: bank.name, code: bank.code }))
-      .sort((a, b) => a.name.localeCompare(b.name));
+    const json = (await response.json()) as PaystackResponse<RawBank[]>;
+    return response.ok && json.status && Array.isArray(json.data) ? json.data : [];
   } catch {
     return [];
   }
+}
+
+/** South African banks Paystack can pay out to, and which it can check. Cached for a day. */
+export async function listSouthAfricanBanks(): Promise<PaystackBank[]> {
+  const [all, verifiable] = await Promise.all([
+    fetchBanks("country=south%20africa&currency=ZAR&perPage=200"),
+    fetchBanks("currency=ZAR&enabled_for_verification=true&perPage=200"),
+  ]);
+  const checkTypes = new Map<string, ("personal" | "business")[]>();
+  for (const bank of verifiable) {
+    const types = (bank.supported_types ?? ["personal", "business"]).filter(
+      (type): type is "personal" | "business" => type === "personal" || type === "business",
+    );
+    checkTypes.set(bank.code, types);
+  }
+  const seen = new Set<string>();
+  return all
+    .filter((bank) => bank.active !== false && bank.code && !seen.has(bank.code) && seen.add(bank.code))
+    .map((bank) => ({ name: bank.name, code: bank.code, verifiable: checkTypes.get(bank.code) ?? [] }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export interface BankValidation {
+  verified: boolean;
+  verificationMessage?: string;
+  accountAcceptsCredits?: boolean;
+  accountHolderMatch?: boolean;
+  accountOpen?: boolean;
+}
+
+/** Paystack's SA account check (R3 per call): account open, takes credits, name and ID match. */
+export async function validateBankAccount(input: {
+  accountName: string;
+  accountNumber: string;
+  accountType: "personal" | "business";
+  bankCode: string;
+  documentType: "identityNumber" | "passportNumber" | "businessRegistrationNumber";
+  documentNumber: string;
+}) {
+  return call<BankValidation>("POST", "/bank/validate", {
+    account_name: input.accountName,
+    account_number: input.accountNumber,
+    account_type: input.accountType,
+    bank_code: input.bankCode,
+    country_code: "ZA",
+    document_type: input.documentType,
+    document_number: input.documentNumber,
+  });
 }
 
 export interface PaystackSubaccount {

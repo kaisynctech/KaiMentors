@@ -18,6 +18,11 @@ interface PayoutRow {
   subaccount_code: string | null;
   bank_name: string | null;
   account_last4: string | null;
+  account_name: string | null;
+  account_type: string | null;
+  verification_status: string;
+  verification_method: string | null;
+  bank_letter_path: string | null;
   platform_fee_percent: number | string;
 }
 
@@ -35,7 +40,7 @@ export default async function AdminPayoutsPage() {
   const [{ data: portals }, { data: payouts }, { data: payments }] = admin
     ? await Promise.all([
         admin.from("portals").select("trader_id,portal_name,slug").order("portal_name"),
-        admin.from("academy_payout_accounts").select("trader_id,mode,subaccount_code,bank_name,account_last4,platform_fee_percent"),
+        admin.from("academy_payout_accounts").select("trader_id,mode,subaccount_code,bank_name,account_last4,account_name,account_type,verification_status,verification_method,bank_letter_path,platform_fee_percent"),
         admin.from("subscription_payments").select("trader_id,amount_cents,platform_fee_cents").eq("status", "success"),
       ])
     : [{ data: [] }, { data: [] }, { data: [] }];
@@ -49,6 +54,7 @@ export default async function AdminPayoutsPage() {
     totals.set(payment.trader_id, total);
   }
   const allFees = [...totals.values()].reduce((sum, item) => sum + item.fees, 0);
+
 
   return (
     <DashboardShell
@@ -88,7 +94,11 @@ export default async function AdminPayoutsPage() {
                   payout?.mode === "platform"
                     ? "To KaiMentors (own academy)"
                     : payout?.subaccount_code
-                      ? `${payout.bank_name ?? "Bank"} •••• ${payout.account_last4 ?? ""}`
+                      ? `${payout.bank_name ?? "Bank"} •••• ${payout.account_last4 ?? ""} · ${
+                          payout.verification_status === "verified"
+                            ? "verified"
+                            : "not verified"
+                        }`
                       : "Off: no bank account";
                 return (
                   <tr key={portal.trader_id}>

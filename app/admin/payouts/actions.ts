@@ -58,3 +58,4 @@ export async function setAcademyPlatformFee(formData: FormData) {
   });
   revalidatePath("/admin/payouts");
 }
+

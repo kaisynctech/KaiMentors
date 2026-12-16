@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isValidWebhookSignature, verifyTransaction } from "@/lib/paystack";
+import { applyCheckFeeTransaction } from "@/lib/academy-payouts-server";
 import { applyPaystackTransaction } from "@/lib/subscription-billing";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -34,6 +35,10 @@ export async function POST(request: Request) {
     const result = await applyPaystackTransaction(admin, verified.data);
     if (result.outcome !== "not_ours") {
       console.info("[paystack] webhook", { reference, outcome: result.outcome });
+    } else {
+      // Not a plan payment: maybe a mentor's R10 bank-check fee.
+      const fee = await applyCheckFeeTransaction(admin, verified.data);
+      if (fee !== "not_ours") console.info("[paystack] webhook check fee", { reference, outcome: fee });
     }
   }
 
