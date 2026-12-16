@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatRand } from "@/lib/billing-period";
 import {
+  FREE_BANK_CHECKS,
   isSouthAfricanIdNumber,
   normalizeAccountNumber,
   normalizeCompanyRegistration,
@@ -30,6 +31,10 @@ interface PayoutSettingsProps {
   banks: { name: string; code: string; verifiable: AccountType[] }[];
   canEdit: boolean;
   paystackReady: boolean;
+  /** Bank checks this academy can still run (two free, then R10 each). */
+  checksLeft: number;
+  freeChecksUsed: number;
+  checkFeeResult: "paid" | "failed" | "pending" | null;
 }
 
 const EXAMPLE_CENTS = 10000;
@@ -40,7 +45,17 @@ function longDate(value: string | null) {
   return value ? new Date(value).toLocaleDateString(undefined, { dateStyle: "long" }) : "";
 }
 
-export function PayoutSettings({ mode, account, feePercent, banks, canEdit, paystackReady }: PayoutSettingsProps) {
+export function PayoutSettings({
+  mode,
+  account,
+  feePercent,
+  banks,
+  canEdit,
+  paystackReady,
+  checksLeft,
+  freeChecksUsed,
+  checkFeeResult,
+}: PayoutSettingsProps) {
   const router = useRouter();
   const hasAccount = Boolean(account?.accountLast4);
   const [editing, setEditing] = useState(!hasAccount || account?.status !== "verified");
@@ -51,6 +66,8 @@ export function PayoutSettings({ mode, account, feePercent, banks, canEdit, pays
   const [documentType, setDocumentType] = useState<"identityNumber" | "passportNumber">("identityNumber");
   const [documentNumber, setDocumentNumber] = useState("");
   const [confirming, setConfirming] = useState(false);
+  const [left, setLeft] = useState(checksLeft);
+  const [paying, setPaying] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -102,6 +119,20 @@ export function PayoutSettings({ mode, account, feePercent, banks, canEdit, pays
     );
   }
 
+  async function payForCheck() {
+    setPaying(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/payouts/check-fee", { method: "POST", signal: AbortSignal.timeout(20000) });
+      const data = (await response.json().catch(() => ({}))) as { authorizationUrl?: string; error?: string };
+      if (!response.ok || !data.authorizationUrl) throw new Error(data.error ?? "Could not start the payment.");
+      window.location.assign(data.authorizationUrl);
+    } catch (error) {
+      setPaying(false);
+      setMessage({ ok: false, text: error instanceof Error ? error.message : "Could not start the payment." });
+    }
+  }
+
   async function submit() {
     setMessage(null);
     setPending(true);
@@ -114,8 +145,13 @@ export function PayoutSettings({ mode, account, feePercent, banks, canEdit, pays
       body.set("documentType", accountType === "business" ? "businessRegistrationNumber" : documentType);
       body.set("documentNumber", documentNumber);
       const response = await fetch("/api/payouts/account", { method: "POST", body, signal: AbortSignal.timeout(60000) });
-      const data = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string; status?: string };
-      if (!response.ok || !data.ok) throw new Error(data.error ?? "Could not save the bank account.");
+      const data = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string; needsFee?: boolean };
+      if (data.needsFee) setLeft(0);
+      if (!response.ok || !data.ok) {
+        // A check that reached the bank uses one up, even when it fails.
+        if (response.status === 400 && /couldn't verify/.test(data.error ?? "")) setLeft((value) => Math.max(0, value - 1));
+        throw new Error(data.error ?? "Could not save the bank account.");
+      }
       setMessage({ ok: true, text: "Verified with your bank. Card payments are on and pay out to this account." });
       setEditing(false);
       setConfirming(false);
@@ -157,6 +193,9 @@ export function PayoutSettings({ mode, account, feePercent, banks, canEdit, pays
       </div>
 
       {message?.ok ? <p className={styles.ok}>{message.text}</p> : null}
+      {checkFeeResult === "paid" ? <p className={styles.ok}>Payment received. You have another bank check.</p> : null}
+      {checkFeeResult === "failed" ? <p className={styles.error}>The R10 payment didn&apos;t go through, so no check was added.</p> : null}
+      {checkFeeResult === "pending" ? <p className={styles.muted}>We&apos;re still confirming your R10 payment. Refresh in a minute.</p> : null}
 
       {hasAccount && !editing ? (
         <div className={styles.card}>
@@ -192,7 +231,10 @@ export function PayoutSettings({ mode, account, feePercent, banks, canEdit, pays
             confirming && bank ? (
               <div className={styles.form}>
                 <strong>Please confirm these details</strong>
-                <p className={styles.muted}>We&apos;ll check them with {bank.name}. They must match the bank&apos;s records exactly.</p>
+                <p className={styles.muted}>
+                  We&apos;ll check them with {bank.name}. They must match the bank&apos;s records exactly. This uses one of
+                  your {left} remaining check{left === 1 ? "" : "s"}.
+                </p>
                 <div className={styles.example}>
                   <span>Account type: <strong>{accountType === "business" ? "Business" : "Personal"}</strong></span>
                   <span>Account holder: <strong>{holderName.trim()}</strong></span>
@@ -271,9 +313,20 @@ export function PayoutSettings({ mode, account, feePercent, banks, canEdit, pays
                 />
                 <small>Only used for the bank check. We don&apos;t store it.</small>
               </label>
+              <p className={styles.muted}>
+                {left > 0
+                  ? `Bank checks left: ${left}. The first ${FREE_BANK_CHECKS} are free (${freeChecksUsed} used); after that each check costs R10, so please double-check your details.`
+                  : "You've used your free bank checks. Each extra check costs R10, paid by card first."}
+              </p>
               {message && !message.ok ? <p className={styles.error}>{message.text}</p> : null}
               <div className={styles.actions}>
-                <button className={styles.primary} type="submit">Continue</button>
+                {left > 0 ? (
+                  <button className={styles.primary} type="submit">Continue</button>
+                ) : (
+                  <button className={styles.primary} disabled={paying} onClick={payForCheck} type="button">
+                    {paying ? "Opening Paystack…" : "Pay R10 for another bank check"}
+                  </button>
+                )}
                 {hasAccount && account?.status === "verified" ? (
                   <button className={styles.ghost} onClick={() => setEditing(false)} type="button">Cancel</button>
                 ) : null}

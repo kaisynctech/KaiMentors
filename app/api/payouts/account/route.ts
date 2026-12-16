@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getPayoutAccount } from "@/lib/academy-payouts-server";
+import { bankCheckBalance, getPayoutAccount } from "@/lib/academy-payouts-server";
 import { isSuperAdminUser } from "@/lib/entitlements";
 import {
   createSubaccount,
@@ -10,7 +10,6 @@ import {
 } from "@/lib/paystack";
 import {
   DEFAULT_PLATFORM_FEE_PERCENT,
-  MAX_VERIFICATION_ATTEMPTS_PER_DAY,
   isSouthAfricanIdNumber,
   normalizeAccountNumber,
   normalizeCompanyRegistration,
@@ -63,15 +62,13 @@ export async function POST(request: Request) {
     return fail(`${bank.name} ${accountType} accounts can't be verified automatically. Please use an account at another bank on the list.`);
   }
 
-  // Paystack's bank check (R3 per call): limit tries per academy per day.
-  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const { count } = await admin
-    .from("payout_verification_attempts")
-    .select("id", { count: "exact", head: true })
-    .eq("trader_id", traderId)
-    .gte("created_at", since);
-  if ((count ?? 0) >= MAX_VERIFICATION_ATTEMPTS_PER_DAY) {
-    return fail("Too many bank checks today. Please try again tomorrow, or contact KaiMentors.", 429);
+  // Paystack's bank check costs R3: two are free, then R10 each, paid first.
+  const balance = await bankCheckBalance(admin, traderId);
+  if (balance.left <= 0) {
+    return NextResponse.json(
+      { ok: false, needsFee: true, error: "You've used your free bank checks. Pay R10 for another check." },
+      { status: 402 },
+    );
   }
 
   const rawDocument = String(form.get("documentNumber") ?? "").trim();

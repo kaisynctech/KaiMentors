@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isSouthAfricanIdNumber, normalizeAccountNumber, normalizeCompanyRegistration, platformFeeCents, routeCharge } from "../lib/payout-split.ts";
+import { bankChecksLeft, isSouthAfricanIdNumber, normalizeAccountNumber, normalizeCompanyRegistration, platformFeeCents, routeCharge } from "../lib/payout-split.ts";
 
 test("7% of R100 is R7, rounded to the cent", () => {
   assert.equal(platformFeeCents(10000, 7), 700);
@@ -47,4 +47,13 @@ test("SA ID numbers use the Luhn check digit", () => {
 test("company registration numbers", () => {
   assert.equal(normalizeCompanyRegistration(" 2015/123456/07 "), "2015/123456/07");
   assert.equal(normalizeCompanyRegistration("2015-123456-07"), null);
+});
+
+test("two free bank checks, then one per paid R10", () => {
+  assert.equal(bankChecksLeft(0, 0), 2);
+  assert.equal(bankChecksLeft(1, 0), 1);
+  assert.equal(bankChecksLeft(2, 0), 0);
+  assert.equal(bankChecksLeft(2, 1), 1);
+  assert.equal(bankChecksLeft(3, 1), 0);
+  assert.equal(bankChecksLeft(5, 0), 0);
 });

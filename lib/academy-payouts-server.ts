@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SplitOptions } from "@/lib/paystack";
-import { routeCharge, type CheckoutRouting, type PayoutAccountLike } from "@/lib/payout-split";
+import { bankChecksLeft, routeCharge, type CheckoutRouting, type PayoutAccountLike } from "@/lib/payout-split";
 
 export interface PayoutAccount extends PayoutAccountLike {
   trader_id: string;
@@ -48,4 +48,42 @@ export async function chargeRoutingFor(
       bearer: "subaccount",
     },
   };
+}
+
+/** How many bank checks this academy has used, paid for, and has left. */
+export async function bankCheckBalance(admin: SupabaseClient, traderId: string) {
+  const [{ count: used }, { count: paid }] = await Promise.all([
+    admin.from("payout_verification_attempts").select("id", { count: "exact", head: true }).eq("trader_id", traderId),
+    admin.from("payout_check_credits").select("id", { count: "exact", head: true }).eq("trader_id", traderId).eq("status", "paid"),
+  ]);
+  return { used: used ?? 0, paid: paid ?? 0, left: bankChecksLeft(used ?? 0, paid ?? 0) };
+}
+
+/** Records a paid R10 bank-check fee once Paystack's verify API confirms it. */
+export async function applyCheckFeeTransaction(
+  admin: SupabaseClient,
+  tx: { reference: string; status: string; amount: number; currency: string; paid_at?: string | null },
+): Promise<"paid" | "failed" | "not_ours" | "already_done" | "not_final"> {
+  const { data: credit } = await admin
+    .from("payout_check_credits")
+    .select("id,amount_cents,status")
+    .eq("reference", tx.reference)
+    .maybeSingle();
+  if (!credit) return "not_ours";
+  if (credit.status === "paid") return "already_done";
+  if (tx.status !== "success") {
+    if (tx.status === "failed" || tx.status === "abandoned" || tx.status === "reversed") {
+      await admin.from("payout_check_credits").update({ status: "failed" }).eq("id", credit.id).eq("status", "pending");
+      return "failed";
+    }
+    return "not_final";
+  }
+  if (tx.amount !== credit.amount_cents || tx.currency !== "ZAR") return "failed";
+  const { data } = await admin
+    .from("payout_check_credits")
+    .update({ status: "paid", paid_at: tx.paid_at ?? new Date().toISOString() })
+    .eq("id", credit.id)
+    .neq("status", "paid")
+    .select("id");
+  return data?.length ? "paid" : "already_done";
 }

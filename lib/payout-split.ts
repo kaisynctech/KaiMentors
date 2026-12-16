@@ -63,5 +63,12 @@ export function normalizeCompanyRegistration(value: string): string | null {
   return /^[0-9]{4}\/[0-9]{6}\/[0-9]{2}$/.test(trimmed) ? trimmed : null;
 }
 
-/** Paystack account checks cost money: at most this many per academy per day. */
-export const MAX_VERIFICATION_ATTEMPTS_PER_DAY = 5;
+/** Each Paystack bank check costs KaiMentors R3: two are free per academy. */
+export const FREE_BANK_CHECKS = 2;
+/** After the free checks, each extra check costs the mentor this, paid first. */
+export const EXTRA_BANK_CHECK_CENTS = 1000;
+
+/** Bank checks an academy can still run: free ones left plus paid ones not used. */
+export function bankChecksLeft(used: number, paidExtra: number): number {
+  return Math.max(0, FREE_BANK_CHECKS + Math.max(0, paidExtra) - Math.max(0, used));
+}
