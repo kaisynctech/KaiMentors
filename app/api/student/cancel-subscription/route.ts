@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { notifyCancelled } from "@/lib/subscription-emails";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -61,6 +62,7 @@ export async function POST(request: Request) {
     .update({ status: "cancelled", cancelled_at: new Date().toISOString() })
     .eq("id", subscription.id)
     .eq("student_user_id", user.id);
+  await notifyCancelled(admin, subscription.id);
 
   return NextResponse.json({
     status: "cancelled",

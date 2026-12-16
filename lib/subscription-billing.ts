@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { addBillingPeriod, nextPeriodStart, type BillingInterval } from "@/lib/billing-period";
 import { cardLabel, type PaystackTransaction } from "@/lib/paystack";
 import { recordReferralCommission } from "@/lib/referrals";
+import { notifyPaymentReceived } from "@/lib/subscription-emails";
 
 interface PaymentRow {
   id: string;
@@ -160,6 +161,14 @@ export async function applyPaystackTransaction(
   }
 
   await recordReferralCommission(admin, subscription, tx.reference);
+
+  // Receipt to the student (and "new subscriber" to the mentor on a first payment).
+  await notifyPaymentReceived(admin, subscription.id, {
+    reference: tx.reference,
+    amountCents: tx.amount,
+    paidAt: tx.paid_at ?? now.toISOString(),
+    renewal: payment.kind === "renewal",
+  });
 
   return {
     outcome: payment.kind === "first" ? "activated" : "renewed",

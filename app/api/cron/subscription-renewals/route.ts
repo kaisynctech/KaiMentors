@@ -3,6 +3,7 @@ import { MAX_RENEWAL_ATTEMPTS, paystackReference } from "@/lib/billing-period";
 import { chargeRoutingFor } from "@/lib/academy-payouts-server";
 import { chargeAuthorization, paystackConfigured, verifyTransaction } from "@/lib/paystack";
 import { applyPaystackTransaction, endLapsedSubscriptionAccess } from "@/lib/subscription-billing";
+import { notifyPaymentFailed, sendUpcomingReminders } from "@/lib/subscription-emails";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const maxDuration = 300;
@@ -70,6 +71,7 @@ export async function GET(request: Request) {
     if (!card?.reusable) {
       summary.noCard += 1;
       await admin.from("student_subscriptions").update({ status: "payment_failed" }).eq("id", subscription.id);
+      await notifyPaymentFailed(admin, subscription.id, subscription.renewal_attempts + 1);
       continue;
     }
 
@@ -78,6 +80,7 @@ export async function GET(request: Request) {
       // The academy removed its payout account: don't charge into the wrong place.
       summary.failed += 1;
       await admin.from("student_subscriptions").update({ status: "payment_failed" }).eq("id", subscription.id);
+      await notifyPaymentFailed(admin, subscription.id, subscription.renewal_attempts + 1);
       continue;
     }
 
@@ -119,6 +122,7 @@ export async function GET(request: Request) {
             .eq("status", "pending");
         }
         await admin.from("student_subscriptions").update({ status: "payment_failed" }).eq("id", subscription.id).neq("status", "cancelled");
+        await notifyPaymentFailed(admin, subscription.id, subscription.renewal_attempts + 1);
       } else {
         // Still processing: the webhook will record it.
         summary.pending += 1;
@@ -135,5 +139,11 @@ export async function GET(request: Request) {
     return 0;
   });
 
-  return NextResponse.json({ ...summary, accessEnded });
+  // Emails: renewal reminders 3 days ahead, and "trial ends soon" 2 days ahead.
+  const reminders = await sendUpcomingReminders(admin, new Date()).catch((error) => {
+    console.warn("[subscriptions] reminders failed", error instanceof Error ? error.message : error);
+    return { renewalReminders: 0, trialReminders: 0 };
+  });
+
+  return NextResponse.json({ ...summary, accessEnded, ...reminders });
 }

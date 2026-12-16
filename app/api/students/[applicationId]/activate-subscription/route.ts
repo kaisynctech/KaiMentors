@@ -3,6 +3,7 @@ import { z } from "zod";
 import { resolveActiveTraderId } from "@/lib/active-workspace";
 import { getActivePlan } from "@/lib/academy-plans-server";
 import { addBillingPeriod } from "@/lib/billing-period";
+import { notifyManualActivation } from "@/lib/subscription-emails";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -125,6 +126,8 @@ export async function POST(
       payment_proof_path: application.payment_proof_path ?? null,
     },
   });
+
+  await notifyManualActivation(admin, subscription.id);
 
   return NextResponse.json({
     ok: true,

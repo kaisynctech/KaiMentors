@@ -118,6 +118,14 @@ export function NotificationBell({
       return;
     }
 
+    // Subscription news (new subscriber, trial, cancel, failed payment) opens Subscriptions.
+    if (n.type.startsWith("subscription_") && messagesBasePath.startsWith("/dashboard")) {
+      void markRead(n.id);
+      setOpen(false);
+      router.push(`/dashboard/subscriptions${querySuffix}`);
+      return;
+    }
+
     // Project submissions and feedback open that project.
     if (n.type.startsWith("project_")) {
       void markRead(n.id);
