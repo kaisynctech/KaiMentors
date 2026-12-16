@@ -20,7 +20,7 @@ interface SubscriptionPaywallProps {
   plans: AcademyPlan[];
   /** The student has never had a plan or trial here, so plans with a trial offer one. */
   trialAvailable?: boolean;
-  /** XM academies: a heading and line above the plans. */
+  /** Verification academies: a heading and line above the plans. */
   title?: string;
   intro?: string;
 }

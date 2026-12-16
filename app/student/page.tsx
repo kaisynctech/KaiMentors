@@ -32,6 +32,7 @@ import { isPortalFeatureEnabled } from "@/lib/portal-features";
 import { loadPaymentProofWaiting } from "@/lib/payment-proof-server";
 import { getAcademyPlans } from "@/lib/academy-plans-server";
 import { getPayoutAccount } from "@/lib/academy-payouts-server";
+import { brokerLabel } from "@/lib/broker-label";
 import { findPlan } from "@/lib/academy-plans";
 import { formatWatchPosition } from "@/lib/courses";
 import {
@@ -303,7 +304,7 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
           portalId: application.portal_id,
         })
       : null;
-  // XM academies can let students who aren't XM-verified subscribe instead.
+  // Verification academies can let students who aren't verified subscribe instead.
   const offersPlans = !isSubscriptionPortal && portal.offer_subscriptions && !ctx.isAcademyStaff;
   const sellsPlans = isSubscriptionPortal || offersPlans;
   // The academy's plans, archived ones too so a student on an old plan still sees its name.
@@ -323,6 +324,22 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
             .then((result) => result.count ?? 0),
         ])
       : [null, 1];
+  const planBroker = offersPlans && extrasAdmin
+    ? brokerLabel(
+        (
+          (
+            await extrasAdmin
+              .from("trader_broker_accounts")
+              .select("broker:brokers(name)")
+              .eq("trader_id", application.trader_id)
+              .eq("is_active", true)
+          ).data ?? []
+        ).map((row) => {
+          const broker = Array.isArray(row.broker) ? row.broker[0] : row.broker;
+          return (broker as { name?: string } | null)?.name;
+        }),
+      )
+    : null;
   const cardPaymentsOn =
     payoutAccount?.mode === "platform" || payoutAccount?.verification_status === "verified";
   // One free trial per student per academy, before they have ever had a plan.
@@ -556,13 +573,17 @@ export default async function StudentPage({ searchParams }: StudentPageProps) {
 
         {offersPlans && !hasModuleAccess && cardPaymentsOn && academyPlans.some((plan) => plan.active) ? (
           <SubscriptionPaywall
-            intro={`Get full access to ${academyName} with a plan. If you open an XM account later, verify it and your access is free.`}
+            intro={
+              planBroker
+                ? `Get full access to ${academyName} with a plan. If you verify with ${planBroker} later, your access is free.`
+                : `Get full access to ${academyName} with a plan instead of waiting for approval.`
+            }
             justCancelled={justCancelledCheckout}
             justSubscribed={justSubscribed}
             paymentFailed={paymentFailed}
             plans={academyPlans}
             portalSlug={portal.slug}
-            title="No XM account? Subscribe instead"
+            title={planBroker ? `Not with ${planBroker}? Subscribe instead` : "Subscribe for instant access"}
             trialAvailable={trialAvailable}
           />
         ) : null}
