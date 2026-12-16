@@ -13,6 +13,7 @@ import { DEFAULT_PLATFORM_FEE_PERCENT, FREE_BANK_CHECKS } from "@/lib/payout-spl
 import { buildSubscriptionReport, receivedCents, startOfMonthIn } from "@/lib/subscription-report";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getMentorWorkspace } from "@/lib/workspace";
+import { brokerLabel } from "@/lib/broker-label";
 import styles from "./subscriptions.module.css";
 
 export const dynamic = "force-dynamic";
@@ -60,6 +61,17 @@ export default async function SubscriptionsPage({
     .eq("id", portal.id)
     .maybeSingle();
   const offerSubscriptions = Boolean(portalSettings?.offer_subscriptions);
+  const { data: brokerRows } = await admin
+    .from("trader_broker_accounts")
+    .select("broker:brokers(name)")
+    .eq("trader_id", traderId)
+    .eq("is_active", true);
+  const verifiedWith = brokerLabel(
+    (brokerRows ?? []).map((row) => {
+      const broker = Array.isArray(row.broker) ? row.broker[0] : row.broker;
+      return (broker as { name?: string } | null)?.name;
+    }),
+  );
 
   const [planResult, subscriptionResult, paymentResult, payoutAccount, superAdmin] = await Promise.all([
     admin
@@ -287,6 +299,7 @@ export default async function SubscriptionsPage({
         payouts={payouts}
         plans={plans}
         offerSubscriptions={offerSubscriptions}
+        verifiedWith={verifiedWith}
         subscriptionAcademy={workspace.accessModel === "subscription"}
         subscribers={subscribers}
       />

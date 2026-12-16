@@ -66,3 +66,11 @@ test("a free trial shows as a trial, with no money and no renewal due", () => {
   assert.equal(totals.dueNext30DaysCount, 0);
   assert.equal(totals.monthlyRecurringCents, 0);
 });
+
+test("verification copy names the academy's broker, never assumes XM", async () => {
+  const { brokerLabel } = await import("../lib/broker-label.ts");
+  assert.equal(brokerLabel(["XM Global"]), "XM Global");
+  assert.equal(brokerLabel(["Apex Markets", "Apex Markets"]), "Apex Markets");
+  assert.equal(brokerLabel(["XM Global", "Exness"]), "your broker");
+  assert.equal(brokerLabel([]), null);
+});

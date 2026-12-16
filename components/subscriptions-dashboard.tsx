@@ -40,8 +40,10 @@ interface SubscriptionsDashboardProps {
   cardPaymentsOn: boolean;
   /** KSI-style academies: every student pays for a plan. */
   subscriptionAcademy: boolean;
-  /** XM academies: students who aren't XM-verified may subscribe instead. */
+  /** Verification academies: students who aren't verified may subscribe instead. */
   offerSubscriptions: boolean;
+  /** The academy's broker ("XM Global", "Apex Markets", "your broker"), or null when there is none. */
+  verifiedWith: string | null;
   /** The payout bank account section. */
   payouts: ReactNode;
   initialView?: View;
@@ -103,6 +105,7 @@ export function SubscriptionsDashboard({
   cardPaymentsOn,
   subscriptionAcademy,
   offerSubscriptions,
+  verifiedWith,
   payouts,
   initialView,
 }: SubscriptionsDashboardProps) {
@@ -117,6 +120,7 @@ export function SubscriptionsDashboard({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [offering, setOffering] = useState(offerSubscriptions);
+  const notVerified = verifiedWith ? `aren't verified with ${verifiedWith}` : "aren't approved yet";
   const [savingOffer, setSavingOffer] = useState(false);
 
   async function toggleOffer(next: boolean) {
@@ -134,8 +138,8 @@ export function SubscriptionsDashboard({
       setOffering(next);
       setNotice(
         next
-          ? "Students who aren't XM-verified now see your plans on their dashboard."
-          : "Your plans are hidden from students who aren't XM-verified.",
+          ? `Students who ${notVerified} now see your plans on their dashboard.`
+          : `Your plans are hidden from students who ${notVerified}.`,
       );
       router.refresh();
     } catch (err) {
@@ -257,12 +261,12 @@ export function SubscriptionsDashboard({
               onChange={(event) => toggleOffer(event.target.checked)}
               type="checkbox"
             />
-            <strong>Let students who aren&apos;t XM-verified subscribe to a plan instead</strong>
+            <strong>Let students who {notVerified} subscribe to a plan instead</strong>
           </label>
           <p className={styles.muted}>
             {offering
-              ? "Students who haven't verified with XM see your plans on their dashboard. Paying (or a free trial) gives them full access until their plan ends. XM-verified students keep free access."
-              : "Off: students need to verify with XM to get access, as before."}
+              ? `Students who ${notVerified} see your plans on their dashboard. Paying (or a free trial) gives them full access until their plan ends.${verifiedWith ? ` Students verified with ${verifiedWith} keep free access.` : " Students you approve keep free access."}`
+              : `Off: students need ${verifiedWith ? `to verify with ${verifiedWith}` : "your approval"} to get access, as before.`}
           </p>
           {offering && plans.every((plan) => !plan.active) ? (
             <p className={styles.error}>Add a plan under Plans so students have something to subscribe to.</p>
