@@ -2,7 +2,7 @@
 
 import { Loader2, Upload } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { getPlanById, SUBSCRIPTION_PLANS, type PlanId } from "@/lib/subscription-plans";
+import { findPlan, planPriceLabel, type AcademyPlan } from "@/lib/academy-plans";
 import styles from "./subscription-paywall.module.css";
 
 interface PaymentProofFormProps {
@@ -13,6 +13,8 @@ interface PaymentProofFormProps {
   defaultPlanId?: string | null;
   title?: string;
   intro?: string;
+  /** The academy's plans; archived ones are only used for names. */
+  plans: AcademyPlan[];
 }
 
 /**
@@ -25,12 +27,12 @@ export function PaymentProofForm({
   defaultPlanId = null,
   title = "Paid by EFT or bank deposit?",
   intro = "Send your proof of payment here. Your mentor checks it and switches your plan on.",
+  plans,
 }: PaymentProofFormProps) {
+  const choices = plans.filter((plan) => plan.active);
   const initialPlan =
-    SUBSCRIPTION_PLANS.find(
-      (plan) => plan.id === (paymentProofWaiting?.planId ?? defaultPlanId),
-    )?.id ?? "library";
-  const [proofPlan, setProofPlan] = useState<PlanId>(initialPlan);
+    findPlan(choices, paymentProofWaiting?.planId ?? defaultPlanId)?.id ?? choices[0]?.id ?? "";
+  const [proofPlan, setProofPlan] = useState(initialPlan);
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -67,7 +69,7 @@ export function PaymentProofForm({
       {waiting ? (
         <p className={styles.proofWaiting} role="status">
           Your mentor is checking your proof of payment for the{" "}
-          {getPlanById(waiting.planId ?? "")?.label ?? "chosen"} plan. It switches on as
+          {findPlan(plans, waiting.planId)?.label ?? "chosen"} plan. It switches on as
           soon as they confirm it. You can send a new file below if you need to.
         </p>
       ) : (
@@ -76,12 +78,12 @@ export function PaymentProofForm({
       <form className={styles.proofForm} onSubmit={sendProof}>
         <select
           aria-label="Plan you paid for"
-          onChange={(event) => setProofPlan(event.target.value as PlanId)}
+          onChange={(event) => setProofPlan(event.target.value)}
           value={proofPlan}
         >
-          {SUBSCRIPTION_PLANS.map((plan) => (
+          {choices.map((plan) => (
             <option key={plan.id} value={plan.id}>
-              {plan.label} – R{plan.amountZAR}/month
+              {plan.label} – {planPriceLabel(plan)}
             </option>
           ))}
         </select>

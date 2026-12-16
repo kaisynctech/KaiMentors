@@ -1,0 +1,119 @@
+.wrap { display: grid; gap: 1rem; }
+.card {
+  display: grid;
+  gap: 0.7rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  background: #fff;
+  min-width: 0;
+}
+.archived { opacity: 0.7; }
+.banner {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.6rem;
+  background: #fef3c7;
+  color: #78350f;
+  font-size: 0.88rem;
+}
+.banner a { color: inherit; font-weight: 700; }
+.tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.tab, .tabOn {
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #fff;
+  cursor: pointer;
+}
+.tabOn { background: var(--accent, #111827); border-color: var(--accent, #111827); color: #fff; font-weight: 700; }
+.filters { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.filters input, .filters select {
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  background: #fff;
+}
+.filters input { flex: 1 1 220px; }
+.tableWrap { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.table th {
+  text-align: left;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.table td { padding: 0.65rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.table tr:last-child td { border-bottom: 0; }
+.table td strong { display: block; font-weight: 600; }
+.table td small { display: block; color: var(--text-muted); font-size: 0.78rem; margin-top: 0.15rem; }
+.badge {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #dcfce7;
+  color: #166534;
+  vertical-align: middle;
+}
+.table .badge { margin-left: 0; }
+.state_renews, .state_active { background: #dcfce7; color: #166534; }
+.state_cancelled { background: #f3f4f6; color: #374151; }
+.state_payment_failed { background: #fee2e2; color: #991b1b; }
+.state_ended { background: #f3f4f6; color: #6b7280; }
+.planList { display: grid; gap: 0.8rem; max-width: 760px; }
+.planHead { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
+.planName { margin: 0; font-size: 1.02rem; font-weight: 800; letter-spacing: -0.02em; }
+.price { margin: 0.15rem 0 0; font-weight: 700; }
+.count { margin: 0; color: var(--text-muted); font-size: 0.85rem; white-space: nowrap; }
+.highlights { margin: 0; padding-left: 1.1rem; font-size: 0.86rem; display: grid; gap: 0.2rem; }
+.muted { margin: 0; color: var(--text-muted); font-size: 0.86rem; line-height: 1.5; }
+.ok { margin: 0; color: #047857; font-size: 0.88rem; }
+.error { margin: 0; color: #b91c1c; font-size: 0.86rem; }
+.actions { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+.primary {
+  font: inherit;
+  font-weight: 700;
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: var(--accent, #111827);
+  color: #fff;
+  cursor: pointer;
+}
+.primary:disabled, .ghost:disabled { opacity: 0.6; cursor: default; }
+.ghost {
+  font: inherit;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: #fff;
+  cursor: pointer;
+}
+.field { display: grid; gap: 0.3rem; font-size: 0.85rem; font-weight: 600; }
+.field input, .field textarea {
+  font: inherit;
+  font-weight: 400;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  background: #fff;
+  resize: vertical;
+}
+.field small { font-weight: 400; color: var(--text-muted); font-size: 0.78rem; }
+.twoCols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; align-items: end; }
+.choice { display: flex; gap: 1rem; flex-wrap: wrap; border: 0; padding: 0; margin: 0; font-size: 0.88rem; }
+.choice legend { font-weight: 600; font-size: 0.85rem; margin-bottom: 0.3rem; }
+.choice label, .check { display: inline-flex; gap: 0.4rem; align-items: center; font-size: 0.88rem; }
+@media (max-width: 560px) { .twoCols { grid-template-columns: 1fr; } }
+.linkButton { font: inherit; padding: 0; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }

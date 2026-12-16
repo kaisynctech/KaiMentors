@@ -2,11 +2,17 @@
 
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
-import { getPlanById } from "@/lib/subscription-plans";
+import { planPriceLabel } from "@/lib/academy-plans";
+import type { BillingInterval } from "@/lib/billing-period";
 import styles from "./my-subscription-card.module.css";
 
 interface MySubscriptionCardProps {
   planId: string;
+  /** The plan's name, or null when the academy has deleted it. */
+  planLabel: string | null;
+  /** What this student pays, which stays the same if the mentor changes the plan's price later. */
+  amountCents: number;
+  interval: BillingInterval;
   currentPeriodEnd: string | null;
   portalSlug: string;
   /** paystack = card that renews itself; manual = paid by EFT, switched on by the mentor. */
@@ -18,13 +24,21 @@ function longDate(value: string | null) {
   return value ? new Date(value).toLocaleDateString(undefined, { dateStyle: "long" }) : null;
 }
 
-export function MySubscriptionCard({ planId, currentPeriodEnd, portalSlug, provider, status }: MySubscriptionCardProps) {
+export function MySubscriptionCard({
+  planId,
+  planLabel,
+  amountCents,
+  interval,
+  currentPeriodEnd,
+  portalSlug,
+  provider,
+  status,
+}: MySubscriptionCardProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [cancelledUntil, setCancelledUntil] = useState<string | null>(null);
 
-  const plan = getPlanById(planId);
   const endDate = longDate(currentPeriodEnd);
   const renewsByCard = provider === "paystack";
 
@@ -54,7 +68,7 @@ export function MySubscriptionCard({ planId, currentPeriodEnd, portalSlug, provi
       <div className={styles.card}>
         <div>
           <p className={styles.eyebrow}>My subscription</p>
-          <p className={styles.planName}>{plan?.label ?? planId}</p>
+          <p className={styles.planName}>{planLabel ?? planId}</p>
           <p className={styles.body}>Cancelled. You keep access until {longDate(cancelledUntil ?? currentPeriodEnd)}, and your card won&apos;t be charged again.</p>
         </div>
       </div>
@@ -65,8 +79,8 @@ export function MySubscriptionCard({ planId, currentPeriodEnd, portalSlug, provi
     <div className={styles.card}>
       <div>
         <p className={styles.eyebrow}>My subscription</p>
-        <p className={styles.planName}>{plan?.label ?? planId}</p>
-        {plan ? <p className={styles.price}>R{plan.amountZAR}/month</p> : null}
+        <p className={styles.planName}>{planLabel ?? planId}</p>
+        {amountCents > 0 ? <p className={styles.price}>{planPriceLabel({ amountCents, interval })}</p> : null}
         {renewsByCard && status === "payment_failed" ? (
           <p className={styles.error}>
             Your last card payment didn&apos;t go through. We&apos;ll try again tomorrow. Access runs until {endDate}.

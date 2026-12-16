@@ -2,7 +2,7 @@
 
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { SUBSCRIPTION_PLANS, type PlanId } from "@/lib/subscription-plans";
+import { formatPlanAmount, planPeriodWord, type AcademyPlan } from "@/lib/academy-plans";
 import { PaymentProofForm } from "./payment-proof-form";
 import styles from "./subscription-paywall.module.css";
 
@@ -16,6 +16,8 @@ interface SubscriptionPaywallProps {
   justCancelled?: boolean;
   /** Paystack declined the card. */
   paymentFailed?: boolean;
+  /** The academy's plans; archived ones are left out of the cards. */
+  plans: AcademyPlan[];
 }
 
 const POLL_INTERVAL_MS = 5000;
@@ -28,8 +30,10 @@ export function SubscriptionPaywall({
   justSubscribed = false,
   justCancelled = false,
   paymentFailed = false,
+  plans,
 }: SubscriptionPaywallProps) {
-  const [loadingPlan, setLoadingPlan] = useState<PlanId | null>(null);
+  const choices = plans.filter((plan) => plan.active);
+  const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [polling, setPolling] = useState(justSubscribed);
   const [pollTimedOut, setPollTimedOut] = useState(false);
@@ -62,7 +66,7 @@ export function SubscriptionPaywall({
     return () => clearInterval(interval);
   }, [polling, portalSlug]);
 
-  async function handleSubscribe(planId: PlanId) {
+  async function handleSubscribe(planId: string) {
     setLoadingPlan(planId);
     setError("");
     try {
@@ -114,7 +118,10 @@ export function SubscriptionPaywall({
       {error ? <p className={styles.error}>{error}</p> : null}
 
       <div className={styles.grid}>
-        {SUBSCRIPTION_PLANS.map((plan) => (
+        {choices.length === 0 ? (
+          <p className={styles.desc}>This academy hasn&apos;t published its plans yet. Please check back soon.</p>
+        ) : null}
+        {choices.map((plan) => (
           <div
             className={`${styles.card} ${plan.popular ? styles.popular : ""}`}
             key={plan.id}
@@ -122,8 +129,8 @@ export function SubscriptionPaywall({
             {plan.popular ? <span className={styles.badge}>Most Popular</span> : null}
             <div className={styles.planName}>{plan.label}</div>
             <div className={styles.price}>
-              R{plan.amountZAR}
-              <span>/month</span>
+              {formatPlanAmount(plan.amountCents)}
+              <span>/{planPeriodWord(plan.interval)}</span>
             </div>
             <p className={styles.desc}>{plan.description}</p>
             <ul className={styles.features}>
@@ -148,7 +155,7 @@ export function SubscriptionPaywall({
       </div>
 
       {portalId ? (
-        <PaymentProofForm paymentProofWaiting={paymentProofWaiting} portalId={portalId} />
+        <PaymentProofForm paymentProofWaiting={paymentProofWaiting} plans={plans} portalId={portalId} />
       ) : null}
     </div>
   );

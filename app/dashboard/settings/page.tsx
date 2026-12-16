@@ -10,11 +10,6 @@ import { PortalBrandingForm }     from "@/components/portal-branding-form";
 import { StudentAccessSettings }  from "@/components/student-access-settings";
 import { PortalFeaturesSettings } from "@/components/portal-features-settings";
 import { MentorBillingPanel }     from "@/components/mentor-billing-panel";
-import { PayoutSettings }         from "@/components/payout-settings";
-import { bankCheckBalance, getPayoutAccount } from "@/lib/academy-payouts-server";
-import { isSuperAdminUser }       from "@/lib/entitlements";
-import { listSouthAfricanBanks, paystackConfigured } from "@/lib/paystack";
-import { DEFAULT_PLATFORM_FEE_PERCENT, FREE_BANK_CHECKS } from "@/lib/payout-split";
 import type { VerificationMethod } from "@/lib/database.types";
 import { getSubscriptionSummary } from "@/lib/entitlements";
 import { parsePortalAccessPolicy } from "@/lib/student-access";
@@ -297,52 +292,10 @@ export default async function WorkspaceSettingsPage({
   }
 
   // ── Billing tab ───────────────────────────────────────────────────────────
+  // Payouts moved to the Subscriptions tab, so money is all in one place.
   if (tab === "payouts") {
-    const admin = createAdminClient();
-    const account = admin ? await getPayoutAccount(admin, traderId) : null;
-    const paystackReady = paystackConfigured();
-    const banks = paystackReady && account?.mode !== "platform" ? await listSouthAfricanBanks() : [];
-    const superAdmin = await isSuperAdminUser();
-    const checks = admin ? await bankCheckBalance(admin, traderId) : { used: 0, paid: 0, left: 0 };
     const checkFee = params?.check_fee;
-    return (
-      <DashboardShell
-        activePath="/dashboard/settings"
-        description="Manage workspace security, identity, and team members."
-        title="Settings"
-        userLabel={displayName}
-        traderId={traderId}
-        portalName={portal.portal_name}
-        portalSlug={portal.slug}
-      >
-        <SettingsTabs showIntegration={portal.slug === SHARESWORLDWIDE_SLUG} activeTab="payouts" />
-        <PayoutSettings
-          account={
-            account
-              ? {
-                  holderName: account.account_name || account.business_name,
-                  bankName: account.bank_name,
-                  bankCode: account.bank_code,
-                  accountLast4: account.account_last4,
-                  accountType: account.account_type,
-                  status: account.verification_status,
-                  method: account.verification_method,
-                  verifiedAt: account.verified_at,
-                  reviewNote: account.review_note,
-                }
-              : null
-          }
-          banks={banks}
-          canEdit={workspace.role === "owner" || superAdmin}
-          feePercent={account ? Number(account.platform_fee_percent) : DEFAULT_PLATFORM_FEE_PERCENT}
-          mode={account?.mode ?? null}
-          paystackReady={paystackReady}
-          checksLeft={checks.left}
-          freeChecksUsed={Math.min(checks.used, FREE_BANK_CHECKS)}
-          checkFeeResult={checkFee === "paid" || checkFee === "failed" || checkFee === "pending" ? checkFee : null}
-        />
-      </DashboardShell>
-    );
+    redirect(`/dashboard/subscriptions?view=payouts${checkFee ? `&check_fee=${encodeURIComponent(checkFee)}` : ""}`);
   }
 
   if (tab === "billing") {

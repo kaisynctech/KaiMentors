@@ -11,7 +11,6 @@ const TABS = [
   { value: "student-access", label: "Student access" },
   { value: "features",   label: "Features"        },
   { value: "integration", label: "Integration"    },
-  { value: "payouts",    label: "Payouts"         },
   { value: "billing",    label: "Billing"         },
   { value: "audit-logs", label: "Audit Logs"      },
 ] as const;

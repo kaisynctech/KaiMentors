@@ -27,7 +27,7 @@ import {
   isXmBrokerName,
   reviewNoteLabel,
 } from "@/lib/broker-verify-copy";
-import { getPlanById, SUBSCRIPTION_PLANS, type PlanId } from "@/lib/subscription-plans";
+import { findPlan, planPriceLabel, type AcademyPlan } from "@/lib/academy-plans";
 import {
   hasPaymentProofToCheck,
   hasStudentReplyToReview,
@@ -65,6 +65,8 @@ interface StudentReviewListProps {
   };
   totalCount: number;
   isFallback?: boolean;
+  /** Subscription academies: the academy's plans, archived ones included for names. */
+  plans?: AcademyPlan[];
 }
 
 type XmOutcome =
@@ -168,15 +170,15 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
-function planLabel(planId: string | null | undefined) {
-  return planId ? getPlanById(planId)?.label ?? planId : "a plan";
+function planLabel(planId: string | null | undefined, plans: readonly AcademyPlan[]) {
+  return planId ? findPlan(plans, planId)?.label ?? planId : "a plan";
 }
 
 /** Subscription academies: the status is the student's plan. */
-function subscriptionPresentation(application: StudentApplicationRow) {
+function subscriptionPresentation(application: StudentApplicationRow, plans: readonly AcademyPlan[]) {
   if (hasPaymentProofToCheck(application)) {
     return {
-      label: `Proof of payment to check – ${planLabel(application.paymentProof?.planId)}`,
+      label: `Proof of payment to check – ${planLabel(application.paymentProof?.planId, plans)}`,
       className: styles.pictureUploaded,
     };
   }
@@ -187,13 +189,13 @@ function subscriptionPresentation(application: StudentApplicationRow) {
     return {
       label:
         plan.status === "active"
-          ? `${planLabel(plan.planId)} – active until ${until}`
-          : `${planLabel(plan.planId)} – ${plan.status === "cancelled" ? "cancelled" : "payment failed"}, access until ${until}`,
+          ? `${planLabel(plan.planId, plans)} – active until ${until}`
+          : `${planLabel(plan.planId, plans)} – ${plan.status === "cancelled" ? "cancelled" : "payment failed"}, access until ${until}`,
       className: plan.status === "active" ? styles.verified : styles.manual_review,
     };
   }
   if (plan) {
-    return { label: `${planLabel(plan.planId)} – ended`, className: styles.rejected };
+    return { label: `${planLabel(plan.planId, plans)} – ended`, className: styles.rejected };
   }
   return { label: "No plan yet", className: styles.pending };
 }
@@ -201,8 +203,9 @@ function subscriptionPresentation(application: StudentApplicationRow) {
 function statusPresentation(
   application: StudentApplicationRow,
   mode: AcademyMode = "xm",
+  plans: readonly AcademyPlan[] = [],
 ) {
-  if (mode === "subscription") return subscriptionPresentation(application);
+  if (mode === "subscription") return subscriptionPresentation(application, plans);
   if (hasStudentReplyToReview(application)) {
     return { label: STUDENT_REPLIED_LABEL, className: styles.pictureUploaded };
   }
@@ -238,6 +241,7 @@ export function StudentReviewList({
   filters,
   totalCount,
   isFallback = false,
+  plans = [],
 }: StudentReviewListProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -282,7 +286,8 @@ export function StudentReviewList({
     isPdf: boolean;
     failed: boolean;
   } | null>(null);
-  const [activatePlan, setActivatePlan] = useState<PlanId>("library");
+  const activeChoices = plans.filter((plan) => plan.active);
+  const [activatePlan, setActivatePlan] = useState(activeChoices[0]?.id ?? "");
   const [activating, setActivating] = useState(false);
   const [activateError, setActivateError] = useState("");
 
@@ -305,8 +310,8 @@ export function StudentReviewList({
   useEffect(() => {
     setActivateError("");
     const paidPlan = detail?.paymentProof?.planId ?? detail?.subscription?.planId;
-    if (paidPlan && SUBSCRIPTION_PLANS.some((plan) => plan.id === paidPlan)) {
-      setActivatePlan(paidPlan as PlanId);
+    if (paidPlan && activeChoices.some((plan) => plan.id === paidPlan)) {
+      setActivatePlan(paidPlan);
     }
     if (academyMode !== "subscription" || !detail?.paymentProof) {
       setPaymentPreview(null);
@@ -696,7 +701,7 @@ export function StudentReviewList({
       current && current.id === application.id ? { ...current, subscription } : current,
     );
     setNotice(
-      `${application.studentName} is on ${planLabel(subscription.planId)} until ${formatDate(subscription.periodEnd)}.`,
+      `${application.studentName} is on ${planLabel(subscription.planId, plans)} until ${formatDate(subscription.periodEnd)}.`,
     );
     router.refresh();
   }
@@ -1056,9 +1061,9 @@ export function StudentReviewList({
                   )}
                   <td>
                     <span
-                      className={`${styles.status} ${statusPresentation(application, academyMode).className}`}
+                      className={`${styles.status} ${statusPresentation(application, academyMode, plans).className}`}
                     >
-                      {statusPresentation(application, academyMode).label}
+                      {statusPresentation(application, academyMode, plans).label}
                     </span>
                   </td>
                   <td>{formatDate(application.submittedAt)}</td>
@@ -1195,9 +1200,9 @@ export function StudentReviewList({
               </button>
             </div>
             <span
-              className={`${styles.status} ${statusPresentation(detail, academyMode).className}`}
+              className={`${styles.status} ${statusPresentation(detail, academyMode, plans).className}`}
             >
-              {statusPresentation(detail, academyMode).label}
+              {statusPresentation(detail, academyMode, plans).label}
             </span>
             <dl className={styles.detailGrid}>
               <div>
@@ -1242,7 +1247,7 @@ export function StudentReviewList({
                 <strong>Subscription</strong>
                 <p>
                   {detail.subscription
-                    ? `${planLabel(detail.subscription.planId)} plan, ${detail.subscription.status}${
+                    ? `${planLabel(detail.subscription.planId, plans)} plan, ${detail.subscription.status}${
                         detail.subscription.periodEnd
                           ? `, paid until ${formatDate(detail.subscription.periodEnd)}`
                           : ""
@@ -1252,7 +1257,7 @@ export function StudentReviewList({
                 {detail.paymentProof ? (
                   <div className={styles.proofPreview}>
                     <strong>
-                      Proof of payment for {planLabel(detail.paymentProof.planId)}
+                      Proof of payment for {planLabel(detail.paymentProof.planId, plans)}
                       {detail.paymentProof.uploadedAt
                         ? ` – sent ${formatDate(detail.paymentProof.uploadedAt)}`
                         : ""}
@@ -1290,12 +1295,12 @@ export function StudentReviewList({
                 <div className={styles.xmCheckRow}>
                   <select
                     aria-label="Plan to switch on"
-                    onChange={(event) => setActivatePlan(event.target.value as PlanId)}
+                    onChange={(event) => setActivatePlan(event.target.value)}
                     value={activatePlan}
                   >
-                    {SUBSCRIPTION_PLANS.map((plan) => (
+                    {activeChoices.map((plan) => (
                       <option key={plan.id} value={plan.id}>
-                        {plan.label} – R{plan.amountZAR}/month
+                        {plan.label} – {planPriceLabel(plan)}
                       </option>
                     ))}
                   </select>

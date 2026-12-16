@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { PLAN_IDS } from "@/lib/subscription-plans";
+import { getActivePlan } from "@/lib/academy-plans-server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -13,7 +13,7 @@ const TYPES: Record<string, string> = {
 };
 
 const fieldsSchema = z.object({
-  planId: z.enum(PLAN_IDS),
+  planId: z.string().trim().min(1).max(60),
   portalId: z.string().uuid(),
 });
 
@@ -73,6 +73,9 @@ export async function POST(request: Request) {
     portal.trader_id !== application.trader_id
   ) {
     return NextResponse.json({ error: "No subscription found for this academy." }, { status: 404 });
+  }
+  if (!(await getActivePlan(admin, fields.data.portalId, fields.data.planId))) {
+    return NextResponse.json({ error: "That plan isn't available any more." }, { status: 400 });
   }
 
   const path = `${application.trader_id}/${user.id}/payment/${Date.now()}.${extension}`;

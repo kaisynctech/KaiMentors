@@ -7,7 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const reference = url.searchParams.get("reference") ?? url.searchParams.get("trxref");
-  const back = (flag: string) => NextResponse.redirect(new URL(`/dashboard/settings?tab=payouts&check_fee=${flag}`, url.origin), 303);
+  const back = (flag: string) => NextResponse.redirect(new URL(`/dashboard/subscriptions?view=payouts&check_fee=${flag}`, url.origin), 303);
   if (!reference || !/^[A-Za-z0-9.=-]{8,100}$/.test(reference)) return back("cancelled");
 
   const admin = createAdminClient();

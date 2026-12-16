@@ -1,5 +1,7 @@
 import { CheckCircle2, Clock3, UserRoundX, Users } from "lucide-react";
 import Link from "next/link";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getAcademyPlans } from "@/lib/academy-plans-server";
 import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { MetricCard } from "@/components/metric-card";
@@ -397,6 +399,9 @@ export default async function StudentsPage({
       broker?.is_active !== false
     );
   });
+  const academyPlans = isSubscriptionAcademy
+    ? await getAcademyPlans(createAdminClient() ?? supabase, portal.id, { includeArchived: true })
+    : [];
   const academyMode: "xm" | "manual" | "subscription" = isSubscriptionAcademy
     ? "subscription"
     : hasXmConnection
@@ -542,6 +547,7 @@ export default async function StudentsPage({
           tab,
         }}
         isFallback={isFallback}
+        plans={academyPlans}
         totalCount={queueCount}
       />
     </DashboardShell>
