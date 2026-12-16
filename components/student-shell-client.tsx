@@ -241,6 +241,7 @@ export function StudentShellClient({
             <NotificationBell
               chartsBasePath={`${basePath}/charts`}
               messagesBasePath={`${basePath}/messages`}
+              placement="up"
               querySuffix={querySuffix}
             />
           </div>

@@ -125,3 +125,25 @@
   color: var(--text-3, #9ca3af);
   margin: 0;
 }
+
+/* Bell at the bottom of a scrolling sidebar: open above it, fixed so the
+   sidebar's overflow can't clip the list. */
+.dropdownUp {
+  position: fixed;
+  top: auto;
+  right: auto;
+  left: 12px;
+  bottom: 72px;
+  width: min(320px, calc(100vw - 24px));
+}
+
+.dropdownUp .list {
+  max-height: min(360px, calc(100vh - 160px));
+}
+
+/* On phones the bell sits in the 260px slide-out menu, which clips anything wider. */
+@media (max-width: 768px) {
+  .dropdownUp {
+    width: 236px;
+  }
+}
