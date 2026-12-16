@@ -179,15 +179,12 @@ export function PayoutSettings({
         <p className="eyebrow">Payouts</p>
         <h2 className={styles.title}>Get paid for your plans</h2>
         <p className={styles.muted}>
-          When a student pays for a plan by card, Paystack splits the payment straight away: your share goes
-          to your bank account and KaiMentors keeps {feePercent}%. Paystack&apos;s own card fee comes out of your share.
+          When a student pays for a plan by card, your money goes straight to your bank account, with all
+          service and card fees already taken off.
         </p>
         <div className={styles.example}>
-          <strong>Example: a student pays {formatRand(EXAMPLE_CENTS)}</strong>
-          <span>KaiMentors {feePercent}%: {formatRand(fee)}</span>
-          <span>Paystack card fee (about): {formatRand(examplePaystackFee)}</span>
           <span>
-            You receive about <strong>{formatRand(mentorGets)}</strong>
+            Student pays {formatRand(EXAMPLE_CENTS)}: you get about <strong>{formatRand(mentorGets)}</strong> in your account
           </span>
         </div>
       </div>
