@@ -470,55 +470,67 @@
       .replace(/"/g, "&quot;");
   }
 
-  function paragraphs(text) {
-    return String(text || "")
-      .split(/\n\s*\n/)
-      .map(function (part) { return part.trim(); })
-      .filter(Boolean)
-      .map(function (part) {
-        return '<p style="margin:0 0 0.9rem;white-space:pre-wrap;line-height:1.7;color:var(--text-muted,#9B98B8)">' + escapeHtml(part) + "</p>";
-      })
-      .join("");
+  var allArticles = [];
+  var activeCategory = "all";
+
+  function card(article) {
+    var when = article.published_at
+      ? new Date(article.published_at).toLocaleDateString("en-ZA", { year: "numeric", month: "long", day: "numeric" })
+      : "";
+    var meta = when + (article.reading_minutes ? (when ? " · " : "") + article.reading_minutes + " min read" : "");
+    var href = article.url ? escapeHtml(article.url) : "#";
+    var cover = article.cover_url
+      ? '<img src="' + escapeHtml(article.cover_url) + '" alt="" loading="lazy" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:rgba(255,255,255,0.04)">'
+      : '<div style="width:100%;aspect-ratio:16/9;display:grid;place-items:center;font-size:2rem;background:linear-gradient(135deg,rgba(0,196,216,0.12),rgba(124,58,237,0.14))">📰</div>';
+    var chips = (article.pinned ? '<span style="font-size:0.7rem;font-weight:700;padding:2px 9px;border-radius:999px;background:rgba(245,158,11,0.15);color:#F59E0B">📌 Pinned</span>' : "") +
+      (article.category ? '<span style="font-size:0.7rem;font-weight:700;padding:2px 9px;border-radius:999px;background:rgba(0,196,216,0.12);color:var(--cyan,#00C4D8)">' + escapeHtml(article.category) + "</span>" : "");
+    return '<a href="' + href + '" style="display:flex;flex-direction:column;border:1px solid rgba(255,255,255,0.08);border-radius:16px;overflow:hidden;background:var(--surface,#0A0A0F);color:inherit;text-decoration:none">' +
+      cover +
+      '<div style="padding:1rem 1.15rem 1.2rem;display:grid;gap:0.5rem">' +
+      (chips ? '<div style="display:flex;gap:0.35rem;flex-wrap:wrap">' + chips + "</div>" : "") +
+      '<h2 style="margin:0;font-size:1.1rem;line-height:1.35">' + escapeHtml(article.title) + "</h2>" +
+      (article.excerpt ? '<p style="margin:0;font-size:0.9rem;line-height:1.55;color:var(--text-muted,#9B98B8)">' + escapeHtml(article.excerpt) + "</p>" : "") +
+      (meta ? '<p style="margin:0;font-size:0.72rem;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-muted,#9B98B8)">' + escapeHtml(meta) + "</p>" : "") +
+      '<span style="font-weight:700;font-size:0.86rem;color:var(--cyan,#00C4D8)">Read article →</span>' +
+      "</div></a>";
   }
 
-  function minutes(text) {
-    var words = String(text || "").trim().split(/\s+/).filter(Boolean).length;
-    return Math.max(1, Math.round(words / 200));
-  }
-
-  function render(data) {
-    var articles = Array.isArray(data.articles) ? data.articles : [];
-    root.innerHTML = articles.length
-      ? articles.map(function (article, index) {
-          var when = article.published_at
-            ? new Date(article.published_at).toLocaleDateString("en-ZA", { year: "numeric", month: "long", day: "numeric" })
-            : "";
-          var isNote = article.kind !== "article";
-          var meta = when + (isNote ? "" : (when ? " · " : "") + minutes(article.body) + " min read");
-          var content = isNote
-            ? '<h3 style="margin:1rem 0 0.25rem;font-size:0.85rem;color:var(--cyan,#00C4D8)">Yesterday</h3>' +
-              '<p style="margin:0;white-space:pre-wrap;color:var(--text-muted,#9B98B8)">' + escapeHtml(article.yesterday) + "</p>" +
-              '<h3 style="margin:1rem 0 0.25rem;font-size:0.85rem;color:var(--cyan,#00C4D8)">Today</h3>' +
-              '<p style="margin:0;white-space:pre-wrap;color:var(--text-muted,#9B98B8)">' + escapeHtml(article.today) + "</p>"
-            : (article.summary
-                ? '<p style="margin:0.7rem 0 0;line-height:1.6">' + escapeHtml(article.summary) + "</p>"
-                : "") +
-              '<details class="ksi-article-more" style="margin-top:0.9rem"' + (articles.length === 1 || index === 0 && !article.summary ? " open" : "") + ">" +
-              '<summary style="cursor:pointer;font-weight:700;color:var(--cyan,#00C4D8);margin-bottom:0.8rem">Read article</summary>' +
-              paragraphs(article.body) +
-              "</details>";
-          return '<article style="border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.25rem 1.4rem;margin-bottom:1rem;background:var(--surface,#0A0A0F)">' +
-            (meta ? '<p style="margin:0;font-size:0.75rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-muted,#9B98B8)">' + escapeHtml(meta) + "</p>" : "") +
-            '<h2 style="margin:0.4rem 0 0;font-size:1.25rem">' + escapeHtml(article.title) + "</h2>" +
-            content +
-            "</article>";
-        }).join("")
+  function render() {
+    var categories = [];
+    allArticles.forEach(function (article) {
+      if (article.category && categories.indexOf(article.category) === -1) categories.push(article.category);
+    });
+    categories.sort();
+    var shown = activeCategory === "all"
+      ? allArticles
+      : allArticles.filter(function (article) { return article.category === activeCategory; });
+    var filters = categories.length > 1
+      ? '<div role="group" aria-label="Article categories" style="display:flex;flex-wrap:wrap;gap:0.45rem;margin-bottom:1.25rem">' +
+        ["all"].concat(categories).map(function (value) {
+          var on = value === activeCategory;
+          return '<button type="button" data-cat="' + escapeHtml(value) + '" style="cursor:pointer;border-radius:999px;padding:0.4rem 0.95rem;font-size:0.85rem;font-weight:650;border:1px solid ' +
+            (on ? "var(--cyan,#00C4D8)" : "rgba(255,255,255,0.14)") + ";background:" + (on ? "var(--cyan,#00C4D8)" : "transparent") + ";color:" + (on ? "#05060A" : "inherit") + '">' +
+            escapeHtml(value === "all" ? "All" : value) + "</button>";
+        }).join("") + "</div>"
+      : "";
+    root.innerHTML = allArticles.length
+      ? filters + '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1.1rem">' + shown.map(card).join("") + "</div>"
       : '<p style="color:var(--text-muted,#9B98B8)">No articles yet.</p>';
   }
 
+  root.addEventListener("click", function (event) {
+    var button = event.target.closest ? event.target.closest("[data-cat]") : null;
+    if (!button) return;
+    activeCategory = button.getAttribute("data-cat") || "all";
+    render();
+  });
+
   fetch("/api/public/market-articles?portal=kaisync-institution")
     .then(function (response) { return response.json(); })
-    .then(render)
+    .then(function (data) {
+      allArticles = Array.isArray(data.articles) ? data.articles : [];
+      render();
+    })
     .catch(function () {
       root.textContent = "Articles could not be loaded.";
     });

@@ -16,7 +16,7 @@ interface Notification {
   created_at: string;
   booking_id: string | null;
   conversation_id: string | null;
-  metadata: { path?: string; conversationId?: string; symbol?: string; date?: string; postId?: string; projectId?: string; briefId?: string } | null;
+  metadata: { path?: string; conversationId?: string; symbol?: string; date?: string; postId?: string; projectId?: string; briefId?: string; articleSlug?: string } | null;
 }
 
 interface NotificationBellProps {
@@ -103,6 +103,15 @@ export function NotificationBell({
       const communityPath = messagesBasePath.replace(/\/messages$/, "/community");
       const separator = querySuffix ? "&" : "?";
       router.push(`${communityPath}${querySuffix}${separator}post=${n.metadata.postId}`);
+      return;
+    }
+
+    // A new article opens that article.
+    if (n.type === "article_published" && n.metadata?.articleSlug) {
+      void markRead(n.id);
+      setOpen(false);
+      const articlesPath = messagesBasePath.replace(/\/messages$/, "/articles");
+      router.push(`${articlesPath}/${encodeURIComponent(String(n.metadata.articleSlug))}${querySuffix}`);
       return;
     }
 

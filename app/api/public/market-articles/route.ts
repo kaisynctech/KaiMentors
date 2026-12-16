@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { isPortalSlug } from "@/lib/academy-routes";
+import { articleExcerpt, loadPublicArticles } from "@/lib/articles-server";
+import { activeCustomDomainForPortalSlug } from "@/lib/domains/portal-domain";
 import { getGoldBrief } from "@/lib/fxstreet-gold";
-import { academyPublishesExternalNews } from "@/lib/market-articles";
+import { academyPublishesExternalNews, readingMinutes } from "@/lib/market-articles";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -40,20 +42,37 @@ export async function GET(request: Request) {
   }
 
   const includeNews = academyPublishesExternalNews(portalSlug);
-  const [{ data, error }, gold] = await Promise.all([
-    admin
-      .from("market_articles")
-      .select("id,kind,title,summary,body,yesterday,today,published_at")
-      .eq("trader_id", portal.trader_id)
-      .eq("published", true)
-      .order("published_at", { ascending: false })
-      .limit(30),
+  const [articles, gold, domain] = await Promise.all([
+    // Only public articles whose publish time has come; students-only
+    // articles stay inside the portal.
+    loadPublicArticles(portal.trader_id as string, 30),
     includeNews ? getGoldBrief() : Promise.resolve(null),
+    activeCustomDomainForPortalSlug(portalSlug),
   ]);
+  const readBase = domain ? `https://${domain}/read` : `/portal/${portalSlug}/read`;
+  const coverBase = domain ? `https://${domain}` : "";
 
-  if (error) {
-    return NextResponse.json({ error: "Articles could not be loaded." }, { status: 400 });
-  }
-
-  return NextResponse.json({ articles: data ?? [], gold });
+  return NextResponse.json({
+    articles: articles.map((article) => ({
+      id: article.id,
+      kind: article.kind,
+      slug: article.slug,
+      title: article.title,
+      summary: article.summary,
+      excerpt: articleExcerpt(article),
+      body: article.body,
+      yesterday: article.yesterday,
+      today: article.today,
+      category: article.category,
+      pinned: article.pinned,
+      reading_minutes: article.kind === "article" ? readingMinutes(article.body) : null,
+      published_at: article.published_at,
+      url: article.slug ? `${readBase}/${article.slug}` : null,
+      cover_url: article.cover_path && article.slug
+        ? `${coverBase}/api/public/article-cover?portal=${encodeURIComponent(portalSlug)}&article=${encodeURIComponent(article.slug)}`
+        : null,
+    })),
+    gold,
+    articlesPage: readBase,
+  });
 }

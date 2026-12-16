@@ -51,3 +51,75 @@ export function safeExternalUrl(input: unknown): string | null {
     return null;
   }
 }
+
+// Article text is the lesson formatting plus links. A link keeps only its
+// address, and only an ordinary web or email address; it always opens in a
+// new tab without giving the other site access to this page.
+const ARTICLE_TAGS = new Set([...ALLOWED_TAGS, "a"]);
+const HREF = /\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
+
+function safeArticleHref(raw: string): string | null {
+  const value = raw.replace(/&amp;/g, "&").trim();
+  if (/^mailto:[^\s<>"']+@[^\s<>"']+$/i.test(value)) return value;
+  return safeExternalUrl(value);
+}
+
+export function sanitizeArticleHtml(input: unknown): string {
+  if (typeof input !== "string" || !input) return "";
+  const html = input.replace(DROP_WITH_CONTENT, "");
+  let output = "";
+  let last = 0;
+  let openLinks = 0;
+  for (const match of html.matchAll(TAG)) {
+    const index = match.index ?? 0;
+    output += escapeText(html.slice(last, index));
+    last = index + match[0].length;
+    const closing = match[1] === "/";
+    const tag = match[2].toLowerCase();
+    if (!ARTICLE_TAGS.has(tag)) continue;
+    if (tag === "a") {
+      if (closing) {
+        if (openLinks > 0) {
+          output += "</a>";
+          openLinks -= 1;
+        }
+        continue;
+      }
+      const hrefMatch = match[0].match(HREF);
+      const href = hrefMatch ? safeArticleHref(hrefMatch[1] ?? hrefMatch[2] ?? hrefMatch[3] ?? "") : null;
+      if (!href) continue;
+      output += `<a href="${escapeText(href).replace(/&(?!amp;|lt;|gt;|quot;)/g, "&amp;")}" target="_blank" rel="noopener noreferrer nofollow">`;
+      openLinks += 1;
+      continue;
+    }
+    if (VOID_TAGS.has(tag)) {
+      if (!closing) output += `<${tag}>`;
+      continue;
+    }
+    output += closing ? `</${tag}>` : `<${tag}>`;
+  }
+  output += escapeText(html.slice(last));
+  while (openLinks > 0) {
+    output += "</a>";
+    openLinks -= 1;
+  }
+  return output;
+}
+
+/** The words of a piece of article HTML, for summaries and reading time. */
+export function htmlToPlainText(input: unknown): string {
+  if (typeof input !== "string" || !input) return "";
+  return input
+    .replace(DROP_WITH_CONTENT, "")
+    .replace(/<(br|\/p|\/h[1-6]|\/li|\/blockquote)\b[^>]*>/gi, "\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
