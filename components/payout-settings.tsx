@@ -3,7 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatRand } from "@/lib/billing-period";
-import { platformFeeCents } from "@/lib/payout-split";
+import {
+  isSouthAfricanIdNumber,
+  normalizeAccountNumber,
+  normalizeCompanyRegistration,
+  platformFeeCents,
+} from "@/lib/payout-split";
 import styles from "./payout-settings.module.css";
 
 type AccountType = "personal" | "business";
@@ -38,21 +43,49 @@ function longDate(value: string | null) {
 export function PayoutSettings({ mode, account, feePercent, banks, canEdit, paystackReady }: PayoutSettingsProps) {
   const router = useRouter();
   const hasAccount = Boolean(account?.accountLast4);
-  const [editing, setEditing] = useState(!hasAccount || account?.status === "rejected");
+  const [editing, setEditing] = useState(!hasAccount || account?.status !== "verified");
   const [holderName, setHolderName] = useState(account?.holderName ?? "");
   const [bankCode, setBankCode] = useState(account?.bankCode ?? "");
   const [accountNumber, setAccountNumber] = useState("");
   const [accountType, setAccountType] = useState<AccountType>(account?.accountType ?? "personal");
   const [documentType, setDocumentType] = useState<"identityNumber" | "passportNumber">("identityNumber");
   const [documentNumber, setDocumentNumber] = useState("");
-  const [letter, setLetter] = useState<File | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, setPending] = useState(false);
 
   const fee = platformFeeCents(EXAMPLE_CENTS, feePercent);
   const mentorGets = EXAMPLE_CENTS - fee - examplePaystackFee;
-  const bank = banks.find((item) => item.code === bankCode) ?? null;
-  const canCheck = bank ? bank.verifiable.includes(accountType) : true;
+  // Only banks Paystack can check for this account type can be chosen.
+  const checkable = banks.filter((item) => item.verifiable.includes(accountType));
+  const unsupported = banks.filter((item) => !item.verifiable.includes(accountType));
+  const bank = checkable.find((item) => item.code === bankCode) ?? null;
+
+  /** Everything we can check for free, before the paid bank check. */
+  function localProblem(): string | null {
+    if (holderName.trim().length < 2) return "Enter the account holder's name exactly as the bank has it.";
+    if (!bank) return "Choose your bank from the list.";
+    if (!normalizeAccountNumber(accountNumber)) return "Enter the account number using digits only.";
+    if (accountType === "business") {
+      if (!normalizeCompanyRegistration(documentNumber)) return "Enter the company registration number like 2015/123456/07.";
+    } else if (documentType === "identityNumber") {
+      if (!isSouthAfricanIdNumber(documentNumber.trim())) return "That SA ID number isn't valid. Check all 13 digits.";
+    } else if (!/^[A-Za-z0-9]{6,20}$/.test(documentNumber.trim())) {
+      return "Enter a valid passport number.";
+    }
+    return null;
+  }
+
+  function review(event: React.FormEvent) {
+    event.preventDefault();
+    const problem = localProblem();
+    if (problem) {
+      setMessage({ ok: false, text: problem });
+      return;
+    }
+    setMessage(null);
+    setConfirming(true);
+  }
 
   if (mode === "platform") {
     return (
@@ -69,8 +102,7 @@ export function PayoutSettings({ mode, account, feePercent, banks, canEdit, pays
     );
   }
 
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
+  async function submit() {
     setMessage(null);
     setPending(true);
     try {
@@ -79,28 +111,19 @@ export function PayoutSettings({ mode, account, feePercent, banks, canEdit, pays
       body.set("bankCode", bankCode);
       body.set("accountNumber", accountNumber);
       body.set("accountType", accountType);
-      if (canCheck) {
-        body.set("documentType", accountType === "business" ? "businessRegistrationNumber" : documentType);
-        body.set("documentNumber", documentNumber);
-      } else if (letter) {
-        body.set("letter", letter);
-      }
+      body.set("documentType", accountType === "business" ? "businessRegistrationNumber" : documentType);
+      body.set("documentNumber", documentNumber);
       const response = await fetch("/api/payouts/account", { method: "POST", body, signal: AbortSignal.timeout(60000) });
       const data = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string; status?: string };
       if (!response.ok || !data.ok) throw new Error(data.error ?? "Could not save the bank account.");
-      setMessage({
-        ok: true,
-        text:
-          data.status === "verified"
-            ? "Verified with your bank. Card payments are on and pay out to this account."
-            : "Thanks. KaiMentors will check your bank letter, and card payments switch on once it's approved.",
-      });
+      setMessage({ ok: true, text: "Verified with your bank. Card payments are on and pay out to this account." });
       setEditing(false);
+      setConfirming(false);
       setAccountNumber("");
       setDocumentNumber("");
-      setLetter(null);
       router.refresh();
     } catch (error) {
+      setConfirming(false);
       setMessage({ ok: false, text: error instanceof Error ? error.message : "Could not save the bank account." });
     } finally {
       setPending(false);
@@ -110,11 +133,9 @@ export function PayoutSettings({ mode, account, feePercent, banks, canEdit, pays
   const statusBadge =
     account?.status === "verified" ? (
       <span className={styles.badge}>Verified · card payments on</span>
-    ) : account?.status === "pending_review" ? (
-      <span className={`${styles.badge} ${styles.badgeOff}`}>Waiting for KaiMentors to check your bank letter</span>
-    ) : account?.status === "rejected" ? (
-      <span className={`${styles.badge} ${styles.badgeBad}`}>Not approved</span>
-    ) : null;
+    ) : (
+      <span className={`${styles.badge} ${styles.badgeOff}`}>Not verified · card payments off</span>
+    );
 
   return (
     <section className={styles.wrap}>
@@ -145,7 +166,7 @@ export function PayoutSettings({ mode, account, feePercent, banks, canEdit, pays
           <div className={styles.row}><span>Account</span><strong>{account?.accountType === "business" ? "Business" : "Personal"} •••• {account?.accountLast4}</strong></div>
           {account?.status === "verified" ? (
             <p className={styles.muted}>
-              {account.method === "paystack" ? "Checked with your bank" : "Bank letter approved"} on {longDate(account.verifiedAt)}.
+              Checked with your bank on {longDate(account.verifiedAt)}.
             </p>
           ) : null}
           {canEdit ? (
@@ -158,10 +179,8 @@ export function PayoutSettings({ mode, account, feePercent, banks, canEdit, pays
         </div>
       ) : (
         <div className={styles.card}>
-          {account?.status === "rejected" ? (
-            <p className={styles.error}>
-              Your last bank account wasn&apos;t approved{account.reviewNote ? `: ${account.reviewNote}` : "."} Please add it again.
-            </p>
+          {hasAccount && account?.status !== "verified" ? (
+            <p className={styles.error}>Your bank account isn&apos;t verified yet. Please add it again.</p>
           ) : !hasAccount ? (
             <span className={`${styles.badge} ${styles.badgeOff}`}>Card payments off until your bank account is verified</span>
           ) : null}
@@ -170,7 +189,31 @@ export function PayoutSettings({ mode, account, feePercent, banks, canEdit, pays
           ) : !canEdit ? (
             <p className={styles.muted}>Only the academy owner can add the payout bank account.</p>
           ) : (
-            <form className={styles.form} onSubmit={submit}>
+            confirming && bank ? (
+              <div className={styles.form}>
+                <strong>Please confirm these details</strong>
+                <p className={styles.muted}>We&apos;ll check them with {bank.name}. They must match the bank&apos;s records exactly.</p>
+                <div className={styles.example}>
+                  <span>Account type: <strong>{accountType === "business" ? "Business" : "Personal"}</strong></span>
+                  <span>Account holder: <strong>{holderName.trim()}</strong></span>
+                  <span>Bank: <strong>{bank.name}</strong></span>
+                  <span>Account number: <strong>{normalizeAccountNumber(accountNumber)}</strong></span>
+                  <span>
+                    {accountType === "business" ? "Company registration" : documentType === "passportNumber" ? "Passport" : "SA ID"}:{" "}
+                    <strong>{documentNumber.trim()}</strong>
+                  </span>
+                </div>
+                <div className={styles.actions}>
+                  <button className={styles.primary} disabled={pending} onClick={submit} type="button">
+                    {pending ? "Checking with the bank…" : "Yes, verify and save"}
+                  </button>
+                  <button className={styles.ghost} disabled={pending} onClick={() => setConfirming(false)} type="button">
+                    Edit
+                  </button>
+                </div>
+              </div>
+            ) : (
+            <form className={styles.form} onSubmit={review}>
               <fieldset className={styles.choice}>
                 <legend>Account type</legend>
                 <label><input checked={accountType === "personal"} name="accountType" onChange={() => setAccountType("personal")} type="radio" /> Personal</label>
@@ -183,12 +226,18 @@ export function PayoutSettings({ mode, account, feePercent, banks, canEdit, pays
               </label>
               <label className={styles.field}>
                 Bank
-                <select onChange={(event) => setBankCode(event.target.value)} required value={bankCode}>
+                <select onChange={(event) => setBankCode(event.target.value)} required value={bank ? bankCode : ""}>
                   <option value="">Choose your bank</option>
-                  {banks.map((item) => (
+                  {checkable.map((item) => (
                     <option key={item.code} value={item.code}>{item.name}</option>
                   ))}
                 </select>
+                {unsupported.length ? (
+                  <small>
+                    Not listed? Only banks we can verify automatically for {accountType} accounts are shown. Please use an
+                    account at one of these banks.
+                  </small>
+                ) : null}
               </label>
               <label className={styles.field}>
                 Account number
@@ -202,59 +251,36 @@ export function PayoutSettings({ mode, account, feePercent, banks, canEdit, pays
                   value={accountNumber}
                 />
               </label>
-
-              {bank && canCheck ? (
-                <>
-                  <p className={styles.muted}>We check this account with {bank.name} before saving it.</p>
-                  {accountType === "personal" ? (
-                    <fieldset className={styles.choice}>
-                      <legend>Your ID</legend>
-                      <label><input checked={documentType === "identityNumber"} name="documentType" onChange={() => setDocumentType("identityNumber")} type="radio" /> SA ID</label>
-                      <label><input checked={documentType === "passportNumber"} name="documentType" onChange={() => setDocumentType("passportNumber")} type="radio" /> Passport</label>
-                    </fieldset>
-                  ) : null}
-                  <label className={styles.field}>
-                    {accountType === "business" ? "Company registration number" : documentType === "passportNumber" ? "Passport number" : "SA ID number"}
-                    <input
-                      autoComplete="off"
-                      inputMode={accountType === "personal" && documentType === "identityNumber" ? "numeric" : "text"}
-                      maxLength={20}
-                      onChange={(event) => setDocumentNumber(event.target.value)}
-                      placeholder={accountType === "business" ? "2015/123456/07" : ""}
-                      required
-                      value={documentNumber}
-                    />
-                    <small>Only used for the bank check. We don&apos;t store it.</small>
-                  </label>
-                </>
-              ) : bank ? (
-                <label className={styles.field}>
-                  Bank confirmation letter
-                  <input
-                    accept="application/pdf,image/png,image/jpeg,image/webp"
-                    onChange={(event) => setLetter(event.target.files?.[0] ?? null)}
-                    required
-                    type="file"
-                  />
-                  <small>
-                    {bank.name} can&apos;t be checked automatically for {accountType} accounts. Upload a stamped letter or
-                    statement from the bank showing the account holder and number (PDF or photo, up to 4 MB). KaiMentors
-                    approves it, usually within a day.
-                  </small>
-                </label>
+              {accountType === "personal" ? (
+                <fieldset className={styles.choice}>
+                  <legend>Your ID</legend>
+                  <label><input checked={documentType === "identityNumber"} name="documentType" onChange={() => setDocumentType("identityNumber")} type="radio" /> SA ID</label>
+                  <label><input checked={documentType === "passportNumber"} name="documentType" onChange={() => setDocumentType("passportNumber")} type="radio" /> Passport</label>
+                </fieldset>
               ) : null}
-
+              <label className={styles.field}>
+                {accountType === "business" ? "Company registration number" : documentType === "passportNumber" ? "Passport number" : "SA ID number"}
+                <input
+                  autoComplete="off"
+                  inputMode={accountType === "personal" && documentType === "identityNumber" ? "numeric" : "text"}
+                  maxLength={20}
+                  onChange={(event) => setDocumentNumber(event.target.value)}
+                  placeholder={accountType === "business" ? "2015/123456/07" : ""}
+                  required
+                  value={documentNumber}
+                />
+                <small>Only used for the bank check. We don&apos;t store it.</small>
+              </label>
               {message && !message.ok ? <p className={styles.error}>{message.text}</p> : null}
               <div className={styles.actions}>
-                <button className={styles.primary} disabled={pending || !bank} type="submit">
-                  {pending ? "Checking…" : bank && canCheck ? "Verify and save" : "Send for approval"}
-                </button>
-                {hasAccount ? (
+                <button className={styles.primary} type="submit">Continue</button>
+                {hasAccount && account?.status === "verified" ? (
                   <button className={styles.ghost} onClick={() => setEditing(false)} type="button">Cancel</button>
                 ) : null}
               </div>
               {banks.length === 0 ? <p className={styles.error}>The bank list didn&apos;t load. Refresh the page.</p> : null}
             </form>
+            )
           )}
         </div>
       )}

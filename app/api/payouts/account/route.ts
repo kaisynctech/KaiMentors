@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getPayoutAccount } from "@/lib/academy-payouts-server";
 import { isSuperAdminUser } from "@/lib/entitlements";
@@ -19,23 +18,15 @@ import {
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getMentorWorkspace } from "@/lib/workspace";
 
-const LETTER_TYPES: Record<string, string> = {
-  "application/pdf": "pdf",
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "image/webp": "webp",
-};
-const LETTER_MAX_BYTES = 4 * 1024 * 1024;
-
 function fail(error: string, status = 400) {
   return NextResponse.json({ ok: false, error }, { status });
 }
 
 /**
- * Saves the academy's payout bank account. The account must pass Paystack's
- * bank check (name, ID, open, takes payments), or, for a bank Paystack can't
- * check, come with a bank letter that a platform admin approves. Card
- * payments only pay out once the account is verified.
+ * Saves the academy's payout bank account. Fully automatic: the account must
+ * pass Paystack's bank check (name, ID, open, takes payments) before it is
+ * saved, so nobody has to review accounts by hand. Banks Paystack can't check
+ * are not accepted.
  */
 export async function POST(request: Request) {
   const workspace = await getMentorWorkspace();
@@ -68,91 +59,70 @@ export async function POST(request: Request) {
   const existing = await getPayoutAccount(admin, traderId);
   if (existing?.mode === "platform") return fail("This academy's payments already go to the KaiMentors account.");
 
-  const canCheck = bank.verifiable.includes(accountType);
-  let verificationStatus: "verified" | "pending_review";
-  let verificationMethod: "paystack" | "bank_letter";
-  let letterPath: string | null = null;
+  if (!bank.verifiable.includes(accountType)) {
+    return fail(`${bank.name} ${accountType} accounts can't be verified automatically. Please use an account at another bank on the list.`);
+  }
 
-  if (canCheck) {
-    // Paystack's bank check (R3 per call): limit tries per academy per day.
-    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    const { count } = await admin
-      .from("payout_verification_attempts")
-      .select("id", { count: "exact", head: true })
-      .eq("trader_id", traderId)
-      .gte("created_at", since);
-    if ((count ?? 0) >= MAX_VERIFICATION_ATTEMPTS_PER_DAY) {
-      return fail("Too many bank checks today. Please try again tomorrow, or contact KaiMentors.", 429);
-    }
+  // Paystack's bank check (R3 per call): limit tries per academy per day.
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const { count } = await admin
+    .from("payout_verification_attempts")
+    .select("id", { count: "exact", head: true })
+    .eq("trader_id", traderId)
+    .gte("created_at", since);
+  if ((count ?? 0) >= MAX_VERIFICATION_ATTEMPTS_PER_DAY) {
+    return fail("Too many bank checks today. Please try again tomorrow, or contact KaiMentors.", 429);
+  }
 
-    const rawDocument = String(form.get("documentNumber") ?? "").trim();
-    let documentType: "identityNumber" | "passportNumber" | "businessRegistrationNumber";
-    let documentNumber: string;
-    if (accountType === "business") {
-      const registration = normalizeCompanyRegistration(rawDocument);
-      if (!registration) return fail("Enter the company registration number like 2015/123456/07.");
-      documentType = "businessRegistrationNumber";
-      documentNumber = registration;
-    } else if (form.get("documentType") === "passportNumber") {
-      if (!/^[A-Za-z0-9]{6,20}$/.test(rawDocument)) return fail("Enter a valid passport number.");
-      documentType = "passportNumber";
-      documentNumber = rawDocument.toUpperCase();
-    } else {
-      if (!isSouthAfricanIdNumber(rawDocument)) return fail("Enter a valid 13-digit SA ID number.");
-      documentType = "identityNumber";
-      documentNumber = rawDocument;
-    }
-
-    const check = await validateBankAccount({
-      accountName: holderName,
-      accountNumber,
-      accountType,
-      bankCode: bank.code,
-      documentType,
-      documentNumber,
-    });
-    const result = check.data;
-    const passed =
-      check.ok &&
-      Boolean(result?.verified) &&
-      result?.accountOpen !== false &&
-      result?.accountAcceptsCredits !== false &&
-      result?.accountHolderMatch !== false;
-    await admin.from("payout_verification_attempts").insert({
-      trader_id: traderId,
-      actor_id: workspace.user.id,
-      verified: passed,
-      message: (result?.verificationMessage ?? check.message ?? "").slice(0, 300),
-    });
-    if (!passed) {
-      const reason =
-        result?.accountOpen === false
-          ? "the bank says this account is closed"
-          : result?.accountAcceptsCredits === false
-            ? "this account can't receive payments"
-            : result?.accountHolderMatch === false
-              ? "the name or ID number doesn't match the account holder"
-              : result?.verificationMessage || check.message || "the bank couldn't confirm this account";
-      return fail(`We couldn't verify this account: ${reason}. Check the details and try again.`);
-    }
-    verificationStatus = "verified";
-    verificationMethod = "paystack";
+  const rawDocument = String(form.get("documentNumber") ?? "").trim();
+  let documentType: "identityNumber" | "passportNumber" | "businessRegistrationNumber";
+  let documentNumber: string;
+  if (accountType === "business") {
+    const registration = normalizeCompanyRegistration(rawDocument);
+    if (!registration) return fail("Enter the company registration number like 2015/123456/07.");
+    documentType = "businessRegistrationNumber";
+    documentNumber = registration;
+  } else if (form.get("documentType") === "passportNumber") {
+    if (!/^[A-Za-z0-9]{6,20}$/.test(rawDocument)) return fail("Enter a valid passport number.");
+    documentType = "passportNumber";
+    documentNumber = rawDocument.toUpperCase();
   } else {
-    // Bank Paystack can't check: a bank confirmation letter, approved by KaiMentors.
-    const letter = form.get("letter");
-    if (!(letter instanceof File) || letter.size === 0) {
-      return fail(`${bank.name} can't be checked automatically. Upload a bank confirmation letter (PDF or photo).`);
-    }
-    const ext = LETTER_TYPES[letter.type];
-    if (!ext) return fail("The bank letter must be a PDF, PNG, JPG or WebP file.");
-    if (letter.size > LETTER_MAX_BYTES) return fail("The bank letter must be 4 MB or smaller.");
-    letterPath = `${traderId}/${randomUUID()}.${ext}`;
-    const { error: uploadError } = await admin.storage
-      .from("payout-documents")
-      .upload(letterPath, Buffer.from(await letter.arrayBuffer()), { contentType: letter.type, upsert: false });
-    if (uploadError) return fail("The bank letter couldn't be uploaded. Please try again.", 500);
-    verificationStatus = "pending_review";
-    verificationMethod = "bank_letter";
+    if (!isSouthAfricanIdNumber(rawDocument)) return fail("Enter a valid 13-digit SA ID number.");
+    documentType = "identityNumber";
+    documentNumber = rawDocument;
+  }
+
+  const check = await validateBankAccount({
+    accountName: holderName,
+    accountNumber,
+    accountType,
+    bankCode: bank.code,
+    documentType,
+    documentNumber,
+  });
+  const result = check.data;
+  const passed =
+    check.ok &&
+    Boolean(result?.verified) &&
+    result?.accountOpen !== false &&
+    result?.accountAcceptsCredits !== false &&
+    result?.accountHolderMatch !== false;
+  await admin.from("payout_verification_attempts").insert({
+    trader_id: traderId,
+    actor_id: workspace.user.id,
+    verified: passed,
+    message: (result?.verificationMessage ?? check.message ?? "").slice(0, 300),
+  });
+  if (!passed) {
+    const reason =
+      result?.accountOpen === false
+        ? "the bank says this account is closed"
+        : result?.accountAcceptsCredits === false
+          ? "this account can't receive payments"
+          : result?.accountHolderMatch === false
+            ? "the name or ID number doesn't match the account holder"
+            : result?.verificationMessage || check.message || "the bank couldn't confirm this account";
+    return fail(`We couldn't verify this account: ${reason}. Check the details and try again.`);
   }
 
   const feePercent = existing ? Number(existing.platform_fee_percent) : DEFAULT_PLATFORM_FEE_PERCENT;
@@ -172,12 +142,10 @@ export async function POST(request: Request) {
         metadata: { trader_id: traderId, portal: workspace.portal.slug },
       });
   if (!saved.ok || !saved.data?.subaccount_code) {
-    if (letterPath) await admin.storage.from("payout-documents").remove([letterPath]);
     return fail(`Paystack couldn't save this account: ${saved.message}`, 502);
   }
 
   const now = new Date().toISOString();
-  const previousLetter = existing?.bank_letter_path ?? null;
   const { error } = await admin.from("academy_payout_accounts").upsert({
     trader_id: traderId,
     mode: "subaccount",
@@ -189,10 +157,10 @@ export async function POST(request: Request) {
     account_name: saved.data.account_name?.trim() || holderName,
     account_type: accountType,
     platform_fee_percent: feePercent,
-    verification_status: verificationStatus,
-    verification_method: verificationMethod,
-    verified_at: verificationStatus === "verified" ? now : null,
-    bank_letter_path: letterPath,
+    verification_status: "verified",
+    verification_method: "paystack",
+    verified_at: now,
+    bank_letter_path: null,
     review_note: null,
     reviewed_by: null,
     reviewed_at: null,
@@ -200,9 +168,6 @@ export async function POST(request: Request) {
     updated_at: now,
   });
   if (error) return fail("Saved at Paystack, but not here. Please try again.", 500);
-  if (previousLetter && previousLetter !== letterPath) {
-    await admin.storage.from("payout-documents").remove([previousLetter]);
-  }
 
   await admin.from("audit_logs").insert({
     trader_id: traderId,
@@ -211,8 +176,8 @@ export async function POST(request: Request) {
     action: existing?.subaccount_code ? "payouts.bank_account.updated" : "payouts.bank_account.added",
     entity_type: "academy_payout_accounts",
     entity_id: traderId,
-    metadata: { bank: bank.name, account_last4: accountNumber.slice(-4), verification: verificationMethod, status: verificationStatus },
+    metadata: { bank: bank.name, account_last4: accountNumber.slice(-4), verification: "paystack" },
   });
 
-  return NextResponse.json({ ok: true, status: verificationStatus });
+  return NextResponse.json({ ok: true, status: "verified" });
 }
