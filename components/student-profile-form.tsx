@@ -24,6 +24,8 @@ export interface StudentProfileFacts {
   xmId: string | null;
   /** Subscription academies don't use broker IDs. */
   hideXmId?: boolean;
+  /** What the academy calls the account: "XM ID", "{broker} account" or "Trading account". */
+  accountLabel?: string;
   statusLabel: string;
   joinedAt: string | null;
   verifiedAt: string | null;
@@ -89,7 +91,7 @@ export function StudentProfileForm({
           </div>
           {facts.hideXmId ? null : (
             <div>
-              <dt>XM ID</dt>
+              <dt>{facts.accountLabel ?? "Trading account"}</dt>
               <dd>{facts.xmId ?? "Not added yet"}</dd>
             </div>
           )}
@@ -107,8 +109,9 @@ export function StudentProfileForm({
           </div>
         </dl>
         <p className={styles.hint}>
-          Your XM ID and status change only through verification on your
-          dashboard. Change your email further down this page.
+          {facts.hideXmId
+            ? "Your status changes with your plan."
+            : `Your ${facts.accountLabel === "XM ID" ? "XM ID" : "account number"} and status change only through verification on your dashboard.`} Change your email further down this page.
         </p>
       </section>
 

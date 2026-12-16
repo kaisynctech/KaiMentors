@@ -304,6 +304,7 @@ function WebsiteSectionView({
             ) : (
               <StudentRegistrationForm
                 academyName={data.portal.portal_name}
+                brokerNames={data.brokers.map((broker) => broker.name)}
                 loginPath={signInHref}
                 portalSlug={data.portal.slug}
                 primaryColor={data.theme.primary_color}

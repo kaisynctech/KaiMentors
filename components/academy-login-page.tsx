@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { AcademyPartnerBadge } from "@/components/academy-partner-badge";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LockKeyhole } from "lucide-react";
@@ -93,16 +93,10 @@ export async function AcademyLoginPage({
         <Link href={recoveryHref}>Forgot password</Link>
       </p>
       {!isSubscription && (
-        <div className={styles.partnerBadge}>
-          <Image
-            alt="XM Global"
-            height={18}
-            src="/images/xm-global-logo.svg"
-            unoptimized
-            width={60}
-          />
-          <span>Partnered with XM Global</span>
-        </div>
+        <AcademyPartnerBadge
+          brokerNames={data.brokers.map((broker) => broker.name)}
+          className={styles.partnerBadge}
+        />
       )}
     </AcademyAuthShell>
   );

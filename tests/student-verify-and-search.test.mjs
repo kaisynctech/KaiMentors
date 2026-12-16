@@ -93,13 +93,13 @@ test("mentor student list searches as you type and has a Search button", async (
   assert.match(page, /postgrestSearchNeedle/);
 });
 
-test("join form creates the account; XM ID is entered on the student dashboard", async () => {
+test("join form creates the account; the broker account is entered on the student dashboard", async () => {
   const form = await read("components", "student-registration-form.tsx");
   assert.doesNotMatch(form, /requireXmId/);
   assert.doesNotMatch(form, /name="accountNumber"/);
   assert.match(form, /student dashboard/);
   const join = await read("components", "academy-join-page.tsx");
-  assert.match(join, /student dashboard will ask for your XM client ID/);
+  assert.match(join, /student dashboard will ask for your \$\{brokerAccountNoun\(brokerNames\)\}/);
   const register = await read("app", "api", "student", "register", "route.ts");
   assert.match(register, /broker_account_identifier: null/);
   assert.match(register, /trading_account_number: null/);

@@ -192,7 +192,7 @@ export async function endLapsedSubscriptionAccess(admin: SupabaseClient, now: Da
       .gt("current_period_end", now.toISOString());
     if ((count ?? 0) > 0) continue;
     if (application.broker_verified) {
-      // Verified with XM since: keep their access, just stop tracking the plan.
+      // Verified with their broker since: keep their access, just stop tracking the plan.
       await admin.from("student_applications").update({ subscription_verified: false }).eq("id", application.id);
       continue;
     }
@@ -201,7 +201,7 @@ export async function endLapsedSubscriptionAccess(admin: SupabaseClient, now: Da
       .update({
         status: "pending",
         subscription_verified: false,
-        status_reason: "Your plan has ended. Subscribe again or verify with XM to get access back.",
+        status_reason: "Your plan has ended. Subscribe again or verify your trading account to get access back.",
       })
       .eq("id", application.id)
       .eq("subscription_verified", true);

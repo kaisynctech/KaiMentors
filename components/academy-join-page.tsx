@@ -1,8 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
+import { AcademyPartnerBadge } from "@/components/academy-partner-badge";
 import { StudentRegistrationForm } from "@/components/student-registration-form";
 import type { AcademyEntryContext } from "@/lib/academy-entry";
 import { getAcademyEntryHref } from "@/lib/academy-routes";
+import { brokerAccountNoun } from "@/lib/broker-label";
 import { getPortalBrandingUrl } from "@/lib/storage";
 import styles from "./academy-entry.module.css";
 
@@ -21,6 +23,7 @@ export function AcademyJoinPage({
   const loginHref = getAcademyEntryHref(routeContext, "login");
   const studentPortalPath = getAcademyEntryHref(routeContext, "academy");
   const isSubscription = data.portal.access_model === "subscription";
+  const brokerNames = data.brokers.map((broker) => broker.name);
   const theme = {
     "--academy-primary": data.portal.primary_color,
     "--academy-accent": data.portal.accent_color,
@@ -65,12 +68,13 @@ export function AcademyJoinPage({
             <p>
               {isSubscription
                 ? "Create your account below. Returning students should use Sign In."
-                : "Create your account below. After you sign in, the student dashboard will ask for your XM client ID and verify it automatically. Returning students should use Sign In."}
+                : `Create your account below. After you sign in, the student dashboard will ask for your ${brokerAccountNoun(brokerNames)} and verify it. Returning students should use Sign In.`}
             </p>
           </div>
           <StudentRegistrationForm
             accessModel={data.portal.access_model}
             academyName={data.portal.portal_name}
+            brokerNames={brokerNames}
             loginPath={loginHref}
             portalSlug={data.portal.slug}
             primaryColor={data.portal.primary_color}
@@ -78,16 +82,7 @@ export function AcademyJoinPage({
             studentDestination={studentPortalPath}
           />
           {!isSubscription && (
-            <div className={styles.partnerBadge}>
-              <Image
-                alt="XM Global"
-                height={18}
-                src="/images/xm-global-logo.svg"
-                unoptimized
-                width={60}
-              />
-              <span>Partnered with XM Global</span>
-            </div>
+            <AcademyPartnerBadge brokerNames={brokerNames} className={styles.partnerBadge} />
           )}
         </section>
       </section>
