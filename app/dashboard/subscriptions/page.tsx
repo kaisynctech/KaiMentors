@@ -3,11 +3,13 @@ import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { MetricCard } from "@/components/metric-card";
 import { SubscriptionsDashboard, type PaymentLine, type SubscriberLine } from "@/components/subscriptions-dashboard";
-import { getPayoutAccount } from "@/lib/academy-payouts-server";
+import { PayoutSettings } from "@/components/payout-settings";
+import { bankCheckBalance, getPayoutAccount } from "@/lib/academy-payouts-server";
+import { listSouthAfricanBanks, paystackConfigured } from "@/lib/paystack";
 import { PLAN_COLUMNS, toAcademyPlan, type PlanRow } from "@/lib/academy-plans-server";
 import { formatPlanAmount } from "@/lib/academy-plans";
 import { isSuperAdminUser } from "@/lib/entitlements";
-import { DEFAULT_PLATFORM_FEE_PERCENT } from "@/lib/payout-split";
+import { DEFAULT_PLATFORM_FEE_PERCENT, FREE_BANK_CHECKS } from "@/lib/payout-split";
 import { buildSubscriptionReport, receivedCents, startOfMonthIn } from "@/lib/subscription-report";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getMentorWorkspace } from "@/lib/workspace";
@@ -37,7 +39,12 @@ interface PaymentRow {
   paid_at: string | null;
 }
 
-export default async function SubscriptionsPage() {
+export default async function SubscriptionsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ view?: string; check_fee?: string }>;
+}) {
+  const params = await searchParams;
   const workspace = await getMentorWorkspace();
   if (!workspace) redirect("/login");
   const { traderId, displayName, portal } = workspace;
@@ -87,6 +94,49 @@ export default async function SubscriptionsPage() {
     ? 0
     : Number(payoutAccount?.platform_fee_percent ?? DEFAULT_PLATFORM_FEE_PERCENT);
   const cardPaymentsOn = ownAcademyAccount || payoutAccount?.verification_status === "verified";
+  const canEdit = workspace.role === "owner" || superAdmin;
+
+  // Payouts live here too, so plans, subscribers and the bank account are in one place.
+  const paystackReady = paystackConfigured();
+  const [banks, checks] = await Promise.all([
+    paystackReady && !ownAcademyAccount ? listSouthAfricanBanks() : Promise.resolve([]),
+    bankCheckBalance(admin, traderId),
+  ]);
+  const checkFee = params?.check_fee;
+  const payouts = (
+    <PayoutSettings
+      account={
+        payoutAccount
+          ? {
+              holderName: payoutAccount.account_name || payoutAccount.business_name,
+              bankName: payoutAccount.bank_name,
+              bankCode: payoutAccount.bank_code,
+              accountLast4: payoutAccount.account_last4,
+              accountType: payoutAccount.account_type,
+              status: payoutAccount.verification_status,
+              method: payoutAccount.verification_method,
+              verifiedAt: payoutAccount.verified_at,
+              reviewNote: payoutAccount.review_note,
+            }
+          : null
+      }
+      banks={banks}
+      canEdit={canEdit}
+      checkFeeResult={checkFee === "paid" || checkFee === "failed" || checkFee === "pending" ? checkFee : null}
+      checksLeft={checks.left}
+      feePercent={payoutAccount ? Number(payoutAccount.platform_fee_percent) : DEFAULT_PLATFORM_FEE_PERCENT}
+      freeChecksUsed={Math.min(checks.used, FREE_BANK_CHECKS)}
+      mode={payoutAccount?.mode ?? null}
+      paystackReady={paystackReady}
+    />
+  );
+  // Until the bank account is verified, open straight on Payouts.
+  const initialView =
+    params?.view === "payouts" || params?.view === "plans" || params?.view === "subscribers" || params?.view === "payments"
+      ? params.view
+      : !cardPaymentsOn
+        ? "payouts"
+        : undefined;
 
   const report = buildSubscriptionReport({
     now,
@@ -223,9 +273,11 @@ export default async function SubscriptionsPage() {
         />
       </section>
       <SubscriptionsDashboard
-        canEdit={workspace.role === "owner" || superAdmin}
+        canEdit={canEdit}
         cardPaymentsOn={cardPaymentsOn}
+        initialView={initialView}
         payments={paymentLines}
+        payouts={payouts}
         plans={plans}
         studentsCanSubscribe={workspace.accessModel === "subscription"}
         subscribers={subscribers}

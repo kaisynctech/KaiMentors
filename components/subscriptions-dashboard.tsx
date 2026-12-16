@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useMemo, useState } from "react";
+import { type FormEvent, type ReactNode, useMemo, useState } from "react";
 import {
   findPlan,
   formatPlanAmount,
@@ -40,9 +39,12 @@ interface SubscriptionsDashboardProps {
   cardPaymentsOn: boolean;
   /** Only subscription academies show plans to students today. */
   studentsCanSubscribe: boolean;
+  /** The payout bank account section. */
+  payouts: ReactNode;
+  initialView?: View;
 }
 
-type View = "subscribers" | "plans" | "payments";
+type View = "subscribers" | "plans" | "payments" | "payouts";
 
 const STATE_LABEL: Record<SubscriberState, string> = {
   renews: "Active",
@@ -94,9 +96,11 @@ export function SubscriptionsDashboard({
   canEdit,
   cardPaymentsOn,
   studentsCanSubscribe,
+  payouts,
+  initialView,
 }: SubscriptionsDashboardProps) {
   const router = useRouter();
-  const [view, setView] = useState<View>(subscribers.length > 0 ? "subscribers" : "plans");
+  const [view, setView] = useState<View>(initialView ?? (subscribers.length > 0 ? "subscribers" : "plans"));
   const [search, setSearch] = useState("");
   const [planFilter, setPlanFilter] = useState("");
   const [stateFilter, setStateFilter] = useState<"" | "current" | SubscriberState>("current");
@@ -209,10 +213,13 @@ export function SubscriptionsDashboard({
           XM-verified to subscribe instead. You can set up your plans now.
         </p>
       ) : null}
-      {!cardPaymentsOn ? (
+      {!cardPaymentsOn && view !== "payouts" ? (
         <p className={styles.banner}>
           Card payments are off until your bank account is verified.{" "}
-          <Link href="/dashboard/settings?tab=payouts">Add it in Settings → Payouts</Link>.
+          <button className={styles.linkButton} onClick={() => setView("payouts")} type="button">
+            Add it under Payouts
+          </button>
+          .
         </p>
       ) : null}
 
@@ -222,6 +229,7 @@ export function SubscriptionsDashboard({
             ["subscribers", `Subscribers (${subscribers.filter((row) => row.state !== "ended").length})`],
             ["plans", `Plans (${plans.filter((plan) => plan.active).length})`],
             ["payments", `Payments this month (${payments.length})`],
+            ["payouts", cardPaymentsOn ? "Payouts" : "Payouts · set up"],
           ] as Array<[View, string]>
         ).map(([key, label]) => (
           <button
@@ -473,6 +481,8 @@ export function SubscriptionsDashboard({
           {!canEdit ? <p className={styles.muted}>Only the academy owner can change plans.</p> : null}
         </section>
       ) : null}
+
+      {view === "payouts" ? payouts : null}
 
       {view === "payments" ? (
         <section className={styles.card}>
