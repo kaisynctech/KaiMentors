@@ -4,7 +4,7 @@ import { formatRand } from "@/lib/billing-period";
 import { DEFAULT_PLATFORM_FEE_PERCENT } from "@/lib/payout-split";
 import { createAdminClient } from "@/lib/supabase/admin";
 import styles from "../platform-tables.module.css";
-import { setAcademyPlatformFee } from "./actions";
+import { reviewPayoutAccount, setAcademyPlatformFee } from "./actions";
 
 interface PortalRow {
   trader_id: string;
@@ -18,6 +18,11 @@ interface PayoutRow {
   subaccount_code: string | null;
   bank_name: string | null;
   account_last4: string | null;
+  account_name: string | null;
+  account_type: string | null;
+  verification_status: string;
+  verification_method: string | null;
+  bank_letter_path: string | null;
   platform_fee_percent: number | string;
 }
 
@@ -35,7 +40,7 @@ export default async function AdminPayoutsPage() {
   const [{ data: portals }, { data: payouts }, { data: payments }] = admin
     ? await Promise.all([
         admin.from("portals").select("trader_id,portal_name,slug").order("portal_name"),
-        admin.from("academy_payout_accounts").select("trader_id,mode,subaccount_code,bank_name,account_last4,platform_fee_percent"),
+        admin.from("academy_payout_accounts").select("trader_id,mode,subaccount_code,bank_name,account_last4,account_name,account_type,verification_status,verification_method,bank_letter_path,platform_fee_percent"),
         admin.from("subscription_payments").select("trader_id,amount_cents,platform_fee_cents").eq("status", "success"),
       ])
     : [{ data: [] }, { data: [] }, { data: [] }];
@@ -50,6 +55,18 @@ export default async function AdminPayoutsPage() {
   }
   const allFees = [...totals.values()].reduce((sum, item) => sum + item.fees, 0);
 
+  // Bank letters waiting for a decision, with short-lived links to read them.
+  const waiting = ((payouts ?? []) as PayoutRow[]).filter((row) => row.verification_status === "pending_review");
+  const letterLinks = new Map<string, string>();
+  if (admin) {
+    for (const row of waiting) {
+      if (!row.bank_letter_path) continue;
+      const { data: signed } = await admin.storage.from("payout-documents").createSignedUrl(row.bank_letter_path, 600);
+      if (signed?.signedUrl) letterLinks.set(row.trader_id, signed.signedUrl);
+    }
+  }
+  const portalName = new Map(((portals ?? []) as PortalRow[]).map((portal) => [portal.trader_id, portal.portal_name]));
+
   return (
     <DashboardShell
       activePath="/admin/payouts"
@@ -58,6 +75,45 @@ export default async function AdminPayoutsPage() {
       title="Payouts"
       userLabel={userLabel}
     >
+      {waiting.length ? (
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <div>
+              <p className="eyebrow">Needs you</p>
+              <h2>Bank letters to check</h2>
+              <p>Check that the letter shows this account holder and an account ending in the digits below, then approve.</p>
+            </div>
+          </div>
+          <div className={styles.tableWrap}>
+            <table>
+              <thead>
+                <tr><th>Academy</th><th>Account</th><th>Letter</th><th>Decision</th></tr>
+              </thead>
+              <tbody>
+                {waiting.map((row) => (
+                  <tr key={row.trader_id}>
+                    <td><strong>{portalName.get(row.trader_id) ?? row.trader_id}</strong></td>
+                    <td>
+                      <strong>{row.account_name}</strong>
+                      <span>{row.bank_name} · {row.account_type ?? ""} •••• {row.account_last4}</span>
+                    </td>
+                    <td>{letterLinks.get(row.trader_id) ? <a href={letterLinks.get(row.trader_id)} rel="noreferrer" target="_blank">Open letter ↗</a> : "Missing"}</td>
+                    <td>
+                      <form action={reviewPayoutAccount} style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+                        <input name="traderId" type="hidden" value={row.trader_id} />
+                        <input aria-label="Reason if rejecting" maxLength={500} name="note" placeholder="Reason if rejecting" />
+                        <button name="decision" type="submit" value="approve">Approve</button>
+                        <button name="decision" type="submit" value="reject">Reject</button>
+                      </form>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
+
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
@@ -88,7 +144,15 @@ export default async function AdminPayoutsPage() {
                   payout?.mode === "platform"
                     ? "To KaiMentors (own academy)"
                     : payout?.subaccount_code
-                      ? `${payout.bank_name ?? "Bank"} •••• ${payout.account_last4 ?? ""}`
+                      ? `${payout.bank_name ?? "Bank"} •••• ${payout.account_last4 ?? ""} · ${
+                          payout.verification_status === "verified"
+                            ? "verified"
+                            : payout.verification_status === "pending_review"
+                              ? "letter to check"
+                              : payout.verification_status === "rejected"
+                                ? "rejected"
+                                : "not verified"
+                        }`
                       : "Off: no bank account";
                 return (
                   <tr key={portal.trader_id}>

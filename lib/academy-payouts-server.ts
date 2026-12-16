@@ -10,11 +10,17 @@ export interface PayoutAccount extends PayoutAccountLike {
   bank_name: string | null;
   account_last4: string | null;
   account_name: string | null;
+  account_type: "personal" | "business" | null;
+  verification_status: "unverified" | "verified" | "pending_review" | "rejected";
+  verification_method: "paystack" | "bank_letter" | "platform" | null;
+  verified_at: string | null;
+  bank_letter_path: string | null;
+  review_note: string | null;
   updated_at: string;
 }
 
 export const PAYOUT_ACCOUNT_COLUMNS =
-  "trader_id,mode,subaccount_code,business_name,bank_code,bank_name,account_last4,account_name,platform_fee_percent,updated_at";
+  "trader_id,mode,subaccount_code,business_name,bank_code,bank_name,account_last4,account_name,account_type,verification_status,verification_method,verified_at,bank_letter_path,review_note,platform_fee_percent,updated_at";
 
 export async function getPayoutAccount(admin: SupabaseClient, traderId: string): Promise<PayoutAccount | null> {
   const { data } = await admin

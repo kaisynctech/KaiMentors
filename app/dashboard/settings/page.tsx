@@ -318,11 +318,15 @@ export default async function WorkspaceSettingsPage({
           account={
             account
               ? {
-                  businessName: account.business_name,
+                  holderName: account.account_name || account.business_name,
                   bankName: account.bank_name,
                   bankCode: account.bank_code,
                   accountLast4: account.account_last4,
-                  accountName: account.account_name,
+                  accountType: account.account_type,
+                  status: account.verification_status,
+                  method: account.verification_method,
+                  verifiedAt: account.verified_at,
+                  reviewNote: account.review_note,
                 }
               : null
           }
