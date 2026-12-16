@@ -34,6 +34,7 @@ import {
   isPictureAwaitingReview,
   STUDENT_REPLIED_LABEL,
   isVerifiedWithoutBrokerId,
+  VERIFIED_NO_ACCOUNT_LABEL,
   VERIFIED_NO_XM_ID_LABEL,
   PICTURE_UPLOADED_LABEL,
   reviewableStatuses,
@@ -221,7 +222,10 @@ function statusPresentation(
     return { label: PICTURE_UPLOADED_LABEL, className: styles.pictureUploaded };
   }
   if (isVerifiedWithoutBrokerId(application)) {
-    return { label: VERIFIED_NO_XM_ID_LABEL, className: styles.verifiedNoId };
+    return {
+      label: mode === "xm" ? VERIFIED_NO_XM_ID_LABEL : VERIFIED_NO_ACCOUNT_LABEL,
+      className: styles.verifiedNoId,
+    };
   }
   if (isAffiliateMismatchReason(application.statusReason)) {
     return {

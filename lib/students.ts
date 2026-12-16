@@ -139,6 +139,8 @@ export function hasStudentReplyToReview(row: {
 
 /** A student a mentor approved without any broker account ID on file. */
 export const VERIFIED_NO_XM_ID_LABEL = "Verified – no XM ID";
+/** The same, for an academy that does not use XM. */
+export const VERIFIED_NO_ACCOUNT_LABEL = "Verified – no account number";
 
 export function isVerifiedWithoutBrokerId(row: {
   status: VerificationStatus;

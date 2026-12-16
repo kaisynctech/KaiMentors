@@ -4,6 +4,7 @@ import { CheckCircle2, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { studentHomeHref } from "@/lib/academy-routes";
 import { createClient } from "@/lib/supabase/browser";
+import { brokerAccountNoun, brokerLabel } from "@/lib/broker-label";
 import styles from "./student-registration-form.module.css";
 
 interface RegistrationFormProps {
@@ -13,6 +14,8 @@ interface RegistrationFormProps {
   academyName?: string;
   studentDestination?: string;
   accessModel?: "verification" | "subscription";
+  /** The academy's brokers, so the copy names its own broker (not always XM). */
+  brokerNames?: string[];
   referralCode?: string;
 }
 
@@ -35,10 +38,13 @@ export function StudentRegistrationForm({
   academyName,
   studentDestination,
   accessModel = "verification",
+  brokerNames = [],
   referralCode: initialReferralCode = "",
 }: RegistrationFormProps) {
   const destination = studentDestination ?? studentHomeHref(portalSlug);
   const isSubscription = accessModel === "subscription";
+  const hasBroker = brokerLabel(brokerNames) !== null;
+  const accountNoun = brokerAccountNoun(brokerNames);
   const STEPS = isSubscription
     ? (["Profile", "About You", "Review"] as const)
     : (["Profile", "Experience", "Review"] as const);
@@ -398,7 +404,9 @@ export function StudentRegistrationForm({
               After submitting, you&apos;ll receive a 6-digit code by email. Enter it on the
               next screen to activate your account and open your student dashboard.
               {!isSubscription
-                ? " There you enter your XM client ID so we can verify you automatically."
+                ? hasBroker
+                  ? ` There you enter your ${accountNoun} so we can verify you.`
+                  : " Your mentor then reviews your application."
                 : ""}
             </p>
           </div>
@@ -437,9 +445,11 @@ export function StudentRegistrationForm({
               </span>
             ) : (
               <span>
-                I have read and understood the above. I consent to my XM client ID
-                being verified automatically from the student dashboard. I accept
-                full responsibility for my own trading decisions.
+                I have read and understood the above.{" "}
+                {hasBroker
+                  ? `I consent to my ${accountNoun} being verified from the student dashboard. `
+                  : "I consent to my mentor reviewing my application. "}
+                I accept full responsibility for my own trading decisions.
               </span>
             )}
           </label>

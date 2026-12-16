@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { OwnerEmailChangeForm } from "@/components/owner-email-change-form";
 import { StudentPlanCard } from "@/components/student-plan-card";
 import { StudentProfileForm } from "@/components/student-profile-form";
+import { brokerAccountShortLabel } from "@/lib/broker-label";
 import { loadPaymentProofWaiting } from "@/lib/payment-proof-server";
 import { getAcademyPlans } from "@/lib/academy-plans-server";
 import { findPlan } from "@/lib/academy-plans";
@@ -66,6 +67,14 @@ export default async function StudentAccountPage({
           portalId: application.portal_id,
         })
       : null;
+  // Name the academy's own broker, not always XM.
+  const { data: guideRows } = isSubscriptionPortal
+    ? { data: null }
+    : await supabase.rpc("get_student_broker_guide", { p_portal_id: application.portal_id });
+  const brokerNames = (
+    (Array.isArray(guideRows) ? guideRows : guideRows ? [guideRows] : []) as { broker_name: string | null }[]
+  ).map((guide) => guide.broker_name);
+  const accountLabel = brokerAccountShortLabel(brokerNames);
   const academyPlans = isSubscriptionPortal
     ? await getAcademyPlans(admin ?? supabase, application.portal_id, { includeArchived: Boolean(admin) })
     : [];
@@ -105,6 +114,7 @@ export default async function StudentAccountPage({
               academyName: portal.portal_name,
               email: user.email ?? "",
               hideXmId: isSubscriptionPortal,
+              accountLabel,
               joinedAt: profile.created_at,
               statusLabel: isSubscriptionPortal
                 ? activeSubscription
@@ -133,8 +143,8 @@ export default async function StudentAccountPage({
         <div style={{ marginTop: 20 }}>
           <p style={{ color: "var(--muted, #667085)", margin: "0 0 12px" }}>
             Change the email you sign in with. We send a code to your current
-            email and one to the new email, and you enter both. Your XM ID,
-            courses and progress stay on this account.
+            email and one to the new email, and you enter both. Your courses, progress and
+            verification details stay on this account.
           </p>
           <OwnerEmailChangeForm currentEmail={user.email ?? ""} />
         </div>
