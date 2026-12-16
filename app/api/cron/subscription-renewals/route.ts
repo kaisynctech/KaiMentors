@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { MAX_RENEWAL_ATTEMPTS, paystackReference } from "@/lib/billing-period";
+import { chargeRoutingFor } from "@/lib/academy-payouts-server";
 import { chargeAuthorization, paystackConfigured, verifyTransaction } from "@/lib/paystack";
 import { applyPaystackTransaction } from "@/lib/subscription-billing";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -72,6 +73,14 @@ export async function GET(request: Request) {
       continue;
     }
 
+    const { routing, split } = await chargeRoutingFor(admin, subscription.trader_id, subscription.amount_cents);
+    if (routing.kind === "not_set_up") {
+      // The academy removed its payout account: don't charge into the wrong place.
+      summary.failed += 1;
+      await admin.from("student_subscriptions").update({ status: "payment_failed" }).eq("id", subscription.id);
+      continue;
+    }
+
     const reference = paystackReference("renewal", subscription.id, now);
     await admin.from("subscription_payments").insert({
       subscription_id: subscription.id,
@@ -81,6 +90,8 @@ export async function GET(request: Request) {
       reference,
       kind: "renewal",
       amount_cents: subscription.amount_cents,
+      platform_fee_cents: routing.feeCents,
+      subaccount_code: split?.subaccount ?? null,
     });
 
     try {
@@ -90,6 +101,7 @@ export async function GET(request: Request) {
         amountCents: subscription.amount_cents,
         reference,
         metadata: { subscription_id: subscription.id, kind: "renewal" },
+        split,
       });
       // Always confirm with the verify API before recording anything.
       const verified = await verifyTransaction(reference);
