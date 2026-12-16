@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { paystackReference } from "@/lib/billing-period";
+import { chargeRoutingFor } from "@/lib/academy-payouts-server";
 import { initializeTransaction, paystackConfigured } from "@/lib/paystack";
 import { PLAN_IDS, getPlanById } from "@/lib/subscription-plans";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -108,6 +109,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Your account needs an email address to pay by card." }, { status: 400 });
   }
 
+  // Where the money goes: KaiMentors' own academy, or split with the mentor's bank account.
+  const { routing, split } = await chargeRoutingFor(admin, application.trader_id, plan.amountCents);
+  if (routing.kind === "not_set_up") {
+    return NextResponse.json(
+      { error: "This academy hasn't set up card payments yet. Please pay by EFT below or contact your mentor." },
+      { status: 409 },
+    );
+  }
+
   // Step 3 — a pending subscription and its first payment.
   const { data: subscriptionRow, error: insertError } = await admin
     .from("student_subscriptions")
@@ -138,6 +148,8 @@ export async function POST(request: Request) {
     reference,
     kind: "first",
     amount_cents: plan.amountCents,
+    platform_fee_cents: routing.feeCents,
+    subaccount_code: split?.subaccount ?? null,
   });
   if (paymentError) {
     return NextResponse.json({ error: "Could not start checkout." }, { status: 500 });
@@ -159,6 +171,7 @@ export async function POST(request: Request) {
       plan: plan.id,
       cancel_action: `${requestOrigin}/api/student/paystack/callback?portal=${encodeURIComponent(portal.slug)}&cancelled=1`,
     },
+    split,
   });
   if (!result.ok || !result.data?.authorization_url) {
     console.warn("[paystack] initialize failed", { status: result.httpStatus, message: result.message });

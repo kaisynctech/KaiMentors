@@ -10,6 +10,11 @@ import { PortalBrandingForm }     from "@/components/portal-branding-form";
 import { StudentAccessSettings }  from "@/components/student-access-settings";
 import { PortalFeaturesSettings } from "@/components/portal-features-settings";
 import { MentorBillingPanel }     from "@/components/mentor-billing-panel";
+import { PayoutSettings }         from "@/components/payout-settings";
+import { getPayoutAccount }       from "@/lib/academy-payouts-server";
+import { isSuperAdminUser }       from "@/lib/entitlements";
+import { listSouthAfricanBanks, paystackConfigured } from "@/lib/paystack";
+import { DEFAULT_PLATFORM_FEE_PERCENT } from "@/lib/payout-split";
 import type { VerificationMethod } from "@/lib/database.types";
 import { getSubscriptionSummary } from "@/lib/entitlements";
 import { parsePortalAccessPolicy } from "@/lib/student-access";
@@ -23,8 +28,8 @@ import {
 
 export const dynamic = "force-dynamic";
 
-type SettingsTab = "account" | "team" | "brokers" | "branding" | "student-access" | "features" | "integration" | "billing" | "audit-logs";
-const VALID_TABS = new Set<string>(["account", "team", "brokers", "branding", "student-access", "features", "integration", "billing", "audit-logs"]);
+type SettingsTab = "account" | "team" | "brokers" | "branding" | "student-access" | "features" | "integration" | "payouts" | "billing" | "audit-logs";
+const VALID_TABS = new Set<string>(["account", "team", "brokers", "branding", "student-access", "features", "integration", "payouts", "billing", "audit-logs"]);
 
 export default async function WorkspaceSettingsPage({
   searchParams,
@@ -292,6 +297,45 @@ export default async function WorkspaceSettingsPage({
   }
 
   // ── Billing tab ───────────────────────────────────────────────────────────
+  if (tab === "payouts") {
+    const admin = createAdminClient();
+    const account = admin ? await getPayoutAccount(admin, traderId) : null;
+    const paystackReady = paystackConfigured();
+    const banks = paystackReady && account?.mode !== "platform" ? await listSouthAfricanBanks() : [];
+    const superAdmin = await isSuperAdminUser();
+    return (
+      <DashboardShell
+        activePath="/dashboard/settings"
+        description="Manage workspace security, identity, and team members."
+        title="Settings"
+        userLabel={displayName}
+        traderId={traderId}
+        portalName={portal.portal_name}
+        portalSlug={portal.slug}
+      >
+        <SettingsTabs showIntegration={portal.slug === SHARESWORLDWIDE_SLUG} activeTab="payouts" />
+        <PayoutSettings
+          account={
+            account
+              ? {
+                  businessName: account.business_name,
+                  bankName: account.bank_name,
+                  bankCode: account.bank_code,
+                  accountLast4: account.account_last4,
+                  accountName: account.account_name,
+                }
+              : null
+          }
+          banks={banks}
+          canEdit={workspace.role === "owner" || superAdmin}
+          feePercent={account ? Number(account.platform_fee_percent) : DEFAULT_PLATFORM_FEE_PERCENT}
+          mode={account?.mode ?? null}
+          paystackReady={paystackReady}
+        />
+      </DashboardShell>
+    );
+  }
+
   if (tab === "billing") {
     const summary = await getSubscriptionSummary(traderId);
     const eftInstructions = process.env.KAIMENTORS_BILLING_EFT_INSTRUCTIONS?.trim() || null;

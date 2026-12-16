@@ -47,7 +47,7 @@ interface PaystackResponse<T> {
 }
 
 async function call<T>(
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "PUT",
   path: string,
   body?: Record<string, unknown>,
 ): Promise<{ ok: boolean; httpStatus: number; message: string; data: T | null }> {
@@ -156,4 +156,70 @@ export function cardLabel(auth: PaystackAuthorization | null | undefined): strin
   if (!auth?.last4) return null;
   const brand = (auth.brand || auth.card_type || "Card").trim();
   return `${brand.charAt(0).toUpperCase()}${brand.slice(1)} •••• ${auth.last4}`;
+}
+
+export interface PaystackBank {
+  name: string;
+  code: string;
+  active?: boolean;
+}
+
+/** South African banks Paystack can pay out to. Cached for a day. */
+export async function listSouthAfricanBanks(): Promise<PaystackBank[]> {
+  try {
+    const response = await fetch(`${API_BASE}/bank?country=south%20africa&currency=ZAR&perPage=200`, {
+      headers: { Authorization: `Bearer ${secretKey()}` },
+      signal: AbortSignal.timeout(15000),
+      next: { revalidate: 86400 },
+    });
+    const json = (await response.json()) as PaystackResponse<PaystackBank[]>;
+    if (!response.ok || !json.status || !Array.isArray(json.data)) return [];
+    const seen = new Set<string>();
+    return json.data
+      .filter((bank) => bank.active !== false && bank.code && !seen.has(bank.code) && seen.add(bank.code))
+      .map((bank) => ({ name: bank.name, code: bank.code }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  } catch {
+    return [];
+  }
+}
+
+export interface PaystackSubaccount {
+  subaccount_code: string;
+  business_name: string;
+  settlement_bank?: string;
+  account_number?: string;
+  account_name?: string | null;
+  percentage_charge?: number;
+}
+
+export async function createSubaccount(input: {
+  businessName: string;
+  bankCode: string;
+  accountNumber: string;
+  percentageCharge: number;
+  contactEmail?: string | null;
+  metadata?: Record<string, unknown>;
+}) {
+  return call<PaystackSubaccount>("POST", "/subaccount", {
+    business_name: input.businessName,
+    bank_code: input.bankCode,
+    settlement_bank: input.bankCode,
+    account_number: input.accountNumber,
+    percentage_charge: input.percentageCharge,
+    ...(input.contactEmail ? { primary_contact_email: input.contactEmail } : {}),
+    ...(input.metadata ? { metadata: JSON.stringify(input.metadata) } : {}),
+  });
+}
+
+export async function updateSubaccount(
+  code: string,
+  input: { businessName: string; bankCode?: string; accountNumber?: string; percentageCharge?: number },
+) {
+  return call<PaystackSubaccount>("PUT", `/subaccount/${encodeURIComponent(code)}`, {
+    business_name: input.businessName,
+    ...(input.bankCode ? { bank_code: input.bankCode, settlement_bank: input.bankCode } : {}),
+    ...(input.accountNumber ? { account_number: input.accountNumber } : {}),
+    ...(typeof input.percentageCharge === "number" ? { percentage_charge: input.percentageCharge } : {}),
+  });
 }
