@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePlatformAdminApi } from "@/lib/admin-api";
+import { platformPeriodFor } from "@/lib/platform-billing";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const schema = z.discriminatedUnion("action", [
@@ -67,11 +68,13 @@ export async function PATCH(
 
   switch (parsed.data.action) {
     case "mark_paid":
+      // EFT received: one more month, from the due date if it hasn't passed yet.
       patch = {
         status: "active",
-        current_period_ends_at: addDays(now, 30),
+        current_period_ends_at: platformPeriodFor(existing.current_period_ends_at as string | null, now).end.toISOString(),
+        renewal_attempts: 0,
       };
-      message = "Marked paid. Billing period extended by 30 days.";
+      message = "Marked paid. One more month added.";
       break;
     case "extend_trial": {
       const base = existing.trial_ends_at

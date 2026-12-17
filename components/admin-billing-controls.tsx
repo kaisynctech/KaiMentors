@@ -118,7 +118,7 @@ export function AdminBillingControls({
         </div>
         <div>
           <dt style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>Plan</dt>
-          <dd style={{ margin: 0 }}>KaiMentors Standard — R400/month</dd>
+          <dd style={{ margin: 0 }}>KaiMentors — R450/month (KSI and KaiTrades free)</dd>
         </div>
       </dl>
 
@@ -128,7 +128,7 @@ export function AdminBillingControls({
           onClick={() => runAction("mark_paid")}
           type="button"
         >
-          {loading === "mark_paid" ? "Saving…" : "Mark paid (+30 days)"}
+          {loading === "mark_paid" ? "Saving…" : "Mark paid by EFT (+1 month)"}
         </button>
         <button
           disabled={loading !== null}

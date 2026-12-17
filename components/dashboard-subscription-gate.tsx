@@ -3,6 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { SubscriptionRequired } from "@/components/subscription-required";
 import type { SubscriptionSummary } from "@/lib/billing-utils";
+import { BillingNoticeProvider } from "@/components/billing-banner";
 
 interface DashboardSubscriptionGateProps {
   isActive: boolean;
@@ -17,11 +18,14 @@ export function DashboardSubscriptionGate({
 }: DashboardSubscriptionGateProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-
-  if (isActive) return <>{children}</>;
-
   const onBillingSettings =
     pathname === "/dashboard/settings" && searchParams.get("tab") === "billing";
+
+  if (isActive) {
+    return (
+      <BillingNoticeProvider summary={onBillingSettings ? null : summary}>{children}</BillingNoticeProvider>
+    );
+  }
 
   if (onBillingSettings) return <>{children}</>;
 

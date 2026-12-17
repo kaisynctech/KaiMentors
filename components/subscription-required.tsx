@@ -7,7 +7,8 @@ interface SubscriptionRequiredProps {
 }
 
 export function SubscriptionRequired({ summary }: SubscriptionRequiredProps) {
-  const amount = summary ? formatZarAmount(summary.monthlyAmountCents) : "R400";
+  const amount = summary ? formatZarAmount(summary.monthlyAmountCents) : "R450";
+  const suspended = summary?.status === "past_due" || summary?.status === "cancelled";
 
   return (
     <section
@@ -23,12 +24,18 @@ export function SubscriptionRequired({ summary }: SubscriptionRequiredProps) {
     >
       <p className="eyebrow">Subscription required</p>
       <h1 style={{ margin: "0.5rem 0 1rem", fontSize: "1.5rem", fontWeight: 800 }}>
-        Your academy is paused
+        {suspended ? "Your academy is suspended" : "Your dashboard is locked"}
       </h1>
+      {suspended ? (
+        <p style={{ color: "var(--text-muted)", lineHeight: 1.6, marginBottom: "1.5rem" }}>
+          KaiMentors has paused this academy. Please contact KaiMentors support.
+        </p>
+      ) : (
       <p style={{ color: "var(--text-muted)", lineHeight: 1.6, marginBottom: "1.5rem" }}>
-        Your subscription is inactive. Renew for <strong>{amount}/month</strong> to restore
-        your academy and student access.
+        Your KaiMentors payment of <strong>{amount}/month</strong> wasn&apos;t received. Pay on
+        the Billing page and everything opens again straight away. Your students still have access.
       </p>
+      )}
       <Link
         href="/dashboard/settings?tab=billing"
         style={{
@@ -41,7 +48,7 @@ export function SubscriptionRequired({ summary }: SubscriptionRequiredProps) {
           textDecoration: "none",
         }}
       >
-        View billing
+        Pay now
       </Link>
     </section>
   );

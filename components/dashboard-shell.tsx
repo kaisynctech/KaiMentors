@@ -37,6 +37,7 @@ import { ProjectsToMarkBadge } from "@/components/projects-to-mark-badge";
 import { PwaRegistrar } from "@/components/pwa-registrar";
 import { MENTOR_NAV_FEATURE_BY_HREF } from "@/lib/portal-features";
 import styles from "./dashboard-shell.module.css";
+import { DashboardBillingBanner } from "@/components/billing-banner";
 
 interface DashboardShellProps {
   children: React.ReactNode;
@@ -272,6 +273,7 @@ export function DashboardShell({
           </div>
           <NotificationBell />
         </div>
+        {mode === "admin" ? null : <DashboardBillingBanner />}
         {children}
       </main>
     </div>
