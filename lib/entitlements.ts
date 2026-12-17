@@ -2,6 +2,7 @@ import "server-only";
 
 import { NextResponse } from "next/server";
 import type { FeatureEntitlementState, SubscriptionSummary } from "@/lib/billing-utils";
+import { platformBillingState } from "@/lib/platform-billing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getMentorWorkspace } from "@/lib/workspace";
@@ -19,37 +20,6 @@ function isGrandfatherTrialEnd(trialEndsAt: string | null): boolean {
   return Math.abs(new Date(trialEndsAt).getTime() - new Date(GRANDFATHER_TRIAL_END).getTime()) < 60_000;
 }
 
-function evaluateSubscriptionActive(
-  environment: string | null | undefined,
-  sub: {
-    status: string;
-    trial_ends_at: string | null;
-    current_period_ends_at: string | null;
-  } | null,
-): boolean {
-  if (environment === "acceptance_test") return true;
-  if (!sub) return false;
-
-  const now = Date.now();
-  if (sub.status === "cancelled" || sub.status === "past_due") return false;
-
-  if (sub.status === "active") {
-    if (sub.current_period_ends_at && new Date(sub.current_period_ends_at).getTime() <= now) {
-      return false;
-    }
-    return true;
-  }
-
-  if (sub.status === "trialing") {
-    if (sub.trial_ends_at && new Date(sub.trial_ends_at).getTime() <= now) {
-      return false;
-    }
-    return true;
-  }
-
-  return false;
-}
-
 export async function isAcademyActive(traderId: string): Promise<boolean> {
   const admin = createAdminClient();
   if (!admin) return true;
@@ -58,12 +28,35 @@ export async function isAcademyActive(traderId: string): Promise<boolean> {
     admin.from("traders").select("environment").eq("id", traderId).maybeSingle(),
     admin
       .from("subscriptions")
-      .select("status, trial_ends_at, current_period_ends_at")
+      .select("status, trial_ends_at, current_period_ends_at, billing_exempt")
       .eq("trader_id", traderId)
       .maybeSingle(),
   ]);
+  if (!sub) return trader?.environment === "acceptance_test";
 
-  return evaluateSubscriptionActive(trader?.environment, sub);
+  return platformBillingState({
+    environment: trader?.environment ?? null,
+    status: sub.status as string,
+    billingExempt: Boolean(sub.billing_exempt),
+    trialEndsAt: sub.trial_ends_at as string | null,
+    currentPeriodEndsAt: sub.current_period_ends_at as string | null,
+  }).active;
+}
+
+/**
+ * Students are only shut out when KaiMentors staff suspend an academy. An
+ * unpaid monthly fee locks the mentor dashboard, never the students.
+ */
+export async function isAcademySuspended(traderId: string): Promise<boolean> {
+  const admin = createAdminClient();
+  if (!admin) return false;
+  const { data: sub } = await admin
+    .from("subscriptions")
+    .select("status, billing_exempt")
+    .eq("trader_id", traderId)
+    .maybeSingle();
+  if (!sub || sub.billing_exempt) return false;
+  return sub.status === "cancelled" || sub.status === "past_due";
 }
 
 export async function getSubscriptionSummary(
@@ -72,21 +65,37 @@ export async function getSubscriptionSummary(
   const admin = createAdminClient();
   if (!admin) return null;
 
-  const { data: sub } = await admin
-    .from("subscriptions")
-    .select(
-      "trader_id, plan_key, status, currency, monthly_amount_cents, go_live_at, trial_ends_at, current_period_ends_at, billing_provider",
-    )
-    .eq("trader_id", traderId)
-    .maybeSingle();
+  const [{ data: sub }, { data: trader }, { data: card }, { data: payments }] = await Promise.all([
+    admin
+      .from("subscriptions")
+      .select(
+        "trader_id, plan_key, status, currency, monthly_amount_cents, go_live_at, trial_ends_at, current_period_ends_at, billing_provider, billing_exempt",
+      )
+      .eq("trader_id", traderId)
+      .maybeSingle(),
+    admin.from("traders").select("environment").eq("id", traderId).maybeSingle(),
+    admin.from("platform_billing_cards").select("card_label,reusable").eq("trader_id", traderId).maybeSingle(),
+    admin
+      .from("platform_billing_payments")
+      .select("reference,amount_cents,status,paid_at,period_start,period_end,created_at")
+      .eq("trader_id", traderId)
+      .eq("status", "success")
+      .order("paid_at", { ascending: false })
+      .limit(12),
+  ]);
 
   if (!sub) return null;
 
-  const active = await isAcademyActive(traderId);
   const trialEndsAt = sub.trial_ends_at as string | null;
   const periodEndsAt = sub.current_period_ends_at as string | null;
-  const countdownTarget =
-    sub.status === "active" ? periodEndsAt : trialEndsAt;
+  const state = platformBillingState({
+    environment: trader?.environment ?? null,
+    status: sub.status as string,
+    billingExempt: Boolean(sub.billing_exempt),
+    trialEndsAt,
+    currentPeriodEndsAt: periodEndsAt,
+  });
+  const countdownTarget = sub.status === "active" ? periodEndsAt : trialEndsAt;
 
   return {
     traderId,
@@ -99,8 +108,19 @@ export async function getSubscriptionSummary(
     currentPeriodEndsAt: periodEndsAt,
     billingProvider: sub.billing_provider as string,
     daysLeft: daysUntil(countdownTarget),
-    isActive: active,
+    isActive: state.active,
     isGrandfathered: isGrandfatherTrialEnd(trialEndsAt),
+    phase: state.phase,
+    dueAt: state.dueAt,
+    lockAt: state.lockAt,
+    cardLabel: card?.reusable ? ((card.card_label as string | null) ?? "Saved card") : null,
+    payments: (payments ?? []).map((payment) => ({
+      reference: payment.reference as string,
+      amountCents: payment.amount_cents as number,
+      paidAt: (payment.paid_at as string | null) ?? (payment.created_at as string),
+      periodStart: payment.period_start as string | null,
+      periodEnd: payment.period_end as string | null,
+    })),
   };
 }
 

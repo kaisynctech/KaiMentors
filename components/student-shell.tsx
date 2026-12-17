@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AcademyUnavailable } from "@/components/academy-unavailable";
-import { isAcademyActive } from "@/lib/entitlements";
+import { isAcademySuspended } from "@/lib/entitlements";
 import { academyChartConfig, academyChartsEnabled } from "@/lib/academy-charts";
 import { resolvePortalFeatures } from "@/lib/portal-features";
 import { getStudentAcademyContext } from "@/lib/student-routing";
@@ -42,7 +42,8 @@ export async function StudentShell({
     }
   }
 
-  const academyActive = traderId ? await isAcademyActive(traderId) : true;
+  // An unpaid KaiMentors fee never locks students out; only a suspension does.
+  const academyActive = traderId ? !(await isAcademySuspended(traderId)) : true;
   const academy = await getStudentAcademyContext(portalSlug);
   const portalFeatures = resolvePortalFeatures(
     academy.studentPortalFeatures,

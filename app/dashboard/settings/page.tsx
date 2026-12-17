@@ -11,7 +11,7 @@ import { StudentAccessSettings }  from "@/components/student-access-settings";
 import { PortalFeaturesSettings } from "@/components/portal-features-settings";
 import { MentorBillingPanel }     from "@/components/mentor-billing-panel";
 import type { VerificationMethod } from "@/lib/database.types";
-import { getSubscriptionSummary } from "@/lib/entitlements";
+import { getSubscriptionSummary, isSuperAdminUser } from "@/lib/entitlements";
 import { parsePortalAccessPolicy } from "@/lib/student-access";
 import { getMentorWorkspace }     from "@/lib/workspace";
 import { discordConfig, discordNotice, SHARESWORLDWIDE_SLUG } from "@/lib/discord";
@@ -29,7 +29,7 @@ const VALID_TABS = new Set<string>(["account", "team", "brokers", "branding", "s
 export default async function WorkspaceSettingsPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ tab?: string; discord?: string; check_fee?: string }>;
+  searchParams?: Promise<{ tab?: string; discord?: string; check_fee?: string; payment?: string }>;
 }) {
   const workspace = await getMentorWorkspace();
   if (!workspace) redirect("/login");
@@ -314,7 +314,13 @@ export default async function WorkspaceSettingsPage({
       >
         <SettingsTabs showIntegration={portal.slug === SHARESWORLDWIDE_SLUG} activeTab="billing" />
         {summary ? (
-          <MentorBillingPanel eftInstructions={eftInstructions} summary={summary} />
+          <MentorBillingPanel
+            canPay={workspace.role === "owner" || (await isSuperAdminUser())}
+            eftInstructions={eftInstructions}
+            paymentNotice={params?.payment ?? null}
+            summary={summary}
+            timeZone="Africa/Johannesburg"
+          />
         ) : (
           <p style={{ color: "var(--text-muted)" }}>Subscription details are not available yet.</p>
         )}

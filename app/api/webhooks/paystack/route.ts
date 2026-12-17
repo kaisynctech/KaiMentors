@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isValidWebhookSignature, verifyTransaction } from "@/lib/paystack";
 import { applyCheckFeeTransaction } from "@/lib/academy-payouts-server";
+import { applyPlatformTransaction } from "@/lib/platform-billing-server";
 import { applyPaystackTransaction } from "@/lib/subscription-billing";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -38,7 +39,13 @@ export async function POST(request: Request) {
     } else {
       // Not a plan payment: maybe a mentor's R10 bank-check fee.
       const fee = await applyCheckFeeTransaction(admin, verified.data);
-      if (fee !== "not_ours") console.info("[paystack] webhook check fee", { reference, outcome: fee });
+      if (fee !== "not_ours") {
+        console.info("[paystack] webhook check fee", { reference, outcome: fee });
+      } else {
+        // Or the academy's own KaiMentors monthly fee.
+        const platform = await applyPlatformTransaction(admin, verified.data);
+        if (platform.outcome !== "not_ours") console.info("[paystack] webhook platform fee", { reference, outcome: platform.outcome });
+      }
     }
   }
 
