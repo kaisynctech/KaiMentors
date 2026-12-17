@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { notifyTrialStarted } from "@/lib/subscription-emails";
 import { z } from "zod";
 import { chargeRoutingFor } from "@/lib/academy-payouts-server";
 import { getActivePlan } from "@/lib/academy-plans-server";
@@ -95,6 +96,8 @@ export async function POST(request: Request) {
     .update({ status: "verified", subscription_verified: true })
     .eq("id", application.id)
     .neq("status", "verified");
+
+  await notifyTrialStarted(admin, trial.id);
 
   await admin.from("audit_logs").insert({
     trader_id: application.trader_id,

@@ -241,3 +241,17 @@ export async function sendMoreInformationRequested({
     8000,
   );
 }
+
+/** Whether email sending is configured (Resend key present). */
+export function emailConfigured() {
+  return resend !== null;
+}
+
+/** Sends a ready-made email. Throws if Resend rejects it or times out. */
+export async function sendHtmlEmail({ to, subject, html }: { to: string; subject: string; html: string }) {
+  if (!resend) return;
+  const result = await withTimeout(resend.emails.send({ from: FROM, to, subject, html }), 8000);
+  if (result && typeof result === "object" && "error" in result && result.error) {
+    throw new Error(`Resend: ${(result.error as { message?: string }).message ?? "send failed"}`);
+  }
+}
