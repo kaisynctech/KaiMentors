@@ -63,7 +63,7 @@
 
 .eyebrow {
   margin: 0 0 4px;
-  color: #737c83;
+  color: var(--t-muted, #737c83);
   font-size: 9px;
   font-weight: 850;
   letter-spacing: 0.1em;
@@ -112,11 +112,11 @@
 }
 
 .typeRow:hover {
-  background: #f8f9f9;
+  background: var(--t-surface-muted, #f8f9f9);
 }
 
 .typeRowActive {
-  background: #f3f4f5;
+  background: var(--t-surface-muted, #f3f4f5);
 }
 
 .typeRowMain {
@@ -154,12 +154,12 @@
 
 .durationBadge {
   color: #285f8d;
-  background: #eaf4fd;
+  background: var(--t-surface-muted, #eaf4fd);
 }
 
 .participantBadge {
   color: #5c4a20;
-  background: #fff4dc;
+  background: var(--t-surface-muted, #fff4dc);
 }
 
 .activeBadge,
@@ -174,7 +174,7 @@
 
 .activeBadge {
   color: #176c42;
-  background: #e9f7ef;
+  background: var(--t-surface-muted, #e9f7ef);
 }
 
 .inactiveBadge {
@@ -344,7 +344,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 14px;
-  border: 1px solid #eceef0;
+  border: 1px solid var(--t-border, #eceef0);
   border-radius: 11px;
   background: var(--t-surface-muted, #fafbfb);
 }
@@ -399,9 +399,9 @@
   font-weight: 850;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #737c83;
+  color: var(--t-muted, #737c83);
   padding-bottom: 4px;
-  border-bottom: 1px solid #eceef0;
+  border-bottom: 1px solid var(--t-border, #eceef0);
 }
 
 .errorMsg {
@@ -409,7 +409,7 @@
   border-radius: 8px;
   padding: 9px 11px;
   color: #a52b2b;
-  background: #fff0f0;
+  background: var(--t-surface-muted, #fff0f0);
   font-size: 11px;
   font-weight: 700;
 }
@@ -499,7 +499,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 36px;
-  border: 1px solid #fce8e6;
+  border: 1px solid var(--t-border, #fce8e6);
   border-radius: 10px;
   padding: 0 12px;
   color: #d93025;
@@ -510,7 +510,7 @@
 }
 
 .deleteBtn:hover {
-  background: #fce8e6;
+  background: var(--t-surface-muted, #fce8e6);
 }
 
 /* ── Delete modal ────────────────────────────────────── */
@@ -600,11 +600,11 @@
   align-items: center;
   gap: 10px;
   margin: 18px 24px 0;
-  border: 1px solid #d8e8f5;
+  border: 1px solid var(--t-border, #d8e8f5);
   border-radius: 11px;
   padding: 11px 14px;
   color: #285f8d;
-  background: #f2f8fd;
+  background: var(--t-surface-muted, #f2f8fd);
   font-size: 11px;
 }
 
@@ -700,14 +700,14 @@
   width: 26px;
   height: 100%;
   border: 0;
-  border-left: 1px solid #eceef0;
+  border-left: 1px solid var(--t-border, #eceef0);
   background: transparent;
   color: var(--t-muted, #9aa0a5);
   cursor: pointer;
 }
 
 .windowChipDelete:hover {
-  background: #fce8e6;
+  background: var(--t-surface-muted, #fce8e6);
   color: #d93025;
 }
 
@@ -837,12 +837,12 @@
 
 .blockedBadge {
   color: #a52b2b;
-  background: #fff0f0;
+  background: var(--t-surface-muted, #fff0f0);
 }
 
 .extraBadge {
   color: #176c42;
-  background: #e9f7ef;
+  background: var(--t-surface-muted, #e9f7ef);
 }
 
 .overrideDate {
@@ -867,7 +867,7 @@
   place-items: center;
   width: 26px;
   height: 26px;
-  border: 1px solid #eceef0;
+  border: 1px solid var(--t-border, #eceef0);
   border-radius: 6px;
   background: var(--t-surface, white);
   color: var(--t-muted, #9aa0a5);
@@ -877,9 +877,9 @@
 }
 
 .overrideDeleteBtn:hover {
-  background: #fce8e6;
+  background: var(--t-surface-muted, #fce8e6);
   color: #d93025;
-  border-color: #fce8e6;
+  border-color: var(--t-border, #fce8e6);
 }
 
 /* Add override form */
@@ -887,7 +887,7 @@
   display: grid;
   gap: 12px;
   padding: 16px;
-  border: 1px solid #eceef0;
+  border: 1px solid var(--t-border, #eceef0);
   border-radius: 12px;
   background: var(--t-surface-muted, #fafbfb);
 }
@@ -1020,8 +1020,8 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  background: linear-gradient(135deg, #eef2ff 0%, #f0fdf4 100%);
-  border-bottom: 1px solid #c7d2fe;
+  background: linear-gradient(135deg, var(--t-surface-muted, #eef2ff) 0%, var(--t-surface-muted, #f0fdf4) 100%);
+  border-bottom: 1px solid var(--t-border, #c7d2fe);
   padding: 14px 20px;
 }
 
@@ -1156,17 +1156,17 @@
 }
 
 .bsPending {
-  background: #fef3c7;
+  background: var(--t-surface-muted, #fef3c7);
   color: #92400e;
 }
 
 .bsConfirmed {
-  background: #d1fae5;
+  background: var(--t-surface-muted, #d1fae5);
   color: #065f46;
 }
 
 .bsCancelled {
-  background: #fee2e2;
+  background: var(--t-surface-muted, #fee2e2);
   color: #991b1b;
 }
 
@@ -1176,7 +1176,7 @@
 }
 
 .bsNoShow {
-  background: #fce7f3;
+  background: var(--t-surface-muted, #fce7f3);
   color: #831843;
 }
 
@@ -1327,7 +1327,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  background: #fef2f2;
+  background: var(--t-surface-muted, #fef2f2);
   border-radius: 8px;
   padding: 12px;
 }
@@ -1335,7 +1335,7 @@
 .bCancellationNote {
   font-size: 12px;
   color: #991b1b;
-  background: #fee2e2;
+  background: var(--t-surface-muted, #fee2e2);
   border-radius: 6px;
   padding: 6px 10px;
   margin: 0;

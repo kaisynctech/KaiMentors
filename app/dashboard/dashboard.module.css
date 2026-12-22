@@ -125,7 +125,7 @@
   height: 32px;
   place-items: center;
   border-radius: 9px;
-  background: #eceff0;
+  background: var(--t-surface-muted, #eceff0);
   font-size: 11px;
   font-weight: 800;
 }
@@ -181,7 +181,7 @@
 .pulseGrid a {
   display: grid;
   gap: 4px;
-  border: 1px solid #e5e8ea;
+  border: 1px solid var(--t-border, #e5e8ea);
   border-radius: 12px;
   padding: 12px 14px;
   text-decoration: none;
@@ -229,7 +229,7 @@
   padding: 0.9rem 1.1rem;
   border-radius: var(--radius-md, 16px);
   border: 1px solid var(--brand, var(--t-primary, #2563eb));
-  background: var(--brand-soft, #eff4ff);
+  background: var(--brand-soft, var(--t-surface-muted, #eff4ff));
   color: var(--foreground, var(--t-text, #111315));
   text-decoration: none;
 }

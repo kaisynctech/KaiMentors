@@ -1,8 +1,8 @@
 /* ── Upcoming session banner ── */
 
 .upcomingBanner {
-  background: linear-gradient(135deg, #eef2ff 0%, #f0fdf4 100%);
-  border: 1px solid #c7d2fe;
+  background: linear-gradient(135deg, var(--t-surface-muted, #eef2ff) 0%, var(--t-surface-muted, #f0fdf4) 100%);
+  border: 1px solid var(--t-border, #c7d2fe);
   border-radius: 12px;
   padding: 16px 20px;
   margin-bottom: 24px;
@@ -129,17 +129,17 @@
 }
 
 .sPending {
-  background: #fef3c7;
+  background: var(--t-surface-muted, #fef3c7);
   color: #92400e;
 }
 
 .sConfirmed {
-  background: #d1fae5;
+  background: var(--t-surface-muted, #d1fae5);
   color: #065f46;
 }
 
 .sCancelled {
-  background: #fee2e2;
+  background: var(--t-surface-muted, #fee2e2);
   color: #991b1b;
 }
 
@@ -149,7 +149,7 @@
 }
 
 .sNoShow {
-  background: #fce7f3;
+  background: var(--t-surface-muted, #fce7f3);
   color: #831843;
 }
 
@@ -194,7 +194,7 @@
 
 .cancelForm {
   margin-top: 12px;
-  background: #fef2f2;
+  background: var(--t-surface-muted, #fef2f2);
   border-radius: 8px;
   padding: 12px;
   display: flex;
@@ -211,7 +211,7 @@
 
 .cancelReason {
   width: 100%;
-  border: 1px solid #fca5a5;
+  border: 1px solid var(--t-border, #fca5a5);
   border-radius: 6px;
   padding: 8px 10px;
   font-size: 0.8rem;

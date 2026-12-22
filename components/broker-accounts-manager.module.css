@@ -18,7 +18,7 @@
 
 .heading span,
 .listHeading span {
-  color: #788087;
+  color: var(--t-muted, #788087);
   font-size: 10px;
   font-weight: 850;
   letter-spacing: 0.11em;
@@ -34,7 +34,7 @@
 
 .heading p {
   margin: 9px 0 24px;
-  color: #6b7379;
+  color: var(--t-muted, #6b7379);
   font-size: 13px;
   line-height: 1.65;
 }
@@ -92,8 +92,8 @@
   gap: 9px;
   border-radius: 11px;
   padding: 12px;
-  color: #466052;
-  background: #eef7f1;
+  color: var(--t-muted, #466052);
+  background: var(--t-surface-muted, #eef7f1);
   font-size: 11px;
   line-height: 1.5;
 }
@@ -133,12 +133,12 @@
 
 .success {
   color: #176c42;
-  background: #eaf7ef;
+  background: var(--t-surface-muted, #eaf7ef);
 }
 
 .error {
   color: #a52b2b;
-  background: #fff0f0;
+  background: var(--t-surface-muted, #fff0f0);
 }
 
 .accounts {
@@ -189,7 +189,7 @@
 .accountTop div:nth-child(2) > span {
   display: block;
   margin-top: 4px;
-  color: #747c82;
+  color: var(--t-muted, #747c82);
   font-size: 11px;
 }
 
@@ -203,12 +203,12 @@
 
 .active {
   color: #176c42;
-  background: #eaf7ef;
+  background: var(--t-surface-muted, #eaf7ef);
 }
 
 .paused {
   color: #7a5a1b;
-  background: #fff4dc;
+  background: var(--t-surface-muted, #fff4dc);
 }
 
 .accountMeta {
@@ -335,7 +335,7 @@
 
 .empty {
   padding: 80px 28px;
-  color: #717980;
+  color: var(--t-muted, #717980);
   text-align: center;
 }
 

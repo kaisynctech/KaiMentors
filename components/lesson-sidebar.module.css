@@ -101,7 +101,7 @@
   gap: 10px;
   padding: 8px 14px 8px 18px;
   border-left: 2px solid transparent;
-  color: #3b4248;
+  color: var(--t-text, #3b4248);
   font-size: 13px;
   text-decoration: none;
   transition: background 80ms;

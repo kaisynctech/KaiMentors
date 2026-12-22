@@ -17,7 +17,7 @@
 
 .eyebrow {
   margin: 0 0 6px;
-  color: #737c83;
+  color: var(--t-muted, #737c83);
   font-size: 9px;
   font-weight: 850;
   letter-spacing: 0.1em;
@@ -75,7 +75,7 @@
   border: 1px solid var(--t-border, #dce1e4);
   border-radius: 10px;
   padding: 0 11px;
-  color: #778087;
+  color: var(--t-muted, #778087);
   background: var(--t-surface, white);
 }
 
@@ -111,7 +111,7 @@
 .selectionTable th {
   height: 41px;
   padding: 0 15px;
-  color: #747d83;
+  color: var(--t-muted, #747d83);
   background: var(--t-surface-muted, #fafbfb);
   font-size: 9px;
   font-weight: 850;
@@ -125,8 +125,8 @@
 .selectionTable td {
   height: 68px;
   padding: 10px 15px;
-  border-top: 1px solid #eceef0;
-  color: #515960;
+  border-top: 1px solid var(--t-border, #eceef0);
+  color: var(--t-muted, #515960);
   font-size: 10px;
 }
 
@@ -137,7 +137,7 @@
 .groupTable tbody tr:hover,
 .memberTable tbody tr:hover,
 .selectionTable tbody tr:hover {
-  background: #f8f9f9;
+  background: var(--t-surface-muted, #f8f9f9);
 }
 
 .groupIdentity,
@@ -163,14 +163,14 @@
 }
 
 .groupIdentity strong {
-  color: #171a1c;
+  color: var(--t-text, #171a1c);
   font-size: 11px;
 }
 
 .groupIdentity small {
   overflow: hidden;
   max-width: 420px;
-  color: #778087;
+  color: var(--t-muted, #778087);
   font-size: 9px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -191,22 +191,22 @@
 
 .systemBadge {
   color: #285f8d;
-  background: #eaf4fd;
+  background: var(--t-surface-muted, #eaf4fd);
 }
 
 .customBadge {
   color: #5c4a20;
-  background: #fff4dc;
+  background: var(--t-surface-muted, #fff4dc);
 }
 
 .connected,
 .verified {
   color: #176c42;
-  background: #e9f7ef;
+  background: var(--t-surface-muted, #e9f7ef);
 }
 
 .memberCount {
-  color: #171a1c;
+  color: var(--t-text, #171a1c);
   font-size: 15px;
 }
 
@@ -226,7 +226,7 @@
 
 .empty {
   padding: 65px 20px;
-  color: #747d83;
+  color: var(--t-muted, #747d83);
   text-align: center;
 }
 
@@ -283,11 +283,11 @@
   align-items: flex-start;
   gap: 11px;
   margin: 18px 24px 0;
-  border: 1px solid #d8e8f5;
+  border: 1px solid var(--t-border, #d8e8f5);
   border-radius: 11px;
   padding: 13px;
   color: #285f8d;
-  background: #f2f8fd;
+  background: var(--t-surface-muted, #f2f8fd);
 }
 
 .systemNotice strong {
@@ -316,7 +316,7 @@
 }
 
 .memberSummary span {
-  color: #747d83;
+  color: var(--t-muted, #747d83);
   font-size: 9px;
   font-weight: 800;
   text-transform: uppercase;
@@ -373,11 +373,11 @@
   min-height: 32px;
   align-items: center;
   gap: 6px;
-  border: 1px solid #f0d3d3;
+  border: 1px solid var(--t-border, #f0d3d3);
   border-radius: 8px;
   padding: 0 9px;
   color: #a52b2b;
-  background: #fff6f6;
+  background: var(--t-surface-muted, #fff6f6);
   font-size: 9px;
   font-weight: 800;
 }
@@ -485,7 +485,7 @@
 
 .selectionHeader p {
   margin: 5px 0 0;
-  color: #747d83;
+  color: var(--t-muted, #747d83);
   font-size: 9px;
 }
 
@@ -574,12 +574,12 @@
 
 .error {
   color: #a52b2b;
-  background: #fff0f0;
+  background: var(--t-surface-muted, #fff0f0);
 }
 
 .success {
   color: #176c42;
-  background: #eaf7ef;
+  background: var(--t-surface-muted, #eaf7ef);
 }
 
 .spin {
@@ -643,8 +643,8 @@
 
 .deleteGroupButton {
   color: #d93025 !important;
-  border-color: #fce8e6 !important;
-  background: #fce8e6 !important;
+  border-color: var(--t-border, #fce8e6) !important;
+  background: var(--t-surface-muted, #fce8e6) !important;
 }
 .deleteGroupButton:hover:not(:disabled) {
   background: #f5c6c2 !important;

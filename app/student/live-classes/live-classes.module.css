@@ -47,7 +47,7 @@
   width: 64px;
   height: 64px;
   border-radius: 12px;
-  background: #f0f8e8;
+  background: var(--t-surface-muted, #f0f8e8);
   color: #2a5a0e;
   text-align: center;
 }

@@ -1,6 +1,6 @@
 .card {
   background: var(--t-surface, #fff);
-  border: 1px solid #e4e7ec;
+  border: 1px solid var(--t-border, #e4e7ec);
   border-radius: 16px;
   display: grid;
   gap: 10px;
@@ -14,7 +14,7 @@
 }
 
 .card textarea {
-  border: 1px solid #dde1e4;
+  border: 1px solid var(--t-border, #dde1e4);
   border-radius: 10px;
   font: inherit;
   font-size: 14px;

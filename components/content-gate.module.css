@@ -18,13 +18,13 @@
 .placeholderCard {
   height: 80px;
   border-radius: 12px;
-  background: #e4e8ea;
+  background: var(--t-surface-muted, #e4e8ea);
 }
 
 .placeholderCardWide {
   height: 140px;
   border-radius: 12px;
-  background: #e4e8ea;
+  background: var(--t-surface-muted, #e4e8ea);
 }
 
 .gate {
@@ -58,7 +58,7 @@
   height: 56px;
   border-radius: 16px;
   margin: 0 auto 20px;
-  background: #fff3d7;
+  background: var(--t-surface-muted, #fff3d7);
   color: #8a5a00;
 }
 

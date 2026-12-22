@@ -21,8 +21,8 @@
   gap: 10px;
   padding: 32px 24px;
   border-radius: 12px;
-  border: 2px dashed #d8ccb0;
-  background: #fffbf0;
+  border: 2px dashed var(--t-border, #d8ccb0);
+  background: var(--t-surface-muted, #fffbf0);
   cursor: pointer;
   transition: border-color 0.12s, background 0.12s;
   text-align: center;
@@ -30,7 +30,7 @@
 
 .dropzone:hover {
   border-color: #b8a070;
-  background: #fff8e6;
+  background: var(--t-surface-muted, #fff8e6);
 }
 
 .dropzoneText {
@@ -103,8 +103,8 @@
   gap: 10px;
   padding: 14px 16px;
   border-radius: 10px;
-  background: #eef8e8;
-  border: 1px solid #c8e8b0;
+  background: var(--t-surface-muted, #eef8e8);
+  border: 1px solid var(--t-border, #c8e8b0);
   margin-top: 14px;
 }
 
@@ -119,6 +119,6 @@
   color: #8f1c1c;
   margin-top: 10px;
   padding: 10px 14px;
-  background: #fde8e8;
+  background: var(--t-surface-muted, #fde8e8);
   border-radius: 8px;
 }

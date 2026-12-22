@@ -37,7 +37,7 @@
   border-radius: 999px;
   padding: 6px 10px;
   color: #196942;
-  background: #eaf7ef;
+  background: var(--t-surface-muted, #eaf7ef);
   font-size: 10px;
   font-weight: 850;
   letter-spacing: 0.08em;
@@ -132,9 +132,8 @@
 
 .templateGrid article:nth-child(2) .templateVisual {
   color: #f5ead4;
-  background:
-    radial-gradient(circle at 70% 20%, rgba(200, 169, 107, 0.45), transparent 34%),
-    #191713;
+  background: radial-gradient(circle at 70% 20%, rgba(200, 169, 107, 0.45), transparent 34%),
+    var(--t-primary, #191713);
 }
 
 .templateGrid article:nth-child(3) .templateVisual {
@@ -193,8 +192,8 @@
 }
 
 .templateGrid button:disabled {
-  color: #466050;
-  background: #eaf7ef;
+  color: var(--t-muted, #466050);
+  background: var(--t-surface-muted, #eaf7ef);
 }
 
 .columns {
@@ -295,7 +294,7 @@
   grid-template-columns: 95px 1fr;
   align-items: center;
   overflow: hidden;
-  border: 1px dashed #cdd3d7;
+  border: 1px dashed var(--t-border, #cdd3d7);
   border-radius: 14px;
   padding: 10px;
   cursor: pointer;
@@ -393,7 +392,7 @@
   border: 0;
   border-radius: 9px;
   padding: 0 12px;
-  color: #5e666c;
+  color: var(--t-muted, #5e666c);
   background: transparent;
   text-align: left;
   font-size: 12px;
@@ -466,12 +465,12 @@
 
 .success {
   color: #176c42;
-  background: #eaf7ef;
+  background: var(--t-surface-muted, #eaf7ef);
 }
 
 .error {
   color: #a52b2b;
-  background: #fff0f0;
+  background: var(--t-surface-muted, #fff0f0);
 }
 
 .spin {

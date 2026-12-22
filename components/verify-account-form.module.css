@@ -20,12 +20,12 @@
 .field label {
   font-size: 0.8125rem;
   font-weight: 550;
-  color: var(--color-text-secondary, #555f6a);
+  color: var(--color-text-secondary, var(--t-muted, #555f6a));
 }
 
 .field input,
 .field select {
-  border: 1.5px solid var(--color-border, #d0d7de);
+  border: 1.5px solid var(--color-border, var(--t-border, #d0d7de));
   border-radius: 6px;
   padding: 8px 10px;
   font-size: 0.9375rem;
@@ -42,7 +42,7 @@
 
 .field small {
   font-size: 0.75rem;
-  color: var(--color-text-tertiary, #777e87);
+  color: var(--color-text-tertiary, var(--t-muted, #777e87));
 }
 
 .error {
@@ -83,7 +83,7 @@
 
 .successMessage {
   border-radius: 8px;
-  background: #f0faf0;
+  background: var(--t-surface-muted, #f0faf0);
   border: 1.5px solid #5cb85c;
   padding: 14px 16px;
 }

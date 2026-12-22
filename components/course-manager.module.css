@@ -88,12 +88,12 @@
 
 .filter {
   color: var(--t-muted, #4e565b);
-  background: #f2f4f5;
+  background: var(--t-surface-muted, #f2f4f5);
   border-color: transparent;
 }
 
 .filter:hover {
-  background: #e8ebec;
+  background: var(--t-surface-muted, #e8ebec);
 }
 
 .activeFilter {
@@ -106,7 +106,7 @@
 .filterEmpty {
   grid-column: 1 / -1;
   margin: 0;
-  color: #747c82;
+  color: var(--t-muted, #747c82);
   font-size: 13px;
 }
 
@@ -165,17 +165,17 @@
 
 .published {
   color: #176c42;
-  background: #e8f7ef;
+  background: var(--t-surface-muted, #e8f7ef);
 }
 
 .draft {
-  color: #545b62;
-  background: #eef0f2;
+  color: var(--t-muted, #545b62);
+  background: var(--t-surface-muted, #eef0f2);
 }
 
 .archived {
   color: #6c521e;
-  background: #fff3d9;
+  background: var(--t-surface-muted, #fff3d9);
 }
 
 .cardTitle {
@@ -191,7 +191,7 @@
 
 .cardMeta {
   margin: 0 0 10px;
-  color: #747c82;
+  color: var(--t-muted, #747c82);
   font-size: 11px;
 }
 
@@ -312,7 +312,7 @@
 .confirmModal p {
   margin: 0 0 6px;
   font-size: 13px;
-  color: #555d62;
+  color: var(--t-muted, #555d62);
   line-height: 1.6;
 }
 
@@ -320,7 +320,7 @@
   margin: 10px 0 0 !important;
   padding: 10px 12px;
   border-radius: 8px;
-  background: #fff7ed;
+  background: var(--t-surface-muted, #fff7ed);
   color: #92400e !important;
   font-size: 12px !important;
   font-weight: 700;
@@ -376,10 +376,10 @@
   justify-content: center;
   gap: 8px;
   min-height: 200px;
-  border: 2px dashed #cfd5d9;
+  border: 2px dashed var(--t-border, #cfd5d9);
   border-radius: 14px;
   padding: 16px;
-  color: #747c82;
+  color: var(--t-muted, #747c82);
   background: transparent;
   font-size: 12px;
   font-weight: 750;
@@ -398,7 +398,7 @@
   border: 1px solid var(--t-border, #dfe3e5);
   border-radius: 18px;
   padding: 90px 24px;
-  color: #747c82;
+  color: var(--t-muted, #747c82);
   background: var(--t-surface, #fff);
   text-align: center;
 }
@@ -476,13 +476,13 @@
   place-items: center;
   border: 0;
   border-radius: 8px;
-  color: #555d62;
-  background: #f2f4f5;
+  color: var(--t-muted, #555d62);
+  background: var(--t-surface-muted, #f2f4f5);
   cursor: pointer;
 }
 
 .modalClose:hover {
-  background: #e8ebec;
+  background: var(--t-surface-muted, #e8ebec);
 }
 
 .modalForm {
@@ -536,7 +536,7 @@
   min-height: 64px;
   align-items: center;
   gap: 10px !important;
-  border: 1px dashed #cfd5d9;
+  border: 1px dashed var(--t-border, #cfd5d9);
   border-radius: 10px;
   padding: 12px;
   cursor: pointer;
@@ -548,7 +548,7 @@
 }
 
 .uploadLabel small {
-  color: #747c83;
+  color: var(--t-muted, #747c83);
   font-weight: 500;
   font-size: 11px;
 }
@@ -566,7 +566,7 @@
   border-radius: 10px;
   padding: 10px 12px;
   color: #a52b2b;
-  background: #fff0f0;
+  background: var(--t-surface-muted, #fff0f0);
   font-size: 12px;
 }
 

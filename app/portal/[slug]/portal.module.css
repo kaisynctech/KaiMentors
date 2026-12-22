@@ -146,7 +146,7 @@
   gap: 18px;
   margin: 30px 0 0;
   padding: 26px 0 0;
-  border-top: 1px solid #e0e3e6;
+  border-top: 1px solid var(--t-border, #e0e3e6);
   list-style: none;
 }
 
@@ -154,13 +154,13 @@
   display: flex;
   align-items: center;
   gap: 11px;
-  color: #51585e;
+  color: var(--t-muted, #51585e);
   font-size: 14px;
 }
 
 .welcomeSection {
   padding: 85px 0;
-  border-top: 1px solid #eceff1;
+  border-top: 1px solid var(--t-border, #eceff1);
   background: var(--t-surface, white);
 }
 
@@ -173,7 +173,7 @@
 .welcomeCard {
   border-radius: 24px;
   padding: 34px;
-  background: #f2f4f5;
+  background: var(--t-surface-muted, #f2f4f5);
 }
 
 .welcomeCard h2 {
@@ -190,7 +190,7 @@
 
 .welcomeCopy > p {
   margin: 0;
-  color: #4f575d;
+  color: var(--t-muted, #4f575d);
   font-size: 20px;
   line-height: 1.75;
   white-space: pre-line;
@@ -208,7 +208,7 @@
   min-height: 42px;
   align-items: center;
   gap: 8px;
-  border: 1px solid #dde1e4;
+  border: 1px solid var(--t-border, #dde1e4);
   border-radius: 999px;
   padding: 0 14px;
   background: var(--t-surface, white);
@@ -218,7 +218,7 @@
 
 .registrationSection {
   padding: 100px 0;
-  background: #f3f5f6;
+  background: var(--t-surface-muted, #f3f5f6);
 }
 
 .registrationAccent {
@@ -287,7 +287,7 @@
 .formCard {
   align-self: start;
   padding: 30px;
-  border: 1px solid #e0e3e5;
+  border: 1px solid var(--t-border, #e0e3e5);
   border-radius: 22px;
   background: var(--t-surface, white);
 }

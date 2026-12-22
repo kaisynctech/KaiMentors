@@ -34,10 +34,10 @@
   flex-shrink: 0;
 }
 
-.statusIconPending  { background: #fff3d7; color: #8a5a00; }
-.statusIconVerified { background: #e6f7ed; color: #187747; }
-.statusIconRejected { background: #fde8e8; color: #8f1c1c; }
-.statusIconInfo     { background: #e8eef8; color: #2a4d8f; }
+.statusIconPending  { background: var(--t-surface-muted, #fff3d7); color: #8a5a00; }
+.statusIconVerified { background: var(--t-surface-muted, #e6f7ed); color: #187747; }
+.statusIconRejected { background: var(--t-surface-muted, #fde8e8); color: #8f1c1c; }
+.statusIconInfo     { background: var(--t-surface-muted, #e8eef8); color: #2a4d8f; }
 
 .statusTitle {
   font-size: 15px;
@@ -130,7 +130,7 @@
   width: 80px;
   height: 60px;
   border-radius: 8px;
-  background: #e8eaeb;
+  background: var(--t-surface-muted, #e8eaeb);
   position: relative;
   flex-shrink: 0;
   display: grid;
@@ -168,7 +168,7 @@
 
 .progressBar {
   height: 4px;
-  background: #e8eaeb;
+  background: var(--t-surface-muted, #e8eaeb);
   border-radius: 2px;
   overflow: hidden;
   margin: 4px 0 4px;
@@ -204,7 +204,7 @@
   min-width: 52px;
   padding: 8px 10px;
   border-radius: 10px;
-  background: #f0f8e8;
+  background: var(--t-surface-muted, #f0f8e8);
   color: #2a5a0e;
 }
 
@@ -257,8 +257,8 @@
   gap: 14px;
   padding: 18px;
   border-radius: 14px;
-  border: 1px solid #c7e0a8;
-  background: linear-gradient(180deg, #f8fcf3 0%, #f2f9ea 100%);
+  border: 1px solid var(--t-border, #c7e0a8);
+  background: linear-gradient(180deg, var(--t-surface-muted, #f8fcf3) 0%, var(--t-surface-muted, #f2f9ea) 100%);
 }
 
 .signalIcon {
@@ -302,8 +302,8 @@
 }
 
 .announcementPinned {
-  border-color: #c7e0a8;
-  background: #f5fbee;
+  border-color: var(--t-border, #c7e0a8);
+  background: var(--t-surface-muted, #f5fbee);
 }
 
 .announcementTitle {
@@ -377,7 +377,7 @@
 }
 
 .quickAction:hover {
-  background: #f0f8e8;
+  background: var(--t-surface-muted, #f0f8e8);
   border-color: #7ab648;
   color: #2a5a0e;
 }

@@ -64,7 +64,7 @@
   margin: 0 0 12px;
   padding: 12px;
   border-radius: 10px;
-  background: #f8f9f9;
+  background: var(--t-surface-muted, #f8f9f9);
 }
 
 .coursesHeading {

@@ -84,7 +84,7 @@
 }
 
 .roleBadgeMentor {
-  background: #eff6ff;
+  background: var(--t-surface-muted, #eff6ff);
   color: var(--t-primary, #1d4ed8);
 }
 

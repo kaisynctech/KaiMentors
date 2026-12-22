@@ -29,7 +29,7 @@
 .sidebarHeading span,
 .threadHeader span,
 .modal header span {
-  color: #788087;
+  color: var(--t-muted, #788087);
   font-size: 9px;
   font-weight: 850;
   letter-spacing: 0.1em;
@@ -65,7 +65,7 @@
   border: 1px solid var(--t-border, #dce1e4);
   border-radius: 10px;
   padding: 0 11px;
-  color: #778087;
+  color: var(--t-muted, #778087);
   background: var(--t-surface, white);
 }
 
@@ -84,7 +84,7 @@
   gap: 8px;
   padding: 8px 16px;
   border-bottom: 1px solid var(--border);
-  color: #778087;
+  color: var(--t-muted, #778087);
   background: var(--t-surface, white);
 }
 
@@ -107,7 +107,7 @@
   margin: 0 14px 10px;
   border: 1px solid var(--t-border, #dce1e4);
   border-radius: 9px;
-  color: #3f474d;
+  color: var(--t-text, #3f474d);
   background: var(--t-surface, white);
   font-size: 10px;
   font-weight: 800;
@@ -146,7 +146,7 @@
   height: 38px;
   place-items: center;
   border-radius: 10px;
-  color: #4c555b;
+  color: var(--t-muted, #4c555b);
   background: var(--t-surface, white);
 }
 
@@ -168,7 +168,7 @@
 }
 
 .conversations small {
-  color: #7a8389;
+  color: var(--t-muted, #7a8389);
   font-size: 9px;
 }
 
@@ -181,7 +181,7 @@
 
 .emptyConversations {
   padding: 48px 20px;
-  color: #778087;
+  color: var(--t-muted, #778087);
   text-align: center;
 }
 
@@ -194,11 +194,11 @@
   display: grid;
   min-width: 0;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
-  background: #f5f7f7;
+  background: var(--t-surface-muted, #f5f7f7);
 }
 
 .threadHeader small {
-  color: #737c83;
+  color: var(--t-muted, #737c83);
   font-size: 9px;
 }
 
@@ -247,11 +247,11 @@
 }
 
 .messageList article time {
-  color: #838c92;
+  color: var(--t-muted, #838c92);
 }
 
 .messageList .ownMessage time {
-  color: #aeb5b9;
+  color: var(--t-muted, #aeb5b9);
 }
 
 .messageList article p {
@@ -270,8 +270,8 @@
   border: 1px solid var(--t-border, #dce1e4);
   border-radius: 8px;
   padding: 7px 9px;
-  color: #333a3f;
-  background: #f5f7f7;
+  color: var(--t-text, #333a3f);
+  background: var(--t-surface-muted, #f5f7f7);
   font-size: 9px;
   font-weight: 750;
 }
@@ -282,7 +282,7 @@
   display: grid;
   min-height: 100%;
   place-content: center;
-  color: #788087;
+  color: var(--t-muted, #788087);
   text-align: center;
 }
 
@@ -362,7 +362,7 @@
   margin: 0;
   padding: 16px;
   border-top: 1px solid var(--border);
-  color: #6e777d;
+  color: var(--t-muted, #6e777d);
   background: var(--t-surface, white);
   font-size: 10px;
   text-align: center;
@@ -373,7 +373,7 @@
   border-radius: 9px;
   padding: 10px 12px;
   color: #a52b2b;
-  background: #fff0f0;
+  background: var(--t-surface-muted, #fff0f0);
   font-size: 10px;
   font-weight: 700;
 }
@@ -537,7 +537,7 @@
 }
 
 .headerButton:hover {
-  background: #f5f7f7;
+  background: var(--t-surface-muted, #f5f7f7);
 }
 
 .messageList article > div .deleteButton {
@@ -578,7 +578,7 @@
   max-height: 150px;
   border-radius: 8px;
   object-fit: cover;
-  background: #0b0d0e;
+  background: var(--t-primary, #0b0d0e);
 }
 
 .mediaVideo {
@@ -612,7 +612,7 @@
   padding: 3px 6px;
   line-height: 1.2;
   color: var(--t-text, #22272b);
-  background: #f5f7f7;
+  background: var(--t-surface-muted, #f5f7f7);
   text-align: left;
   cursor: pointer;
 }
@@ -634,7 +634,7 @@
 
 .documentCard small {
   flex: none;
-  color: #6b747a;
+  color: var(--t-muted, #6b747a);
   font-size: 8px;
 }
 
@@ -657,13 +657,13 @@
   border: 1px solid var(--t-border, #dce1e4);
   border-radius: 999px;
   padding: 5px 6px 5px 10px;
-  background: #f5f7f7;
+  background: var(--t-surface-muted, #f5f7f7);
   font-size: 10px;
   font-weight: 650;
 }
 
 .pendingFiles small {
-  color: #6b747a;
+  color: var(--t-muted, #6b747a);
 }
 
 .pendingFiles button {
@@ -672,7 +672,7 @@
   border: 0;
   border-radius: 999px;
   padding: 3px;
-  background: #e3e7e9;
+  background: var(--t-surface-muted, #e3e7e9);
   cursor: pointer;
 }
 
@@ -746,7 +746,7 @@
 }
 
 .settingsGroup small {
-  color: #6b747a;
+  color: var(--t-muted, #6b747a);
   font-size: 10px;
 }
 
@@ -822,7 +822,7 @@
   border-radius: 999px;
   padding: 1px 6px;
   color: var(--t-text, #22272b);
-  background: #f5f7f7;
+  background: var(--t-surface-muted, #f5f7f7);
   font-size: 9px;
   line-height: 1.5;
   cursor: pointer;
@@ -830,7 +830,7 @@
 
 .reactionMine {
   border-color: #16a34a;
-  background: #ecfdf3;
+  background: var(--t-surface-muted, #ecfdf3);
 }
 
 .reactButton,
@@ -875,11 +875,11 @@
 }
 
 .reactionPicker button:hover {
-  background: #f1f4f5;
+  background: var(--t-surface-muted, #f1f4f5);
 }
 
 .memberList time {
-  color: #6b747a;
+  color: var(--t-muted, #6b747a);
   font-size: 10px;
 }
 
@@ -926,7 +926,7 @@
   border-radius: 4px;
   padding: 0 2px;
   color: var(--brand, var(--t-primary, #2563eb));
-  background: var(--brand-soft, #eff4ff);
+  background: var(--brand-soft, var(--t-surface-muted, #eff4ff));
   font-weight: 700;
 }
 
@@ -972,7 +972,7 @@
   gap: 2px;
   padding: 5px 12px;
   border-bottom: 1px solid var(--border);
-  background: #f7faf8;
+  background: var(--t-surface-muted, #f7faf8);
 }
 
 .pinnedBar > div {
@@ -1008,7 +1008,7 @@
   border: 0;
   border-radius: 6px;
   padding: 3px;
-  color: #6b747a;
+  color: var(--t-muted, #6b747a);
   background: transparent;
   cursor: pointer;
 }
@@ -1021,7 +1021,7 @@
   border-left: 3px solid #16a34a;
   border-radius: 8px;
   padding: 5px 8px;
-  background: #f5f7f7;
+  background: var(--t-surface-muted, #f5f7f7);
 }
 
 .replyBar span {
@@ -1037,7 +1037,7 @@
 
 .replyBar small {
   overflow: hidden;
-  color: #4b5359;
+  color: var(--t-muted, #4b5359);
   font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1049,7 +1049,7 @@
   border: 0;
   border-radius: 999px;
   padding: 3px;
-  background: #e3e7e9;
+  background: var(--t-surface-muted, #e3e7e9);
   cursor: pointer;
 }
 
@@ -1081,11 +1081,11 @@
 }
 
 .mentionMenu button:hover {
-  background: #f1f4f5;
+  background: var(--t-surface-muted, #f1f4f5);
 }
 
 .mentionMenu small {
-  color: #6b747a;
+  color: var(--t-muted, #6b747a);
   font-size: 9px;
 }
 
@@ -1114,13 +1114,13 @@
 
 .ackStatus {
   color: #15803d;
-  background: #dcfce7;
+  background: var(--t-surface-muted, #dcfce7);
   cursor: pointer;
 }
 
 .ackDone {
   color: #15803d;
-  background: #dcfce7;
+  background: var(--t-surface-muted, #dcfce7);
 }
 
 .composer > .ackToggleOn {
@@ -1131,12 +1131,12 @@
 
 .notYet {
   color: #b45309 !important;
-  background: #fef3c7 !important;
+  background: var(--t-surface-muted, #fef3c7) !important;
 }
 
 .mutedIcon {
   flex: none;
-  color: #8a9399;
+  color: var(--t-muted, #8a9399);
 }
 
 .messageList article > div .seenButton {
@@ -1161,7 +1161,7 @@
   border: 0;
   border-radius: 999px;
   padding: 5px 10px;
-  color: #4b5358;
+  color: var(--t-muted, #4b5358);
   background: transparent;
   font-size: 11px;
   font-weight: 700;
@@ -1190,7 +1190,7 @@
   justify-content: center;
   overflow: hidden;
   border-radius: 6px;
-  color: #6b747a;
+  color: var(--t-muted, #6b747a);
   background: var(--t-surface-muted, #eef1f2);
 }
 
@@ -1231,7 +1231,7 @@
 
 .sharedList > div > svg {
   flex: none;
-  color: #4b5358;
+  color: var(--t-muted, #4b5358);
 }
 
 .sharedList a {
@@ -1251,13 +1251,13 @@
 }
 
 .sharedList small {
-  color: #6b747a;
+  color: var(--t-muted, #6b747a);
   font-size: 10px;
 }
 
 .sharedList button {
   flex: none;
-  border: 1px solid #dfe4e6;
+  border: 1px solid var(--t-border, #dfe4e6);
   border-radius: 999px;
   padding: 3px 9px;
   background: var(--t-surface, white);
@@ -1271,7 +1271,7 @@
   align-items: center;
   gap: 6px;
   margin: 8px 0;
-  color: #6b747a;
+  color: var(--t-muted, #6b747a);
   font-size: 11px;
 }
 
@@ -1298,14 +1298,14 @@ button.mediaLink {
 }
 
 .editedMark {
-  color: #8a9398;
+  color: var(--t-muted, #8a9398);
   font-size: 9px;
   font-style: italic;
   white-space: nowrap;
 }
 
 .ownMessage .editedMark {
-  color: #b9c0c4;
+  color: var(--t-muted, #b9c0c4);
 }
 
 .poll {
@@ -1389,7 +1389,7 @@ button.mediaLink {
 
 .pollOptionInput button,
 .addOption {
-  border: 1px solid #dfe4e6;
+  border: 1px solid var(--t-border, #dfe4e6);
   border-radius: 999px;
   padding: 4px 9px;
   background: var(--t-surface, white);
@@ -1424,7 +1424,7 @@ button.mediaLink {
 }
 
 .adminToggle {
-  border: 1px solid #dfe4e6;
+  border: 1px solid var(--t-border, #dfe4e6);
   border-radius: 999px;
   padding: 2px 8px;
   background: var(--t-surface, white);
@@ -1591,7 +1591,7 @@ button.mediaLink {
 
 .modal > button.addOption {
   min-height: 0;
-  border: 1px solid #dfe4e6;
+  border: 1px solid var(--t-border, #dfe4e6);
   padding: 5px 11px;
   color: var(--t-text, #111315);
   background: var(--t-surface, white);

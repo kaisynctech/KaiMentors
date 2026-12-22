@@ -16,10 +16,10 @@
 .meta { color: var(--muted); font-size: 0.82rem; margin: 0.15rem 0 0; }
 .badges { display: flex; gap: 0.35rem; flex-wrap: wrap; align-items: center; }
 .badge { border-radius: 999px; padding: 2px 9px; font-size: 0.74rem; font-weight: 700; white-space: nowrap; }
-.badgeWaiting { background: #eff4ff; color: var(--t-primary, #1d4ed8); }
-.badgeHelp { background: #fff4e5; color: #a66500; }
-.badgeChanges { background: #fdecec; color: #c53434; }
-.badgeApproved { background: #e8f6ef; color: #138a53; }
+.badgeWaiting { background: var(--t-surface-muted, #eff4ff); color: var(--t-primary, #1d4ed8); }
+.badgeHelp { background: var(--t-surface-muted, #fff4e5); color: #a66500; }
+.badgeChanges { background: var(--t-surface-muted, #fdecec); color: #c53434; }
+.badgeApproved { background: var(--t-surface-muted, #e8f6ef); color: #138a53; }
 .badgeNeutral { background: var(--surface-muted); color: var(--muted); }
 
 .desc { margin: 0; font-size: 0.9rem; white-space: pre-wrap; }
@@ -92,8 +92,8 @@
 .check { display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.88rem; cursor: pointer; }
 .check small { display: block; color: var(--muted); font-size: 0.78rem; }
 .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
-.error { background: #fdecec; color: #c53434; border-radius: 10px; padding: 0.55rem 0.8rem; font-size: 0.86rem; margin: 0; }
-.notice { background: #e8f6ef; color: #138a53; border-radius: 10px; padding: 0.55rem 0.8rem; font-size: 0.86rem; margin: 0; }
+.error { background: var(--t-surface-muted, #fdecec); color: #c53434; border-radius: 10px; padding: 0.55rem 0.8rem; font-size: 0.86rem; margin: 0; }
+.notice { background: var(--t-surface-muted, #e8f6ef); color: #138a53; border-radius: 10px; padding: 0.55rem 0.8rem; font-size: 0.86rem; margin: 0; }
 .status { color: var(--muted); font-size: 0.82rem; }
 .pickedList { display: grid; gap: 0.35rem; }
 .picked { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-size: 0.84rem; border: 1px dashed var(--border); border-radius: 8px; padding: 0.35rem 0.6rem; }
@@ -127,8 +127,8 @@
 .briefTag { display: inline-flex; gap: 0.3rem; align-items: center; font-size: 0.8rem; font-weight: 600; color: var(--brand); }
 .checkRow { display: flex; gap: 0.5rem; align-items: center; font-size: 0.88rem; }
 .checkToggle { border: 1px solid var(--t-border, #d1d5db); background: var(--t-surface, #fff); border-radius: 999px; padding: 0.15rem 0.65rem; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
-.checkToggleOn { background: #e8f6ef; color: #138a53; border-color: #138a53; }
-.checkToggleOff { background: #fdecec; color: #c53434; border-color: #c53434; }
+.checkToggleOn { background: var(--t-surface-muted, #e8f6ef); color: #138a53; border-color: #138a53; }
+.checkToggleOff { background: var(--t-surface-muted, #fdecec); color: #c53434; border-color: #c53434; }
 .missing { font-size: 0.84rem; color: var(--muted); }
 .missing summary { cursor: pointer; font-weight: 600; color: var(--foreground); }
 .preview { width: 100%; height: 520px; border: 1px solid var(--border); border-radius: 12px; background: var(--t-surface, #fff); }

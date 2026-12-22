@@ -11,9 +11,8 @@
   flex-direction: column;
   justify-content: space-between;
   padding: 38px 48px;
-  background:
-    radial-gradient(circle at 30% 75%, rgba(216, 255, 89, 0.28), transparent 28%),
-    #f2f4f5;
+  background: radial-gradient(circle at 30% 75%, rgba(216, 255, 89, 0.28), transparent 28%),
+    var(--t-surface-muted, #f2f4f5);
 }
 
 .aside h1 {
@@ -31,7 +30,7 @@
 }
 
 .aside small {
-  color: #757d83;
+  color: var(--t-muted, #757d83);
 }
 
 .content {
@@ -79,7 +78,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  color: #757d83;
+  color: var(--t-muted, #757d83);
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.04em;

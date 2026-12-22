@@ -42,7 +42,7 @@
   overflow: hidden;
   padding: 158px 0 90px;
   background: radial-gradient(circle at 85% 15%, rgba(216, 255, 89, 0.55), transparent 28%),
-    linear-gradient(180deg, var(--t-surface, #fff) 0%, #f5f6f7 100%);
+    linear-gradient(180deg, var(--t-surface, #fff) 0%, var(--t-surface-muted, #f5f6f7) 100%);
 }
 
 .heroGrid {
@@ -138,7 +138,7 @@
   margin-top: 10px;
   padding: 14px;
   border-radius: 14px;
-  background: #f4f5f6;
+  background: var(--t-surface-muted, #f4f5f6);
 }
 
 .lesson > div {
@@ -146,7 +146,7 @@
   height: 42px;
   flex: 0 0 42px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #181b1d, #737a80);
+  background: linear-gradient(135deg, var(--t-primary, #181b1d), #737a80);
 }
 
 .lesson span {

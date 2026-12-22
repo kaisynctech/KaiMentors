@@ -13,7 +13,7 @@
   border: 0;
   border-bottom: 2px solid transparent;
   padding: 0 16px 13px;
-  color: #697177;
+  color: var(--t-muted, #697177);
   background: transparent;
   font-size: 12px;
   font-weight: 800;
@@ -47,7 +47,7 @@
 
 .panelHeading span,
 .detailHeader span {
-  color: #737b81;
+  color: var(--t-muted, #737b81);
   font-size: 10px;
   font-weight: 850;
   letter-spacing: 0.12em;
@@ -139,8 +139,8 @@
 }
 
 .tableWrap th {
-  color: #737b81;
-  background: #f7f8f8;
+  color: var(--t-muted, #737b81);
+  background: var(--t-surface-muted, #f7f8f8);
   font-size: 9px;
   font-weight: 850;
   letter-spacing: 0.09em;
@@ -152,7 +152,7 @@
 }
 
 .selectedRow td {
-  background: #f6f8f8;
+  background: var(--t-surface-muted, #f6f8f8);
 }
 
 .domainName {
@@ -165,7 +165,7 @@
 }
 
 .domainName span {
-  color: #7b8389;
+  color: var(--t-muted, #7b8389);
   font-size: 9px;
   font-weight: 750;
   text-transform: uppercase;
@@ -186,7 +186,7 @@
   border-radius: 999px;
   padding: 5px 8px;
   color: #6b520b;
-  background: #fff4d7;
+  background: var(--t-surface-muted, #fff4d7);
   font-size: 9px;
   font-weight: 850;
   text-transform: capitalize;
@@ -198,18 +198,18 @@
 .status_verified,
 .status_published {
   color: #176a42;
-  background: #e8f7ee;
+  background: var(--t-surface-muted, #e8f7ee);
 }
 
 .status_failed,
 .status_misconfigured {
   color: #a12d2d;
-  background: #ffeded;
+  background: var(--t-surface-muted, #ffeded);
 }
 
 .status_superseded,
 .status_disabled {
-  color: #636b71;
+  color: var(--t-muted, #636b71);
   background: var(--t-surface-muted, #eef0f1);
 }
 
@@ -229,7 +229,7 @@
 }
 
 .statusGrid article > span:first-child {
-  color: #727a80;
+  color: var(--t-muted, #727a80);
   font-size: 9px;
   font-weight: 850;
   letter-spacing: 0.08em;
@@ -243,7 +243,7 @@
 
 .actions .dangerButton {
   color: #9f2828;
-  background: #ffeded;
+  background: var(--t-surface-muted, #ffeded);
 }
 
 .instructions {
@@ -302,17 +302,17 @@
   margin-top: 18px;
   border-radius: 10px;
   color: #992b2b;
-  background: #ffeded;
+  background: var(--t-surface-muted, #ffeded);
 }
 
 .success {
   color: #176a42;
-  background: #e8f7ee;
+  background: var(--t-surface-muted, #e8f7ee);
 }
 
 .error {
   color: #a12d2d;
-  background: #ffeded;
+  background: var(--t-surface-muted, #ffeded);
 }
 
 .restoreButton {
@@ -329,7 +329,7 @@
 
 .empty {
   padding: 34px !important;
-  color: #747c82;
+  color: var(--t-muted, #747c82);
   text-align: center !important;
 }
 

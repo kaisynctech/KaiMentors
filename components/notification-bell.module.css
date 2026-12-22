@@ -86,7 +86,7 @@
   padding: 12px 16px;
   border-bottom: 1px solid var(--border, var(--t-border, #f3f4f6));
   cursor: pointer;
-  background: #fafbff;
+  background: var(--t-surface-muted, #fafbff);
   transition: background 0.1s;
 }
 

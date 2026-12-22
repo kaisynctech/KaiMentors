@@ -6,13 +6,13 @@
 .form label {
   display: grid;
   gap: 8px;
-  color: #2e3438;
+  color: var(--t-text, #2e3438);
   font-size: 12px;
   font-weight: 750;
 }
 
 .form label small {
-  color: #7b8389;
+  color: var(--t-muted, #7b8389);
   font-size: 10px;
   font-weight: 500;
 }
@@ -20,7 +20,7 @@
 .form input {
   width: 100%;
   min-height: 47px;
-  border: 1px solid #dde1e4;
+  border: 1px solid var(--t-border, #dde1e4);
   border-radius: 11px;
   outline: none;
   padding: 0 13px;
@@ -50,7 +50,7 @@
 
 .form .backButton {
   min-height: 40px;
-  color: #4f575d;
+  color: var(--t-muted, #4f575d);
   background: transparent;
 }
 
@@ -61,7 +61,7 @@
   border-radius: 12px;
   padding: 14px;
   color: #275a3d;
-  background: #eef8f2;
+  background: var(--t-surface-muted, #eef8f2);
 }
 
 .codeIntro div {
@@ -74,7 +74,7 @@
 }
 
 .codeIntro span {
-  color: #5f7768;
+  color: var(--t-muted, #5f7768);
   font-size: 11px;
 }
 
@@ -95,13 +95,13 @@
   display: flex;
   align-items: center;
   overflow: hidden;
-  border: 1px solid #dde1e4;
+  border: 1px solid var(--t-border, #dde1e4);
   border-radius: 11px;
 }
 
 .slugField small {
   padding-left: 13px;
-  color: #7b8389;
+  color: var(--t-muted, #7b8389);
   white-space: nowrap;
 }
 

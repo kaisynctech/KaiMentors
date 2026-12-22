@@ -92,8 +92,8 @@
   gap: 12px;
   padding: 14px 18px;
   border-radius: 12px;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  background: var(--t-surface-muted, #f0fdf4);
+  border: 1px solid var(--t-border, #bbf7d0);
   color: #176c42;
   margin-top: 4px;
 }
@@ -185,13 +185,13 @@
 .lessonDone .lessonIcon {
   border-color: #22c55e;
   color: #22c55e;
-  background: #f0fdf4;
+  background: var(--t-surface-muted, #f0fdf4);
 }
 
 .lessonResume .lessonIcon {
   border-color: var(--t-primary, #1d6ef9);
   color: var(--t-primary, #1d6ef9);
-  background: #eff5ff;
+  background: var(--t-surface-muted, #eff5ff);
 }
 
 .lessonMeta strong {
@@ -202,7 +202,7 @@
 
 .lessonMeta p {
   margin: 0;
-  color: #747c82;
+  color: var(--t-muted, #747c82);
   font-size: 11px;
   line-height: 1.5;
 }
@@ -222,7 +222,7 @@
   border-radius: 999px;
   padding: 4px 10px;
   color: var(--t-primary, #1d6ef9);
-  background: #eff5ff;
+  background: var(--t-surface-muted, #eff5ff);
   font-size: 10px;
   font-weight: 800;
 }
@@ -240,7 +240,7 @@
   border: 1px solid var(--t-border, #dfe3e5);
   border-radius: 16px;
   padding: 80px 24px;
-  color: #737b81;
+  color: var(--t-muted, #737b81);
   background: var(--t-surface, #fff);
   text-align: center;
 }

@@ -118,7 +118,7 @@
   align-items: center;
   grid-template-columns: auto 1fr;
   gap: 12px !important;
-  border: 1px dashed #cdd3d7;
+  border: 1px dashed var(--t-border, #cdd3d7);
   border-radius: 14px;
   padding: 14px;
   cursor: pointer;
@@ -217,7 +217,7 @@
 }
 
 .previewLabel small {
-  color: #8a9298;
+  color: var(--t-muted, #8a9298);
   font-size: 11px;
 }
 
@@ -234,7 +234,7 @@
   min-height: 58px;
   align-items: center;
   padding: 0 18px;
-  border-bottom: 1px solid #edf0f1;
+  border-bottom: 1px solid var(--t-border, #edf0f1);
 }
 
 .preview header > div {
@@ -275,7 +275,7 @@
 }
 
 .previewHero p {
-  color: #6d757b;
+  color: var(--t-muted, #6d757b);
   font-size: 11px;
   line-height: 1.6;
 }
@@ -304,7 +304,7 @@
   margin: 0 14px 14px;
   border-radius: 14px;
   padding: 18px;
-  background: #f3f5f6;
+  background: var(--t-surface-muted, #f3f5f6);
 }
 
 .previewWelcome span {
@@ -316,7 +316,7 @@
 
 .previewWelcome p {
   margin: 8px 0 0;
-  color: #5f676d;
+  color: var(--t-muted, #5f676d);
   font-size: 10px;
   line-height: 1.6;
 }
@@ -372,12 +372,12 @@
 
 .success {
   color: #176c42;
-  background: #eaf7ef;
+  background: var(--t-surface-muted, #eaf7ef);
 }
 
 .error {
   color: #a52b2b;
-  background: #fff0f0;
+  background: var(--t-surface-muted, #fff0f0);
 }
 
 .spin {
@@ -465,7 +465,7 @@
 }
 .socialPreviewLabel small {
   font-size: 0.72rem;
-  color: #8a9298;
+  color: var(--t-muted, #8a9298);
 }
 .socialFooterPreview {
   border-radius: 12px;
