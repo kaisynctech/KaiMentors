@@ -36,12 +36,16 @@ export function marketLabel(symbol: string): string {
   return FEATURED_MARKETS.find((item) => item.symbol === symbol)?.label ?? symbol;
 }
 
-export function priceSourceNote(symbol: string, source?: string | null): string {
+export function priceSourceNote(symbol: string, source?: string | null, liveFeed?: string | null): string {
+  if (liveFeed) {
+    const panel = symbol === "XAUUSD" && source === "oanda" ? "OANDA spot" : symbol === "XAUUSD" ? "COMEX futures from Yahoo" : "Yahoo prices";
+    return `The live chart shows ${liveFeed} prices from TradingView. The marks panel below uses ${panel}. Refresh to update its latest candle.`;
+  }
   if (symbol === "XAUUSD" && source === "oanda") {
     return "Gold prices are OANDA spot (XAU/USD). Refresh to update the latest candle.";
   }
   if (symbol === "XAUUSD") {
-    return "The live chart shows OANDA XAU/USD from TradingView. The marks panel below uses COMEX futures from Yahoo. Refresh to update its latest candle.";
+    return "Gold prices are COMEX futures from Yahoo, not the spot price on your broker. Refresh to update the latest candle.";
   }
   return "Prices come from Yahoo and can differ from your broker. Refresh to update the latest candle.";
 }
