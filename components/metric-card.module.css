@@ -12,7 +12,7 @@
   margin-bottom: 22px;
   place-items: center;
   border-radius: 10px;
-  background: #eef0f1;
+  background: var(--t-surface-muted, #eef0f1);
 }
 
 .card > span {

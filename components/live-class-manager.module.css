@@ -11,7 +11,7 @@
   padding: 16px 18px;
   border: 1px solid var(--border);
   border-radius: 16px;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .googleTitle {
@@ -26,7 +26,7 @@
   max-width: 72ch;
   font-size: 13px;
   line-height: 1.45;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
 }
 
 .googleNotice {
@@ -41,8 +41,8 @@
   justify-content: center;
   border: 0;
   border-radius: 999px;
-  background: #111315;
-  color: white;
+  background: var(--t-primary, #111315);
+  color: var(--t-on-primary, white);
   font: inherit;
   font-size: 13px;
   font-weight: 700;
@@ -74,7 +74,7 @@
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 18px;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 /* ── Left panel ────────────────────────────────────── */
@@ -114,11 +114,11 @@
   align-items: center;
   gap: 6px;
   min-height: 38px;
-  border: 1px solid #111315;
+  border: 1px solid var(--t-primary, #111315);
   border-radius: 10px;
   padding: 0 13px;
-  color: white;
-  background: #111315;
+  color: var(--t-on-primary, white);
+  background: var(--t-primary, #111315);
   font-size: 10px;
   font-weight: 800;
   white-space: nowrap;
@@ -126,8 +126,8 @@
 }
 
 .scheduleBtn:hover {
-  background: #2a2f33;
-  border-color: #2a2f33;
+  background: var(--t-primary, #2a2f33);
+  border-color: var(--t-primary, #2a2f33);
 }
 
 .classList {
@@ -143,7 +143,7 @@
   align-items: flex-start;
   gap: 12px;
   padding: 14px 20px;
-  border-bottom: 1px solid #f0f2f3;
+  border-bottom: 1px solid var(--t-border, #f0f2f3);
   cursor: pointer;
 }
 
@@ -172,7 +172,7 @@
   margin: 0 0 3px;
   font-size: 12px;
   font-weight: 750;
-  color: #111315;
+  color: var(--t-text, #111315);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -181,7 +181,7 @@
 .classDate {
   margin: 0;
   font-size: 10px;
-  color: #697178;
+  color: var(--t-muted, #697178);
 }
 
 /* Provider badges */
@@ -210,8 +210,8 @@
 }
 
 .provider_other {
-  color: #596168;
-  background: #f0f2f3;
+  color: var(--t-muted, #596168);
+  background: var(--t-surface-muted, #f0f2f3);
 }
 
 /* Status badges */
@@ -225,8 +225,8 @@
 }
 
 .statusDraft {
-  color: #596168;
-  background: #f0f2f3;
+  color: var(--t-muted, #596168);
+  background: var(--t-surface-muted, #f0f2f3);
 }
 
 .statusPublished {
@@ -297,13 +297,13 @@
   flex: 1;
   gap: 10px;
   padding: 60px 20px;
-  color: #9aa0a5;
+  color: var(--t-muted, #9aa0a5);
   text-align: center;
 }
 
 .empty h3 {
   margin: 0 0 4px;
-  color: #111315;
+  color: var(--t-text, #111315);
   font-size: 15px;
 }
 
@@ -327,7 +327,7 @@
   flex: 1;
   gap: 12px;
   padding: 60px 20px;
-  color: #9aa0a5;
+  color: var(--t-muted, #9aa0a5);
   text-align: center;
   font-size: 12px;
 }
@@ -359,14 +359,14 @@
   width: 32px;
   height: 32px;
   place-items: center;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 8px;
-  background: white;
+  background: var(--t-surface, white);
   cursor: pointer;
 }
 
 .closeBtn:hover {
-  background: #f4f6f7;
+  background: var(--t-surface-muted, #f4f6f7);
 }
 
 .formBody {
@@ -381,13 +381,13 @@
   gap: 6px;
   font-size: 11px;
   font-weight: 750;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
 }
 
 .pickerLabel {
   font-size: 11px;
   font-weight: 750;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
 }
 
 .scopeField {
@@ -405,7 +405,7 @@
   align-items: flex-start;
   gap: 10px;
   padding: 10px 12px;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 10px;
   cursor: pointer;
 }
@@ -414,18 +414,18 @@
   display: block;
   font-size: 12px;
   font-weight: 700;
-  color: #111315;
+  color: var(--t-text, #111315);
 }
 
 .scopeOption p {
   margin: 2px 0 0;
   font-size: 11px;
   font-weight: 500;
-  color: #697178;
+  color: var(--t-muted, #697178);
 }
 
 .scopeOptionSelected {
-  border-color: #111315;
+  border-color: var(--t-primary, #111315);
   background: #f7f8f8;
 }
 
@@ -439,8 +439,8 @@
 }
 
 .scopeOptionSelected .scopeRadio {
-  border-color: #111315;
-  background: radial-gradient(circle, #111315 0 40%, transparent 42%);
+  border-color: var(--t-primary, #111315);
+  background: radial-gradient(circle, var(--t-primary, #111315) 0 40%, transparent 42%);
 }
 
 .groupChoices {
@@ -448,9 +448,9 @@
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 8px;
   padding: 10px;
-  border: 1px solid #eef0f1;
+  border: 1px solid var(--t-border, #eef0f1);
   border-radius: 10px;
-  background: #fafbfb;
+  background: var(--t-surface-muted, #fafbfb);
 }
 
 .groupChoiceItem {
@@ -459,7 +459,7 @@
   gap: 6px;
   font-size: 11px;
   font-weight: 600;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
 }
 
 .groupChoiceItem input {
@@ -477,7 +477,7 @@
 .noGroups {
   grid-column: 1/-1;
   margin: 0;
-  color: #9aa0a5;
+  color: var(--t-muted, #9aa0a5);
   font-size: 11px;
 }
 
@@ -488,50 +488,50 @@
 .input {
   width: 100%;
   min-height: 40px;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 10px;
   padding: 0 11px;
   font-size: 12px;
   outline: 0;
-  background: white;
+  background: var(--t-surface, white);
   box-sizing: border-box;
 }
 
 .input:focus {
-  border-color: #111315;
+  border-color: var(--t-primary, #111315);
 }
 
 .textarea {
   width: 100%;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 10px;
   padding: 9px 11px;
   font-size: 12px;
   outline: 0;
-  background: white;
+  background: var(--t-surface, white);
   resize: vertical;
   box-sizing: border-box;
   font-family: inherit;
 }
 
 .textarea:focus {
-  border-color: #111315;
+  border-color: var(--t-primary, #111315);
 }
 
 .select {
   width: 100%;
   min-height: 40px;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 10px;
   padding: 0 11px;
   font-size: 12px;
   outline: 0;
-  background: white;
+  background: var(--t-surface, white);
   cursor: pointer;
 }
 
 .select:focus {
-  border-color: #111315;
+  border-color: var(--t-primary, #111315);
 }
 
 .twoColumns {
@@ -548,20 +548,20 @@
   padding: 12px 14px;
   border: 1px solid #eceef0;
   border-radius: 11px;
-  background: #fafbfb;
+  background: var(--t-surface-muted, #fafbfb);
 }
 
 .toggleLabel {
   margin: 0 0 3px;
   font-size: 11px;
   font-weight: 750;
-  color: #111315;
+  color: var(--t-text, #111315);
 }
 
 .toggleHint {
   margin: 0;
   font-size: 10px;
-  color: #697178;
+  color: var(--t-muted, #697178);
 }
 
 .toggle {
@@ -570,14 +570,14 @@
   height: 24px;
   border: 0;
   border-radius: 999px;
-  background: #dce1e4;
+  background: var(--t-border, #dce1e4);
   cursor: pointer;
   flex-shrink: 0;
   transition: background 150ms;
 }
 
 .toggleOn {
-  background: #111315;
+  background: var(--t-primary, #111315);
 }
 
 .toggleThumb {
@@ -587,7 +587,7 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: white;
+  background: var(--t-surface, white);
   transition: transform 150ms;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
@@ -613,7 +613,7 @@
   gap: 10px;
   padding: 16px 24px;
   border-bottom: 1px solid var(--border);
-  background: #fafbfb;
+  background: var(--t-surface-muted, #fafbfb);
 }
 
 .startBtn {
@@ -621,18 +621,18 @@
   align-items: center;
   justify-content: center;
   min-height: 38px;
-  border: 1px solid #111315;
+  border: 1px solid var(--t-primary, #111315);
   border-radius: 10px;
   padding: 0 16px;
-  color: white;
-  background: #111315;
+  color: var(--t-on-primary, white);
+  background: var(--t-primary, #111315);
   font-size: 11px;
   font-weight: 800;
   cursor: pointer;
 }
 
 .startBtn:hover {
-  background: #2a2f33;
+  background: var(--t-primary, #2a2f33);
 }
 
 .endBtn {
@@ -665,11 +665,11 @@
   justify-content: center;
   min-height: 40px;
   min-width: 60px;
-  border: 1px solid #111315;
+  border: 1px solid var(--t-primary, #111315);
   border-radius: 10px;
   padding: 0 12px;
-  color: white;
-  background: #111315;
+  color: var(--t-on-primary, white);
+  background: var(--t-primary, #111315);
   font-size: 11px;
   font-weight: 800;
   cursor: pointer;
@@ -687,7 +687,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 16px 24px;
-  background: #fafbfb;
+  background: var(--t-surface-muted, #fafbfb);
 }
 
 .footerActions {
@@ -701,18 +701,18 @@
   align-items: center;
   justify-content: center;
   min-height: 38px;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 10px;
   padding: 0 14px;
-  color: #343a3f;
-  background: white;
+  color: var(--t-text, #343a3f);
+  background: var(--t-surface, white);
   font-size: 11px;
   font-weight: 800;
   cursor: pointer;
 }
 
 .cancelBtn:hover {
-  background: #f4f6f7;
+  background: var(--t-surface-muted, #f4f6f7);
 }
 
 .saveBtn {
@@ -721,11 +721,11 @@
   justify-content: center;
   gap: 6px;
   min-height: 38px;
-  border: 1px solid #111315;
+  border: 1px solid var(--t-primary, #111315);
   border-radius: 10px;
   padding: 0 16px;
-  color: white;
-  background: #111315;
+  color: var(--t-on-primary, white);
+  background: var(--t-primary, #111315);
   font-size: 11px;
   font-weight: 800;
   cursor: pointer;
@@ -736,7 +736,7 @@
 }
 
 .saveBtn:not(:disabled):hover {
-  background: #2a2f33;
+  background: var(--t-primary, #2a2f33);
 }
 
 .deleteBtn {
@@ -748,7 +748,7 @@
   border-radius: 10px;
   padding: 0 12px;
   color: #d93025;
-  background: white;
+  background: var(--t-surface, white);
   font-size: 11px;
   font-weight: 800;
   cursor: pointer;
@@ -773,7 +773,7 @@
 .modal {
   width: min(480px, 100%);
   border-radius: 18px;
-  background: white;
+  background: var(--t-surface, white);
   box-shadow: 0 24px 80px rgba(17, 19, 21, 0.24);
   overflow: hidden;
 }
@@ -796,7 +796,7 @@
 .modalBody {
   padding: 18px 22px;
   font-size: 13px;
-  color: #111315;
+  color: var(--t-text, #111315);
   line-height: 1.6;
 }
 
@@ -805,7 +805,7 @@
   justify-content: flex-end;
   gap: 8px;
   padding: 14px 22px;
-  background: #fafbfb;
+  background: var(--t-surface-muted, #fafbfb);
   border-top: 1px solid var(--border);
 }
 
@@ -818,7 +818,7 @@
   border: 1px solid #d93025;
   border-radius: 10px;
   padding: 0 16px;
-  color: white;
+  color: var(--t-on-primary, white);
   background: #d93025;
   font-size: 11px;
   font-weight: 800;

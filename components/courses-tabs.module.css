@@ -20,5 +20,5 @@
 .tab:hover { color: var(--text-primary); }
 .tabActive {
   color: var(--text-primary);
-  border-bottom-color: #111314;
+  border-bottom-color: var(--t-primary, #111314);
 }

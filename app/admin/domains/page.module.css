@@ -16,13 +16,13 @@
 }
 
 .portalTab:hover {
-  color: #111315;
+  color: var(--t-text, #111315);
 }
 
 .portalTabActive {
-  border-bottom: 2px solid #111315;
+  border-bottom: 2px solid var(--t-primary, #111315);
   padding: 0 16px 13px;
-  color: #111315;
+  color: var(--t-text, #111315);
   font-size: 12px;
   font-weight: 800;
   white-space: nowrap;

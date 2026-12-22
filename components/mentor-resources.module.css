@@ -16,8 +16,8 @@
   gap: 0.4rem;
   padding: 0.5rem 1rem;
   border-radius: 999px;
-  background: #111314;
-  color: #ffffff;
+  background: var(--t-primary, #111314);
+  color: var(--t-on-primary, #ffffff);
   font-size: 0.82rem;
   font-weight: 700;
   border: none;
@@ -43,7 +43,7 @@
   border-radius: 6px;
   line-height: 0;
 }
-.deleteBtn:hover { color: var(--destructive, #e0245e); background: var(--surface-hover, #f3f4f6); }
+.deleteBtn:hover { color: var(--destructive, #e0245e); background: var(--surface-hover, var(--t-surface-muted, #f3f4f6)); }
 
 /* Type selector */
 .typeSelector {
@@ -62,8 +62,8 @@
   cursor: pointer;
   transition: border-color 0.12s, color 0.12s, background 0.12s;
 }
-.typeBtn:hover { border-color: #111314; color: #111314; }
-.typeBtnActive { background: #111314; color: #fff; border-color: #111314; }
+.typeBtn:hover { border-color: var(--t-primary, #111314); color: var(--t-text, #111314); }
+.typeBtnActive { background: var(--t-primary, #111314); color: var(--t-on-primary, #fff); border-color: var(--t-primary, #111314); }
 
 /* Create form */
 .form {
@@ -92,7 +92,7 @@
   padding: 0.5rem 0.75rem;
   font-size: 0.88rem;
   color: var(--text-primary);
-  background: var(--background, #fff);
+  background: var(--background, var(--t-surface, #fff));
   outline: none;
 }
 .form input[type="file"] { padding: 0.35rem 0; border: none; background: none; }
@@ -106,7 +106,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  background: var(--surface-hover, #f3f4f6);
+  background: var(--surface-hover, var(--t-surface-muted, #f3f4f6));
   border-radius: 999px;
   padding: 0.15rem 0.6rem;
   font-size: 0.72rem;
@@ -170,7 +170,7 @@
   right: 1.25rem;
   background: rgba(255,255,255,0.12);
   border: none;
-  color: #fff;
+  color: var(--t-on-primary, #fff);
   border-radius: 999px;
   width: 40px;
   height: 40px;
@@ -191,7 +191,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 16/9;
-  background: var(--surface-hover, #f3f4f6);
+  background: var(--surface-hover, var(--t-surface-muted, #f3f4f6));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -212,7 +212,7 @@
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  background: var(--surface-hover, #f3f4f6);
+  background: var(--surface-hover, var(--t-surface-muted, #f3f4f6));
   border-radius: 999px;
   padding: 0.15rem 0.55rem;
   color: var(--text-muted);
@@ -230,7 +230,7 @@
 .cardTitle { font-size: 0.88rem; font-weight: 700; margin: 0 0 0.35rem; }
 .cardLabels { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
 .cardLabelChip {
-  background: var(--surface-hover, #f3f4f6);
+  background: var(--surface-hover, var(--t-surface-muted, #f3f4f6));
   border-radius: 999px;
   padding: 0.15rem 0.6rem;
   font-size: 0.72rem;
@@ -250,33 +250,33 @@
   gap: 0.3rem;
   font-size: 0.72rem;
   font-weight: 600;
-  color: var(--text-muted, #6b7280);
+  color: var(--text-muted, var(--t-muted, #6b7280));
 }
 .statusToggle {
   margin-left: auto;
-  border: 1px solid var(--border, #e5e7eb);
-  background: #fff;
-  color: #111827;
+  border: 1px solid var(--border, var(--t-border, #e5e7eb));
+  background: var(--t-surface, #fff);
+  color: var(--t-text, #111827);
   border-radius: 999px;
   padding: 0.2rem 0.65rem;
   font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
 }
-.statusToggle:hover { border-color: var(--brand, #2563eb); color: var(--brand, #2563eb); }
+.statusToggle:hover { border-color: var(--brand, var(--t-primary, #2563eb)); color: var(--brand, var(--t-primary, #2563eb)); }
 .statusToggle:disabled { opacity: 0.6; cursor: default; }
 
 .deleteConfirm {
   position: absolute;
   inset: 0.5rem 0.5rem auto 0.5rem;
   z-index: 2;
-  background: #fff;
+  background: var(--t-surface, #fff);
   border: 1px solid #fecaca;
   border-radius: 10px;
   padding: 0.65rem 0.75rem;
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
 }
-.deleteConfirm p { margin: 0 0 0.5rem; font-size: 0.8rem; color: #111827; }
+.deleteConfirm p { margin: 0 0 0.5rem; font-size: 0.8rem; color: var(--t-text, #111827); }
 .deleteConfirm div { display: flex; gap: 0.4rem; }
 .deleteConfirmYes, .deleteConfirmNo {
   border-radius: 8px;
@@ -285,5 +285,5 @@
   font-weight: 700;
   cursor: pointer;
 }
-.deleteConfirmYes { background: #dc2626; color: #fff; border: 1px solid #dc2626; }
-.deleteConfirmNo { background: #fff; color: #111827; border: 1px solid var(--border, #e5e7eb); }
+.deleteConfirmYes { background: #dc2626; color: var(--t-on-primary, #fff); border: 1px solid #dc2626; }
+.deleteConfirmNo { background: var(--t-surface, #fff); color: var(--t-text, #111827); border: 1px solid var(--border, var(--t-border, #e5e7eb)); }

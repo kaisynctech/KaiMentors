@@ -5,13 +5,13 @@
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 18px;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .sidebar {
   min-width: 0;
   border-right: 1px solid var(--border);
-  background: #fafbfb;
+  background: var(--t-surface-muted, #fafbfb);
 }
 
 .sidebarHeading,
@@ -23,7 +23,7 @@
   gap: 15px;
   padding: 18px 20px;
   border-bottom: 1px solid var(--border);
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .sidebarHeading span,
@@ -51,9 +51,9 @@
   width: 36px;
   height: 36px;
   place-items: center;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 9px;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .search {
@@ -62,11 +62,11 @@
   align-items: center;
   gap: 8px;
   margin: 14px;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 10px;
   padding: 0 11px;
   color: #778087;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .search input {
@@ -85,7 +85,7 @@
   padding: 8px 16px;
   border-bottom: 1px solid var(--border);
   color: #778087;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .threadSearch input {
@@ -105,10 +105,10 @@
   justify-content: center;
   gap: 7px;
   margin: 0 14px 10px;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 9px;
   color: #3f474d;
-  background: white;
+  background: var(--t-surface, white);
   font-size: 10px;
   font-weight: 800;
 }
@@ -130,14 +130,14 @@
   border: 0;
   border-radius: 11px;
   padding: 11px;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
   background: transparent;
   text-align: left;
 }
 
 .conversations > button:hover,
 .conversations .active {
-  background: #eef1f2;
+  background: var(--t-surface-muted, #eef1f2);
 }
 
 .conversationIcon {
@@ -147,7 +147,7 @@
   place-items: center;
   border-radius: 10px;
   color: #4c555b;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .conversations button > span:nth-child(2) {
@@ -217,18 +217,18 @@
   width: fit-content;
   min-width: 120px;
   max-width: min(60%, 380px);
-  border: 1px solid #e0e4e6;
+  border: 1px solid var(--t-border, #e0e4e6);
   border-radius: 4px 12px 12px;
   padding: 5px 9px 6px;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .messageList .ownMessage {
   align-self: flex-end;
-  color: white;
-  border-color: #111315;
+  color: var(--t-on-primary, white);
+  border-color: var(--t-primary, #111315);
   border-radius: 12px 4px 12px 12px;
-  background: #111315;
+  background: var(--t-primary, #111315);
 }
 
 .messageList article > div {
@@ -267,7 +267,7 @@
   align-items: center;
   gap: 6px;
   margin-top: 8px;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 8px;
   padding: 7px 9px;
   color: #333a3f;
@@ -292,7 +292,7 @@
 
 .emptyThread h3 {
   margin: 13px 0 5px;
-  color: #111315;
+  color: var(--t-text, #111315);
 }
 
 .emptyThread p,
@@ -309,7 +309,7 @@
   gap: 7px;
   padding: 10px 12px;
   border-top: 1px solid var(--border);
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .composer textarea {
@@ -317,7 +317,7 @@
   min-width: 0;
   max-height: 120px;
   resize: none;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 18px;
   outline: 0;
   padding: 9px 13px;
@@ -331,7 +331,7 @@
   width: 36px;
   height: 36px;
   place-items: center;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 10px;
   cursor: pointer;
 }
@@ -352,8 +352,8 @@
   border: 0;
   border-radius: 10px;
   padding: 0 14px;
-  color: white;
-  background: var(--brand, #2563eb);
+  color: var(--t-on-primary, white);
+  background: var(--brand, var(--t-primary, #2563eb));
   font-size: 10px;
   font-weight: 800;
 }
@@ -363,7 +363,7 @@
   padding: 16px;
   border-top: 1px solid var(--border);
   color: #6e777d;
-  background: white;
+  background: var(--t-surface, white);
   font-size: 10px;
   text-align: center;
 }
@@ -395,7 +395,7 @@
   gap: 18px;
   border-radius: 18px;
   padding: 24px;
-  background: white;
+  background: var(--t-surface, white);
   box-shadow: 0 24px 80px rgba(17, 19, 21, 0.24);
 }
 
@@ -409,7 +409,7 @@
 .modal label {
   display: grid;
   gap: 7px;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
   font-size: 11px;
   font-weight: 750;
 }
@@ -419,11 +419,11 @@
 .modal textarea {
   width: 100%;
   min-height: 44px;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 10px;
   outline: 0;
   padding: 0 11px;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .modal textarea {
@@ -445,7 +445,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
   font-size: 11px;
   font-weight: 650;
   cursor: pointer;
@@ -526,11 +526,11 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 9px;
   padding: 7px 10px;
-  color: #22272b;
-  background: white;
+  color: var(--t-text, #22272b);
+  background: var(--t-surface, white);
   font-size: 10px;
   font-weight: 750;
   cursor: pointer;
@@ -611,7 +611,7 @@
   border-radius: 6px;
   padding: 3px 6px;
   line-height: 1.2;
-  color: #22272b;
+  color: var(--t-text, #22272b);
   background: #f5f7f7;
   text-align: left;
   cursor: pointer;
@@ -654,7 +654,7 @@
   max-width: 100%;
   align-items: center;
   gap: 6px;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 999px;
   padding: 5px 6px 5px 10px;
   background: #f5f7f7;
@@ -677,9 +677,9 @@
 }
 
 .composer > .micButton {
-  color: #22272b;
-  border: 1px solid #dce1e4;
-  background: white;
+  color: var(--t-text, #22272b);
+  border: 1px solid var(--t-border, #dce1e4);
+  background: var(--t-surface, white);
 }
 
 .recorder {
@@ -688,7 +688,7 @@
   gap: 10px;
   padding: 14px;
   border-top: 1px solid var(--border);
-  background: white;
+  background: var(--t-surface, white);
   font-size: 11px;
 }
 
@@ -701,19 +701,19 @@
   min-height: 40px;
   align-items: center;
   gap: 6px;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 10px;
   padding: 0 12px;
-  background: white;
+  background: var(--t-surface, white);
   font-size: 10px;
   font-weight: 800;
   cursor: pointer;
 }
 
 .recorder .recordSend {
-  border-color: var(--brand, #2563eb);
-  color: white;
-  background: var(--brand, #2563eb);
+  border-color: var(--brand, var(--t-primary, #2563eb));
+  color: var(--t-on-primary, white);
+  background: var(--brand, var(--t-primary, #2563eb));
 }
 
 .recordDot {
@@ -734,7 +734,7 @@
   display: grid;
   gap: 8px;
   margin: 0;
-  border: 1px solid #e0e4e6;
+  border: 1px solid var(--t-border, #e0e4e6);
   border-radius: 10px;
   padding: 10px 12px 12px;
 }
@@ -774,7 +774,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid #eef1f2;
+  border-bottom: 1px solid var(--t-border, #eef1f2);
   padding: 7px 2px;
   font-size: 11px;
 }
@@ -782,8 +782,8 @@
 .memberList small {
   border-radius: 999px;
   padding: 2px 8px;
-  color: white;
-  background: #111315;
+  color: var(--t-on-primary, white);
+  background: var(--t-primary, #111315);
   font-size: 9px;
   font-weight: 800;
 }
@@ -798,8 +798,8 @@
   border: 0;
   border-radius: 999px;
   padding: 0;
-  color: white;
-  background: var(--brand, #2563eb);
+  color: var(--t-on-primary, white);
+  background: var(--brand, var(--t-primary, #2563eb));
   cursor: pointer;
 }
 
@@ -818,10 +818,10 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  border: 1px solid #e0e4e6;
+  border: 1px solid var(--t-border, #e0e4e6);
   border-radius: 999px;
   padding: 1px 6px;
-  color: #22272b;
+  color: var(--t-text, #22272b);
   background: #f5f7f7;
   font-size: 9px;
   line-height: 1.5;
@@ -853,10 +853,10 @@
   left: 0;
   display: flex;
   gap: 2px;
-  border: 1px solid #e0e4e6;
+  border: 1px solid var(--t-border, #e0e4e6);
   border-radius: 999px;
   padding: 3px 6px;
-  background: white;
+  background: var(--t-surface, white);
   box-shadow: 0 6px 18px rgb(0 0 0 / 12%);
 }
 
@@ -925,7 +925,7 @@
 .mention {
   border-radius: 4px;
   padding: 0 2px;
-  color: var(--brand, #2563eb);
+  color: var(--brand, var(--t-primary, #2563eb));
   background: var(--brand-soft, #eff4ff);
   font-weight: 700;
 }
@@ -989,7 +989,7 @@
   gap: 6px;
   border: 0;
   padding: 2px 0;
-  color: #22272b;
+  color: var(--t-text, #22272b);
   background: transparent;
   font-size: 10px;
   text-align: left;
@@ -1061,9 +1061,9 @@
   display: grid;
   min-width: 200px;
   overflow: hidden;
-  border: 1px solid #e0e4e6;
+  border: 1px solid var(--t-border, #e0e4e6);
   border-radius: 10px;
-  background: white;
+  background: var(--t-surface, white);
   box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
 }
 
@@ -1074,7 +1074,7 @@
   gap: 10px;
   border: 0;
   padding: 7px 10px;
-  background: white;
+  background: var(--t-surface, white);
   font-size: 11px;
   text-align: left;
   cursor: pointer;
@@ -1107,7 +1107,7 @@
 }
 
 .ackButton {
-  color: white;
+  color: var(--t-on-primary, white);
   background: #16a34a;
   cursor: pointer;
 }
@@ -1125,7 +1125,7 @@
 
 .composer > .ackToggleOn {
   border-color: #16a34a;
-  color: white;
+  color: var(--t-on-primary, white);
   background: #16a34a;
 }
 
@@ -1153,7 +1153,7 @@
 .infoTabs {
   display: flex;
   gap: 4px;
-  border-bottom: 1px solid #eef1f2;
+  border-bottom: 1px solid var(--t-border, #eef1f2);
   padding-bottom: 6px;
 }
 
@@ -1170,8 +1170,8 @@
 }
 
 .infoTabs button.infoTabActive {
-  color: white;
-  background: var(--brand, #2563eb);
+  color: var(--t-on-primary, white);
+  background: var(--brand, var(--t-primary, #2563eb));
 }
 
 .mediaGrid {
@@ -1191,7 +1191,7 @@
   overflow: hidden;
   border-radius: 6px;
   color: #6b747a;
-  background: #eef1f2;
+  background: var(--t-surface-muted, #eef1f2);
 }
 
 .mediaGrid img,
@@ -1207,7 +1207,7 @@
   bottom: 4px;
   border-radius: 4px;
   padding: 1px 5px;
-  color: white;
+  color: var(--t-on-primary, white);
   background: rgb(0 0 0 / 60%);
   font-size: 9px;
   font-weight: 700;
@@ -1224,7 +1224,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  border-bottom: 1px solid #eef1f2;
+  border-bottom: 1px solid var(--t-border, #eef1f2);
   padding: 7px 2px;
   font-size: 11px;
 }
@@ -1260,7 +1260,7 @@
   border: 1px solid #dfe4e6;
   border-radius: 999px;
   padding: 3px 9px;
-  background: white;
+  background: var(--t-surface, white);
   font-size: 10px;
   font-weight: 700;
   cursor: pointer;
@@ -1392,7 +1392,7 @@ button.mediaLink {
   border: 1px solid #dfe4e6;
   border-radius: 999px;
   padding: 4px 9px;
-  background: white;
+  background: var(--t-surface, white);
   font-size: 11px;
   cursor: pointer;
 }
@@ -1427,7 +1427,7 @@ button.mediaLink {
   border: 1px solid #dfe4e6;
   border-radius: 999px;
   padding: 2px 8px;
-  background: white;
+  background: var(--t-surface, white);
   font-size: 9px;
   font-weight: 700;
   cursor: pointer;
@@ -1466,7 +1466,7 @@ button.mediaLink {
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  color: white;
+  color: var(--t-on-primary, white);
 }
 
 .lightbox header span {
@@ -1480,7 +1480,7 @@ button.mediaLink {
 }
 
 .lightbox header a {
-  color: white;
+  color: var(--t-on-primary, white);
   font-size: 12px;
 }
 
@@ -1492,7 +1492,7 @@ button.mediaLink {
   justify-content: center;
   border: 0;
   border-radius: 999px;
-  color: white;
+  color: var(--t-on-primary, white);
   background: rgb(255 255 255 / 12%);
   cursor: pointer;
 }
@@ -1541,11 +1541,11 @@ button.mediaLink {
   z-index: 3;
   top: -13px;
   right: 8px;
-  border: 1px solid #e0e4e6;
+  border: 1px solid var(--t-border, #e0e4e6);
   border-radius: 999px;
   padding: 2px 4px;
-  color: #111315;
-  background: white;
+  color: var(--t-text, #111315);
+  background: var(--t-surface, white);
   box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
   pointer-events: none;
 }
@@ -1593,8 +1593,8 @@ button.mediaLink {
   min-height: 0;
   border: 1px solid #dfe4e6;
   padding: 5px 11px;
-  color: #111315;
-  background: white;
+  color: var(--t-text, #111315);
+  background: var(--t-surface, white);
   font-size: 11px;
 }
 

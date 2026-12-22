@@ -1,26 +1,26 @@
-.page { max-width: 1120px; margin: 0 auto; padding: 40px 20px 80px; color: #111315; font-family: inherit; }
+.page { max-width: 1120px; margin: 0 auto; padding: 40px 20px 80px; color: var(--t-text, #111315); font-family: inherit; }
 .header { margin-bottom: 1.5rem; }
-.back { color: #687078; font-size: 0.9rem; text-decoration: none; }
-.eyebrow { margin: 1.2rem 0 0.3rem; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #687078; }
+.back { color: var(--t-muted, #687078); font-size: 0.9rem; text-decoration: none; }
+.eyebrow { margin: 1.2rem 0 0.3rem; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--t-muted, #687078); }
 .heading { margin: 0; font-size: clamp(1.9rem, 4vw, 2.8rem); letter-spacing: -0.04em; }
-.lead { margin: 0.5rem 0 0; color: #687078; max-width: 640px; }
+.lead { margin: 0.5rem 0 0; color: var(--t-muted, #687078); max-width: 640px; }
 .filters { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0 0 1.25rem; }
-.filter, .filterOn { border-radius: 999px; padding: 0.4rem 0.95rem; font-size: 0.86rem; font-weight: 600; cursor: pointer; border: 1px solid #d1d5db; background: #fff; color: #111827; }
-.filterOn { background: #111827; color: #fff; border-color: #111827; }
+.filter, .filterOn { border-radius: 999px; padding: 0.4rem 0.95rem; font-size: 0.86rem; font-weight: 600; cursor: pointer; border: 1px solid var(--t-border, #d1d5db); background: var(--t-surface, #fff); color: var(--t-text, #111827); }
+.filterOn { background: var(--t-primary, #111827); color: var(--t-on-primary, #fff); border-color: var(--t-primary, #111827); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
-.card { background: #fff; border: 1px solid #e2e5e8; border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; }
+.card { background: var(--t-surface, #fff); border: 1px solid var(--t-border, #e2e5e8); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; }
 .thumb, .thumbEmpty { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: #f0f2f4; }
 .thumbEmpty { display: flex; align-items: center; justify-content: center; font-size: 2rem; }
 .body { padding: 1rem 1.1rem 1.2rem; display: grid; gap: 0.45rem; }
-.meta { display: flex; gap: 0.5rem; align-items: center; font-size: 0.78rem; font-weight: 700; color: #2563eb; }
+.meta { display: flex; gap: 0.5rem; align-items: center; font-size: 0.78rem; font-weight: 700; color: var(--t-primary, #2563eb); }
 .pinned { background: #fff4e5; color: #a66500; border-radius: 999px; padding: 1px 8px; }
 .title { margin: 0; font-size: 1.1rem; letter-spacing: -0.02em; }
-.student { margin: 0; color: #687078; font-size: 0.86rem; }
+.student { margin: 0; color: var(--t-muted, #687078); font-size: 0.86rem; }
 .desc { margin: 0; font-size: 0.9rem; line-height: 1.5; white-space: pre-wrap; }
 .tools { display: flex; flex-wrap: wrap; gap: 0.3rem; }
 .tools span { background: #f0f2f4; border-radius: 999px; padding: 2px 9px; font-size: 0.76rem; }
 .links { display: flex; gap: 1rem; font-size: 0.88rem; font-weight: 700; }
-.links a { color: #2563eb; }
-.empty { text-align: center; color: #687078; padding: 3rem 1rem; border: 1px dashed #d1d5db; border-radius: 18px; }
-.footer { margin-top: 2.5rem; text-align: center; display: grid; gap: 0.6rem; justify-items: center; color: #687078; }
-.cta { background: #111827; color: #fff; border-radius: 999px; padding: 0.65rem 1.3rem; font-weight: 700; text-decoration: none; }
+.links a { color: var(--t-primary, #2563eb); }
+.empty { text-align: center; color: var(--t-muted, #687078); padding: 3rem 1rem; border: 1px dashed var(--t-border, #d1d5db); border-radius: 18px; }
+.footer { margin-top: 2.5rem; text-align: center; display: grid; gap: 0.6rem; justify-items: center; color: var(--t-muted, #687078); }
+.cta { background: var(--t-primary, #111827); color: var(--t-on-primary, #fff); border-radius: 999px; padding: 0.65rem 1.3rem; font-weight: 700; text-decoration: none; }

@@ -1,3 +1,4 @@
+import { AcademyThemeStyle } from "@/components/academy-theme-style";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { DashboardSubscriptionGate } from "@/components/dashboard-subscription-gate";
@@ -36,16 +37,23 @@ export default async function DashboardLayout({
   const visibleSummary = platformFeeLive() || !isActive ? summary : null;
 
   return (
-    <PortalFeaturesProvider
-      accessModel={workspace.accessModel}
-      portalSlug={workspace.portal.slug}
-      stored={workspace.studentPortalFeatures}
-    >
-      <Suspense fallback={<>{children}</>}>
-        <DashboardSubscriptionGate isActive={isActive} summary={visibleSummary}>
-          {children}
-        </DashboardSubscriptionGate>
-      </Suspense>
-    </PortalFeaturesProvider>
+    <>
+      {/* On the platform address, mentors still see their academy's look. */}
+      <AcademyThemeStyle traderId={workspace.traderId} />
+      <PortalFeaturesProvider
+        accessModel={workspace.accessModel}
+        portalSlug={workspace.portal.slug}
+        stored={workspace.studentPortalFeatures}
+      >
+        <Suspense fallback={<>{children}</>}>
+          <DashboardSubscriptionGate
+            isActive={isActive}
+            summary={visibleSummary}
+          >
+            {children}
+          </DashboardSubscriptionGate>
+        </Suspense>
+      </PortalFeaturesProvider>
+    </>
   );
 }

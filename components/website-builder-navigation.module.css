@@ -16,6 +16,6 @@
 }
 
 .navigation .active {
-  border-bottom-color: #111315;
-  color: #111315;
+  border-bottom-color: var(--t-primary, #111315);
+  color: var(--t-text, #111315);
 }

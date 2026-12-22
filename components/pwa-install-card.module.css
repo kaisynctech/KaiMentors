@@ -5,7 +5,7 @@
   padding: 18px 20px;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: linear-gradient(180deg, #fafbfb 0%, #ffffff 100%);
+  background: linear-gradient(180deg, var(--t-surface-muted, #fafbfb) 0%, var(--t-surface, #ffffff) 100%);
 }
 
 .card h2 {
@@ -38,13 +38,13 @@
 
 .primary {
   border: 0;
-  background: #111315;
-  color: white;
+  background: var(--t-primary, #111315);
+  color: var(--t-on-primary, white);
 }
 
 .secondary {
-  border: 1px solid #dce1e4;
-  background: white;
+  border: 1px solid var(--t-border, #dce1e4);
+  background: var(--t-surface, white);
   color: var(--foreground);
 }
 

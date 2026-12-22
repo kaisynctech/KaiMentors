@@ -10,7 +10,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #697178;
+  color: var(--t-muted, #697178);
 }
 
 .desk h1,
@@ -24,7 +24,7 @@
 .hint {
   margin: 0;
   max-width: 68ch;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
 }
 
 .toolbar,
@@ -60,7 +60,7 @@
   gap: 8px;
   font-size: 12px;
   font-weight: 700;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
 }
 
 .marketRow .dayPick,
@@ -72,10 +72,10 @@
 .search input,
 .dayPick select {
   width: 100%;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 10px;
   padding: 8px 10px;
-  background: white;
+  background: var(--t-surface, white);
   font: inherit;
   font-weight: 500;
 }
@@ -93,16 +93,16 @@
   align-items: center;
   margin: 0;
   max-width: 72ch;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
   font-size: 13px;
 }
 
 .priceNote button,
 .signal button {
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 999px;
-  background: white;
-  color: #111315;
+  background: var(--t-surface, white);
+  color: var(--t-text, #111315);
   font: inherit;
   font-size: 13px;
   font-weight: 700;
@@ -120,7 +120,7 @@
 
 .levelEdit input {
   width: 140px;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 8px;
   padding: 6px 8px;
   font: inherit;
@@ -139,10 +139,10 @@
 .noteForm button,
 .form button,
 .rowActions button {
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 999px;
-  background: white;
-  color: #111315;
+  background: var(--t-surface, white);
+  color: var(--t-text, #111315);
   font: inherit;
   font-size: 13px;
   font-weight: 700;
@@ -153,9 +153,9 @@
 .toolbar .active,
 .group .active,
 .form button[type="submit"] {
-  background: #111315;
-  border-color: #111315;
-  color: white;
+  background: var(--t-primary, #111315);
+  border-color: var(--t-primary, #111315);
+  color: var(--t-on-primary, white);
 }
 
 .saveState {
@@ -169,7 +169,7 @@
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 16px;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .noteForm,
@@ -192,7 +192,7 @@
   gap: 6px;
   font-size: 12px;
   font-weight: 700;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
 }
 
 .notes {
@@ -203,7 +203,7 @@
 .form select,
 .noteForm input {
   width: 100%;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 10px;
   padding: 10px 12px;
   font: inherit;
@@ -232,7 +232,7 @@
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .tradeList li div:first-child {
@@ -241,7 +241,7 @@
 }
 
 .tradeList span {
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
   font-size: 13px;
 }
 
@@ -257,13 +257,13 @@
   padding: 14px;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .stats span {
   font-size: 12px;
   font-weight: 700;
-  color: #697178;
+  color: var(--t-muted, #697178);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -289,7 +289,7 @@
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: 16px;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .buy {

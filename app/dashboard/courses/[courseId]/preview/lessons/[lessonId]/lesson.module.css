@@ -3,7 +3,7 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  background: #f4f6f7;
+  background: var(--t-surface-muted, #f4f6f7);
 }
 
 /* ── Top nav ───────────────────────────────────────────── */
@@ -14,8 +14,8 @@
   padding: 0 24px;
   height: 56px;
   min-height: 56px;
-  background: #fff;
-  border-bottom: 1px solid #e9edef;
+  background: var(--t-surface, #fff);
+  border-bottom: 1px solid var(--t-border, #e9edef);
   position: sticky;
   top: 0;
   z-index: 50;
@@ -30,17 +30,17 @@
 .backLink {
   font-size: 11px;
   font-weight: 800;
-  color: #6c747a;
+  color: var(--t-muted, #6c747a);
   text-decoration: none;
 }
 .backLink:hover {
-  color: #111315;
+  color: var(--t-text, #111315);
 }
 
 .navTitle {
   font-size: 13px;
   font-weight: 700;
-  color: #111315;
+  color: var(--t-text, #111315);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -72,14 +72,14 @@
   max-width: 860px;
   margin: 0 0 24px;
   padding: 28px 32px;
-  border: 1px solid #dfe3e5;
+  border: 1px solid var(--t-border, #dfe3e5);
   border-radius: 18px;
-  background: #fff;
+  background: var(--t-surface, #fff);
 }
 
 .lessonHeader .eyebrow {
   margin: 0 0 8px;
-  color: #6c747a;
+  color: var(--t-muted, #6c747a);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -96,7 +96,7 @@
 
 .lessonHeader p {
   margin: 0;
-  color: #687078;
+  color: var(--t-muted, #687078);
   font-size: 13px;
   line-height: 1.7;
 }
@@ -105,9 +105,9 @@
 .playerCard {
   overflow: hidden;
   max-width: 860px;
-  border: 1px solid #dfe3e5;
+  border: 1px solid var(--t-border, #dfe3e5);
   border-radius: 22px;
-  background: #fff;
+  background: var(--t-surface, #fff);
   box-shadow: 0 20px 60px rgba(17,19,21,0.06);
 }
 
@@ -126,7 +126,7 @@
   min-height: 44px;
   align-items: center;
   gap: 8px;
-  border: 1px solid #dfe3e5;
+  border: 1px solid var(--t-border, #dfe3e5);
   border-radius: 12px;
   padding: 0 18px;
   font-size: 12px;
@@ -135,8 +135,8 @@
   transition: background 120ms ease;
 }
 
-.prevBtn { color: #111315; background: #fff; }
-.prevBtn:hover { background: #f5f7f8; }
+.prevBtn { color: var(--t-text, #111315); background: var(--t-surface, #fff); }
+.prevBtn:hover { background: var(--t-surface-muted, #f5f7f8); }
 
-.nextBtn { color: #fff; background: #111315; margin-left: auto; }
-.nextBtn:hover { background: #2a2f33; }
+.nextBtn { color: var(--t-on-primary, #fff); background: var(--t-primary, #111315); margin-left: auto; }
+.nextBtn:hover { background: var(--t-primary, #2a2f33); }

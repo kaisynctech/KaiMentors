@@ -6,7 +6,7 @@
 .card {
   border: 1px solid var(--border);
   border-radius: 18px;
-  background: white;
+  background: var(--t-surface, white);
   overflow: hidden;
 }
 
@@ -24,8 +24,8 @@
   flex-shrink: 0;
   place-items: center;
   border-radius: 12px;
-  background: #111315;
-  color: white;
+  background: var(--t-primary, #111315);
+  color: var(--t-on-primary, white);
   font-size: 17px;
   font-weight: 850;
 }
@@ -42,11 +42,11 @@
   align-items: center;
   gap: 6px;
   min-height: 36px;
-  border: 1.5px solid #111315;
+  border: 1.5px solid var(--t-primary, #111315);
   border-radius: 10px;
   padding: 0 14px;
-  background: #111315;
-  color: white;
+  background: var(--t-primary, #111315);
+  color: var(--t-on-primary, white);
   font-size: 12px;
   font-weight: 800;
   text-decoration: none;
@@ -79,12 +79,12 @@
 }
 
 .tab:hover {
-  color: #111315;
+  color: var(--t-text, #111315);
 }
 
 .tabActive {
-  border-bottom-color: #111315;
-  color: #111315;
+  border-bottom-color: var(--t-primary, #111315);
+  color: var(--t-text, #111315);
 }
 
 .content {
@@ -101,7 +101,7 @@
 .imageCol {
   border-radius: 12px;
   overflow: hidden;
-  background: #f4f6f7;
+  background: var(--t-surface-muted, #f4f6f7);
 }
 
 .image {
@@ -132,19 +132,19 @@
 .video {
   width: 100%;
   border-radius: 12px;
-  background: #111315;
+  background: var(--t-primary, #111315);
 }
 
 .noContent {
   padding: 24px;
-  color: #7a8288;
+  color: var(--t-muted, #7a8288);
   font-size: 13px;
 }
 
 .empty {
   padding: 60px 24px;
   text-align: center;
-  color: #7a8288;
+  color: var(--t-muted, #7a8288);
   font-size: 13px;
 }
 

@@ -11,15 +11,15 @@
   padding: 0.35rem 0.85rem;
   border-radius: 999px;
   border: 1px solid var(--border);
-  background: var(--surface-hover, #f3f4f6);
+  background: var(--surface-hover, var(--t-surface-muted, #f3f4f6));
   color: var(--text-muted);
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.12s, color 0.12s, border-color 0.12s;
 }
-.filterChip:hover { border-color: #111314; color: #111314; }
-.filterChipActive { background: #111314; color: #fff; border-color: #111314; }
+.filterChip:hover { border-color: var(--t-primary, #111314); color: var(--t-text, #111314); }
+.filterChipActive { background: var(--t-primary, #111314); color: var(--t-on-primary, #fff); border-color: var(--t-primary, #111314); }
 
 /* Resource grid */
 .resourceGrid {
@@ -41,7 +41,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 16/9;
-  background: var(--surface-hover, #f3f4f6);
+  background: var(--surface-hover, var(--t-surface-muted, #f3f4f6));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -60,7 +60,7 @@
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  background: var(--surface-hover, #f3f4f6);
+  background: var(--surface-hover, var(--t-surface-muted, #f3f4f6));
   border-radius: 999px;
   padding: 0.15rem 0.55rem;
   color: var(--text-muted);
@@ -83,7 +83,7 @@
 }
 .cardLabels { display: flex; flex-wrap: wrap; gap: 0.3rem; }
 .labelChip {
-  background: var(--surface-hover, #f3f4f6);
+  background: var(--surface-hover, var(--t-surface-muted, #f3f4f6));
   border-radius: 999px;
   padding: 0.15rem 0.6rem;
   font-size: 0.72rem;
@@ -115,7 +115,7 @@
   right: 1.25rem;
   background: rgba(255,255,255,0.12);
   border: none;
-  color: #fff;
+  color: var(--t-on-primary, #fff);
   border-radius: 999px;
   width: 40px;
   height: 40px;

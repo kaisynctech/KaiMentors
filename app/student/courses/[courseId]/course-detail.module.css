@@ -1,7 +1,7 @@
 .page {
   min-height: 100vh;
   padding: 0 24px 80px;
-  background: #f4f6f7;
+  background: var(--t-surface-muted, #f4f6f7);
 }
 
 .nav {
@@ -29,9 +29,9 @@
   width: min(1120px, 100%);
   margin: 32px auto 40px;
   padding: 36px;
-  border: 1px solid #dfe3e5;
+  border: 1px solid var(--t-border, #dfe3e5);
   border-radius: 22px;
-  background: #fff;
+  background: var(--t-surface, #fff);
 }
 
 .heroCover {
@@ -41,8 +41,8 @@
   overflow: hidden;
   place-items: center;
   border-radius: 14px;
-  color: #687078;
-  background: #e9edef;
+  color: var(--t-muted, #687078);
+  background: var(--t-surface-muted, #e9edef);
   flex-shrink: 0;
 }
 
@@ -59,7 +59,7 @@
 
 .courseDesc {
   margin: 0 0 18px;
-  color: #6c747a;
+  color: var(--t-muted, #6c747a);
   font-size: 13px;
   line-height: 1.7;
 }
@@ -68,20 +68,20 @@
   height: 4px;
   overflow: hidden;
   border-radius: 999px;
-  background: #e9edef;
+  background: var(--t-surface-muted, #e9edef);
 }
 
 .progressBar span {
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: #1d6ef9;
+  background: var(--t-primary, #1d6ef9);
   transition: width 400ms ease;
 }
 
 .progressLabel {
   margin: 8px 0 0;
-  color: #4e565b;
+  color: var(--t-muted, #4e565b);
   font-size: 11px;
   font-weight: 750;
 }
@@ -118,10 +118,10 @@
 }
 
 .moduleCard {
-  border: 1px solid #dfe3e5;
+  border: 1px solid var(--t-border, #dfe3e5);
   border-radius: 16px;
   overflow: hidden;
-  background: #fff;
+  background: var(--t-surface, #fff);
 }
 
 .moduleHeader {
@@ -129,8 +129,8 @@
   align-items: flex-start;
   justify-content: space-between;
   padding: 16px 20px;
-  border-bottom: 1px solid #e9edef;
-  background: #f8f9fa;
+  border-bottom: 1px solid var(--t-border, #e9edef);
+  background: var(--t-surface-muted, #f8f9fa);
 }
 
 .moduleHeader h2 {
@@ -140,7 +140,7 @@
 }
 
 .moduleHeader span {
-  color: #6c747a;
+  color: var(--t-muted, #6c747a);
   font-size: 11px;
   font-weight: 700;
 }
@@ -155,7 +155,7 @@
   align-items: center;
   gap: 14px;
   padding: 14px 20px;
-  border-top: 1px solid #f0f2f3;
+  border-top: 1px solid var(--t-border, #f0f2f3);
   text-decoration: none;
   color: inherit;
   transition: background 120ms ease;
@@ -166,7 +166,7 @@
 }
 
 .lessonRow:hover {
-  background: #f8f9fa;
+  background: var(--t-surface-muted, #f8f9fa);
 }
 
 .lessonIcon {
@@ -175,8 +175,8 @@
   height: 36px;
   place-items: center;
   border-radius: 50%;
-  border: 2px solid #dfe3e5;
-  color: #6c747a;
+  border: 2px solid var(--t-border, #dfe3e5);
+  color: var(--t-muted, #6c747a);
   font-size: 11px;
   font-weight: 850;
   flex-shrink: 0;
@@ -189,8 +189,8 @@
 }
 
 .lessonResume .lessonIcon {
-  border-color: #1d6ef9;
-  color: #1d6ef9;
+  border-color: var(--t-primary, #1d6ef9);
+  color: var(--t-primary, #1d6ef9);
   background: #eff5ff;
 }
 
@@ -221,7 +221,7 @@
   gap: 4px;
   border-radius: 999px;
   padding: 4px 10px;
-  color: #1d6ef9;
+  color: var(--t-primary, #1d6ef9);
   background: #eff5ff;
   font-size: 10px;
   font-weight: 800;
@@ -231,23 +231,23 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  color: #6c747a;
+  color: var(--t-muted, #6c747a);
   font-size: 10px;
   font-weight: 700;
 }
 
 .empty {
-  border: 1px solid #dfe3e5;
+  border: 1px solid var(--t-border, #dfe3e5);
   border-radius: 16px;
   padding: 80px 24px;
   color: #737b81;
-  background: #fff;
+  background: var(--t-surface, #fff);
   text-align: center;
 }
 
 .empty h2 {
   margin: 16px 0 6px;
-  color: #111315;
+  color: var(--t-text, #111315);
   font-size: 18px;
 }
 
@@ -267,7 +267,7 @@
 .moduleDesc {
   margin: 0;
   font-size: 11px;
-  color: #6c747a;
+  color: var(--t-muted, #6c747a);
   font-weight: 400;
   line-height: 1.5;
   max-width: 480px;
@@ -295,7 +295,7 @@
   width: 72px;
   height: 4px;
   border-radius: 999px;
-  background: #e9edef;
+  background: var(--t-surface-muted, #e9edef);
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -304,14 +304,14 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: #1d6ef9;
+  background: var(--t-primary, #1d6ef9);
   transition: width 400ms ease;
 }
 
 .moduleProgressLabel {
   font-size: 11px;
   font-weight: 700;
-  color: #6c747a;
+  color: var(--t-muted, #6c747a);
   white-space: nowrap;
 }
 
@@ -322,8 +322,8 @@
   margin-top: 4px;
   padding: 2px 7px;
   border-radius: 999px;
-  background: #f3f4f6;
-  color: #6c747a;
+  background: var(--t-surface-muted, #f3f4f6);
+  color: var(--t-muted, #6c747a);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.05em;
@@ -335,7 +335,7 @@
   height: 3px;
   max-width: 120px;
   border-radius: 999px;
-  background: #e9edef;
+  background: var(--t-surface-muted, #e9edef);
   overflow: hidden;
 }
 
@@ -343,7 +343,7 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: #1d6ef9;
+  background: var(--t-primary, #1d6ef9);
 }
 
 @media (max-width: 900px) {
@@ -375,12 +375,12 @@
 
 /* Module sequential gating */
 .moduleCardLocked .moduleHeader {
-  background: #f8f9fa;
+  background: var(--t-surface-muted, #f8f9fa);
   opacity: 0.75;
 }
 
 .moduleLockIcon {
-  color: #6c747a;
+  color: var(--t-muted, #6c747a);
   flex-shrink: 0;
 }
 
@@ -389,7 +389,7 @@
   align-items: center;
   gap: 8px;
   padding: 18px 20px;
-  color: #6c747a;
+  color: var(--t-muted, #6c747a);
   font-size: 12px;
   font-weight: 600;
 }

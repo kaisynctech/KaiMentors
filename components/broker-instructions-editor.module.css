@@ -1,15 +1,15 @@
 .editor {
   margin: 16px 0;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 12px;
-  background: #f9fafb;
+  background: var(--t-surface-muted, #f9fafb);
   overflow: hidden;
 }
 
 .tabs {
   display: flex;
-  border-bottom: 1px solid #dce1e4;
-  background: white;
+  border-bottom: 1px solid var(--t-border, #dce1e4);
+  background: var(--t-surface, white);
 }
 
 .tab {
@@ -27,12 +27,12 @@
 }
 
 .tab:hover {
-  color: #111315;
+  color: var(--t-text, #111315);
 }
 
 .tabActive {
-  border-bottom-color: #111315;
-  color: #111315;
+  border-bottom-color: var(--t-primary, #111315);
+  color: var(--t-text, #111315);
 }
 
 .panel {
@@ -45,7 +45,7 @@
 .mediaLabel {
   display: block;
   margin-bottom: 7px;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
   font-size: 11px;
   font-weight: 750;
   text-transform: uppercase;
@@ -73,8 +73,8 @@
   border: 1.5px dashed #c4cdd4;
   border-radius: 10px;
   padding: 16px;
-  background: white;
-  color: #7a8288;
+  background: var(--t-surface, white);
+  color: var(--t-muted, #7a8288);
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
@@ -83,7 +83,7 @@
 
 .uploadZone:hover:not(:disabled) {
   border-color: #8d959b;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
 }
 
 .uploadZone:disabled {
@@ -97,7 +97,7 @@
   min-height: 100px;
   border-radius: 10px;
   overflow: hidden;
-  background: #111315;
+  background: var(--t-primary, #111315);
 }
 
 .imagePreview img {
@@ -128,7 +128,7 @@
   border: none;
   border-radius: 8px;
   background: rgba(0, 0, 0, 0.55);
-  color: white;
+  color: var(--t-on-primary, white);
   cursor: pointer;
 }
 
@@ -139,11 +139,11 @@
 .textarea {
   flex: 1;
   min-height: 120px;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 10px;
   padding: 11px 13px;
-  background: white;
-  color: #111315;
+  background: var(--t-surface, white);
+  color: var(--t-text, #111315);
   font-family: inherit;
   font-size: 13px;
   line-height: 1.55;
@@ -170,7 +170,7 @@
   display: flex;
   justify-content: flex-end;
   padding: 12px 16px;
-  border-top: 1px solid #dce1e4;
+  border-top: 1px solid var(--t-border, #dce1e4);
 }
 
 .saveBtn {
@@ -181,8 +181,8 @@
   border: none;
   border-radius: 10px;
   padding: 0 16px;
-  background: #111315;
-  color: white;
+  background: var(--t-primary, #111315);
+  color: var(--t-on-primary, white);
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;

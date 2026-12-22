@@ -4,8 +4,8 @@
   height: 20px;
   padding: 0 6px;
   border-radius: 999px;
-  background: var(--brand, #2563eb);
-  color: #fff;
+  background: var(--brand, var(--t-primary, #2563eb));
+  color: var(--t-on-primary, #fff);
   font-size: 0.72rem;
   font-weight: 700;
   display: inline-flex;

@@ -9,7 +9,7 @@
 .accounts {
   border: 1px solid var(--border);
   border-radius: 18px;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .formCard {
@@ -47,7 +47,7 @@
 .formCard label {
   display: grid;
   gap: 7px;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
   font-size: 12px;
   font-weight: 750;
 }
@@ -59,12 +59,12 @@
 .editForm textarea {
   width: 100%;
   min-height: 46px;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 11px;
   outline: none;
   padding: 0 13px;
-  color: #111315;
-  background: white;
+  color: var(--t-text, #111315);
+  background: var(--t-surface, white);
 }
 
 .formCard textarea,
@@ -111,8 +111,8 @@
 }
 
 .formCard form > button {
-  color: white;
-  background: #111315;
+  color: var(--t-on-primary, white);
+  background: var(--t-primary, #111315);
 }
 
 .formCard button:disabled {
@@ -176,8 +176,8 @@
   height: 44px;
   place-items: center;
   border-radius: 12px;
-  color: white;
-  background: #111315;
+  color: var(--t-on-primary, white);
+  background: var(--t-primary, #111315);
   font-weight: 850;
 }
 
@@ -219,7 +219,7 @@
   margin: 18px 0;
   border-radius: 12px;
   padding: 13px;
-  background: #f4f6f7;
+  background: var(--t-surface-muted, #f4f6f7);
 }
 
 .accountMeta > div,
@@ -235,7 +235,7 @@
 }
 
 .accountMeta small {
-  color: #7a8288;
+  color: var(--t-muted, #7a8288);
   font-size: 9px;
   text-transform: uppercase;
 }
@@ -253,9 +253,9 @@
 
 .toggle {
   min-height: 38px;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   padding: 0 13px;
-  background: white;
+  background: var(--t-surface, white);
   font-size: 11px;
 }
 
@@ -264,14 +264,14 @@
   align-items: center;
   gap: 6px;
   min-height: 38px;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 11px;
   padding: 0 13px;
-  background: white;
+  background: var(--t-surface, white);
   font-size: 11px;
   font-weight: 800;
   cursor: pointer;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
 }
 
 .editBtn:hover {
@@ -284,14 +284,14 @@
   margin: 16px 0;
   padding: 18px;
   border-radius: 12px;
-  background: #f9fafb;
-  border: 1px solid #dce1e4;
+  background: var(--t-surface-muted, #f9fafb);
+  border: 1px solid var(--t-border, #dce1e4);
 }
 
 .editForm label {
   display: grid;
   gap: 7px;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
   font-size: 12px;
   font-weight: 750;
 }
@@ -309,8 +309,8 @@
   border: none;
   border-radius: 10px;
   padding: 0 16px;
-  background: #111315;
-  color: white;
+  background: var(--t-primary, #111315);
+  color: var(--t-on-primary, white);
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
@@ -323,14 +323,14 @@
   align-items: center;
   gap: 6px;
   min-height: 40px;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 10px;
   padding: 0 16px;
-  background: white;
+  background: var(--t-surface, white);
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
 }
 
 .empty {
@@ -341,7 +341,7 @@
 
 .empty h3 {
   margin: 18px 0 7px;
-  color: #111315;
+  color: var(--t-text, #111315);
 }
 
 .empty p {

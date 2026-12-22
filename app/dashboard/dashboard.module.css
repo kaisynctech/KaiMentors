@@ -51,7 +51,7 @@
   align-items: center;
   gap: 12px;
   padding: 15px 0;
-  border-bottom: 1px solid #eef0f1;
+  border-bottom: 1px solid var(--t-border, #eef0f1);
 }
 
 .row > div:nth-child(2) {
@@ -73,8 +73,8 @@
   height: 36px;
   place-items: center;
   border-radius: 10px;
-  color: white;
-  background: #111315;
+  color: var(--t-on-primary, white);
+  background: var(--t-primary, #111315);
   font-size: 12px;
   font-weight: 800;
 }
@@ -116,7 +116,7 @@
 }
 
 .checklist a:hover {
-  background: #f6f7f8;
+  background: var(--t-surface-muted, #f6f7f8);
 }
 
 .checklist span {
@@ -145,7 +145,7 @@
   border: 1px solid var(--border);
   border-radius: 18px;
   padding: 20px 22px;
-  background: #fff;
+  background: var(--t-surface, #fff);
 }
 
 .pulseHeader {
@@ -189,7 +189,7 @@
 }
 
 .pulseGrid span {
-  color: #717a80;
+  color: var(--t-muted, #717a80);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.07em;
@@ -228,11 +228,11 @@
   margin: 0 0 1.25rem;
   padding: 0.9rem 1.1rem;
   border-radius: var(--radius-md, 16px);
-  border: 1px solid var(--brand, #2563eb);
+  border: 1px solid var(--brand, var(--t-primary, #2563eb));
   background: var(--brand-soft, #eff4ff);
-  color: var(--foreground, #111315);
+  color: var(--foreground, var(--t-text, #111315));
   text-decoration: none;
 }
 .projectsToMark span { display: grid; gap: 0.1rem; }
-.projectsToMark small { color: var(--muted, #687078); font-size: 0.82rem; }
-.projectsToMark em { margin-left: auto; font-style: normal; font-weight: 700; color: var(--brand, #2563eb); }
+.projectsToMark small { color: var(--muted, var(--t-muted, #687078)); font-size: 0.82rem; }
+.projectsToMark em { margin-left: auto; font-style: normal; font-weight: 700; color: var(--brand, var(--t-primary, #2563eb)); }

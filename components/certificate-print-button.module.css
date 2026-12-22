@@ -6,15 +6,15 @@
   padding: 12px 24px;
   border: none;
   border-radius: 10px;
-  background: #111315;
-  color: white;
+  background: var(--t-primary, #111315);
+  color: var(--t-on-primary, white);
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .printBtn:hover {
-  background: #2a2f33;
+  background: var(--t-primary, #2a2f33);
 }
 
 @media print {

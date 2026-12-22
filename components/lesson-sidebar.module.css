@@ -7,8 +7,8 @@
   height: calc(100vh - 64px); /* 64px = top nav height */
   position: sticky;
   top: 64px;
-  border-right: 1px solid #e9edef;
-  background: #fff;
+  border-right: 1px solid var(--t-border, #e9edef);
+  background: var(--t-surface, #fff);
   overflow-y: auto;
 }
 
@@ -28,14 +28,14 @@
   align-items: flex-start;
   gap: 10px;
   padding: 18px 16px 14px;
-  border-bottom: 1px solid #eef1f2;
+  border-bottom: 1px solid var(--t-border, #eef1f2);
 }
 
 .courseTitle {
   flex: 1;
   font-size: 12px;
   font-weight: 800;
-  color: #111315;
+  color: var(--t-text, #111315);
   letter-spacing: -0.01em;
   line-height: 1.45;
 }
@@ -50,11 +50,11 @@
   border: none;
   border-radius: 7px;
   background: none;
-  color: #6c747a;
+  color: var(--t-muted, #6c747a);
   cursor: pointer;
 }
 
-.closeBtn:hover { background: #f0f2f3; color: #111315; }
+.closeBtn:hover { background: var(--t-surface-muted, #f0f2f3); color: var(--t-text, #111315); }
 
 .moduleList {
   flex: 1;
@@ -78,12 +78,12 @@
   cursor: pointer;
   font-size: 10px;
   font-weight: 800;
-  color: #6c747a;
+  color: var(--t-muted, #6c747a);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
-.moduleToggle:hover { background: #f8f9fa; }
+.moduleToggle:hover { background: var(--t-surface-muted, #f8f9fa); }
 
 .moduleToggleTitle {
   flex: 1;
@@ -107,12 +107,12 @@
   transition: background 80ms;
 }
 
-.lessonRow:hover { background: #f8f9fa; }
+.lessonRow:hover { background: var(--t-surface-muted, #f8f9fa); }
 
 .lessonActive {
-  border-left-color: #111315;
-  background: #f4f6f7;
-  color: #111315;
+  border-left-color: var(--t-primary, #111315);
+  background: var(--t-surface-muted, #f4f6f7);
+  color: var(--t-text, #111315);
   font-weight: 700;
 }
 
@@ -154,8 +154,8 @@
     padding: 0 20px;
     border: none;
     border-radius: 22px;
-    background: #111315;
-    color: #fff;
+    background: var(--t-primary, #111315);
+    color: var(--t-on-primary, #fff);
     font-size: 13px;
     font-weight: 800;
     cursor: pointer;
@@ -176,7 +176,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: 300px;
-  background: #fff;
+  background: var(--t-surface, #fff);
   overflow-y: auto;
   box-shadow: 4px 0 32px rgba(17,19,21,0.15);
 }

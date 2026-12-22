@@ -2,7 +2,7 @@
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 18px;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .directoryHeader {
@@ -54,7 +54,7 @@
   border-radius: 999px;
   padding: 7px 10px;
   color: #535c63;
-  background: #f1f3f4;
+  background: var(--t-surface-muted, #f1f3f4);
   font-size: 10px;
   font-weight: 800;
 }
@@ -76,7 +76,7 @@
   border: 0;
   border-bottom: 2px solid transparent;
   padding: 0 7px;
-  color: #687078;
+  color: var(--t-muted, #687078);
   background: transparent;
   font-size: 11px;
   font-weight: 750;
@@ -86,15 +86,15 @@
   min-width: 21px;
   border-radius: 999px;
   padding: 3px 6px;
-  color: #687078;
-  background: #f0f2f3;
+  color: var(--t-muted, #687078);
+  background: var(--t-surface-muted, #f0f2f3);
   font-size: 9px;
   text-align: center;
 }
 
 .tabs .activeTab {
-  color: #111315;
-  border-bottom-color: #111315;
+  color: var(--t-text, #111315);
+  border-bottom-color: var(--t-primary, #111315);
 }
 
 .toolbar {
@@ -103,7 +103,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 16px 24px;
-  background: #fafbfb;
+  background: var(--t-surface-muted, #fafbfb);
 }
 
 .search {
@@ -116,7 +116,7 @@
   border-radius: 10px;
   padding: 0 12px;
   color: #768088;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .search:focus-within {
@@ -129,7 +129,7 @@
   flex: 1;
   border: 0;
   outline: 0;
-  color: #111315;
+  color: var(--t-text, #111315);
   background: transparent;
   font-size: 11px;
 }
@@ -138,7 +138,7 @@
   flex-shrink: 0;
   border: 0;
   padding: 0 2px;
-  color: #111315;
+  color: var(--t-text, #111315);
   background: transparent;
   font-size: 11px;
   font-weight: 750;
@@ -163,7 +163,7 @@
   outline: 0;
   padding: 0 30px 0 10px;
   color: #3c444a;
-  background: white;
+  background: var(--t-surface, white);
   font-size: 10px;
   font-weight: 700;
 }
@@ -227,7 +227,7 @@
   border-radius: 9px;
   padding: 0 11px;
   color: #343b40;
-  background: white;
+  background: var(--t-surface, white);
   font-size: 10px;
   font-weight: 800;
 }
@@ -240,7 +240,7 @@
 .bulkBar .bulkApprove,
 .drawerActions .primaryAction,
 .modalActions .confirmApprove {
-  color: white;
+  color: var(--t-on-primary, white);
   border-color: #176c42;
   background: #176c42;
 }
@@ -262,7 +262,7 @@
   height: 42px;
   padding: 0 12px;
   color: #737c83;
-  background: #fafbfb;
+  background: var(--t-surface-muted, #fafbfb);
   font-size: 9px;
   font-weight: 850;
   letter-spacing: 0.055em;
@@ -313,8 +313,8 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: 9px;
-  color: white;
-  background: #111315;
+  color: var(--t-on-primary, white);
+  background: var(--t-primary, #111315);
   font-size: 11px;
   font-weight: 850;
 }
@@ -340,7 +340,7 @@
   padding: 2px 6px;
   font-size: 9px;
   font-weight: 750;
-  color: white;
+  color: var(--t-on-primary, white);
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -445,10 +445,10 @@
   width: 31px;
   height: 31px;
   place-items: center;
-  border: 1px solid #dfe3e5;
+  border: 1px solid var(--t-border, #dfe3e5);
   border-radius: 8px;
   color: #5d666d;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .rowActions .approveIcon {
@@ -471,7 +471,7 @@
 
 .empty h3 {
   margin: 14px 0 5px;
-  color: #111315;
+  color: var(--t-text, #111315);
 }
 
 .empty p {
@@ -503,7 +503,7 @@
   place-items: center;
   border: 1px solid #dce0e3;
   border-radius: 9px;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .pagination button:disabled {
@@ -534,7 +534,7 @@
   width: min(480px, calc(100vw - 28px));
   overflow-y: auto;
   padding: 28px;
-  background: white;
+  background: var(--t-surface, white);
   box-shadow: -24px 0 70px rgba(17, 19, 21, 0.18);
 }
 
@@ -561,7 +561,7 @@
   min-width: 0;
   border-radius: 11px;
   padding: 13px;
-  background: #f4f6f7;
+  background: var(--t-surface-muted, #f4f6f7);
 }
 
 .detailGrid dt {
@@ -584,7 +584,7 @@
 .proofBlock,
 .lockedNote {
   margin-top: 18px;
-  border: 1px solid #e0e4e6;
+  border: 1px solid var(--t-border, #e0e4e6);
   border-radius: 12px;
   padding: 14px;
 }
@@ -627,7 +627,7 @@
 }
 
 .lockedNote {
-  background: #f6f7f8;
+  background: var(--t-surface-muted, #f6f7f8);
 }
 
 .modalOverlay {
@@ -645,13 +645,13 @@
   width: min(500px, 100%);
   border-radius: 18px;
   padding: 24px;
-  background: white;
+  background: var(--t-surface, white);
   box-shadow: 0 24px 80px rgba(17, 19, 21, 0.24);
 }
 
 .modalCopy {
   margin: 18px 0;
-  color: #687078;
+  color: var(--t-muted, #687078);
   font-size: 11px;
   line-height: 1.6;
 }
@@ -668,7 +668,7 @@
 .reasonField textarea {
   width: 100%;
   resize: vertical;
-  border: 1px solid #d8dde0;
+  border: 1px solid var(--t-border, #d8dde0);
   border-radius: 10px;
   outline: 0;
   padding: 11px;
@@ -698,7 +698,7 @@
 }
 
 .modalActions .confirmDanger {
-  color: white;
+  color: var(--t-on-primary, white);
   border-color: #a52b2b;
   background: #a52b2b;
 }
@@ -828,7 +828,7 @@
   margin: 16px 0;
   font-size: 13px;
   line-height: 1.6;
-  color: #111315;
+  color: var(--t-text, #111315);
 }
 
 .modalFooter {
@@ -839,7 +839,7 @@
 }
 
 .deleteIcon {
-  color: #9aa0a6;
+  color: var(--t-muted, #9aa0a6);
   transition: color 150ms;
 }
 .deleteIcon:hover {
@@ -847,7 +847,7 @@
 }
 .deleteConfirmButton {
   background: #d93025 !important;
-  color: #fff !important;
+  color: var(--t-on-primary, #fff) !important;
   border-color: #d93025 !important;
 }
 .deleteConfirmButton:hover:not(:disabled) {
@@ -856,7 +856,7 @@
 
 /* A student sent a picture that is still waiting for the mentor. */
 .pictureUploaded {
-  color: #1d4ed8;
+  color: var(--t-primary, #1d4ed8);
   background: #e8f0ff;
   text-transform: none;
 }
@@ -880,7 +880,7 @@
   border-radius: 9px;
   overflow: hidden;
   border: 1px solid #dce0e3;
-  background: white;
+  background: var(--t-surface, white);
   cursor: zoom-in;
 }
 
@@ -923,8 +923,8 @@
   border: 0;
   border-radius: 9px;
   padding: 0 12px;
-  color: white;
-  background: #111314;
+  color: var(--t-on-primary, white);
+  background: var(--t-primary, #111314);
   font-size: 11px;
   font-weight: 800;
   cursor: pointer;
@@ -937,7 +937,7 @@
 
 .xmCheck {
   margin-top: 18px;
-  border: 1px solid #e0e4e6;
+  border: 1px solid var(--t-border, #e0e4e6);
   border-radius: 12px;
   padding: 14px;
 }
@@ -978,7 +978,7 @@
   border: 1px solid #dce0e3;
   border-radius: 9px;
   padding: 0 11px;
-  background: white;
+  background: var(--t-surface, white);
   font-size: 11px;
   font-weight: 800;
   cursor: pointer;
@@ -994,7 +994,7 @@
   width: 100%;
   border: 1px solid #176c42;
   border-radius: 9px;
-  color: white;
+  color: var(--t-on-primary, white);
   background: #176c42;
   font-size: 12px;
   font-weight: 800;
@@ -1019,7 +1019,7 @@ p.xmBad {
 
 .bulkGroups details {
   margin-top: 10px;
-  border: 1px solid #e0e4e6;
+  border: 1px solid var(--t-border, #e0e4e6);
   border-radius: 10px;
   padding: 10px 12px;
 }
@@ -1042,7 +1042,7 @@ p.xmBad {
   display: grid;
   gap: 2px;
   padding: 6px 0;
-  border-top: 1px solid #f0f2f3;
+  border-top: 1px solid var(--t-border, #f0f2f3);
   font-size: 12px;
 }
 
@@ -1053,7 +1053,7 @@ p.xmBad {
 .closeDuplicate {
   align-items: center;
   align-self: flex-start;
-  background: #fff;
+  background: var(--t-surface, #fff);
   border: 1px solid #f04438;
   border-radius: 8px;
   color: #b42318;
@@ -1072,7 +1072,7 @@ p.xmBad {
 }
 
 .closedNote {
-  color: #667085;
+  color: var(--t-muted, #667085);
   display: block;
   font-size: 12px;
   margin-top: 4px;
@@ -1094,7 +1094,7 @@ p.xmBad {
 }
 
 .studentReply small {
-  color: #667085;
+  color: var(--t-muted, #667085);
   font-size: 12px;
 }
 
@@ -1124,12 +1124,12 @@ p.xmBad {
   padding: 9px 10px;
   border: 1px solid #cfd8e3;
   border-radius: 8px;
-  background: #fff;
+  background: var(--t-surface, #fff);
   font: inherit;
 }
 
 .mutedNote {
-  color: #667085;
+  color: var(--t-muted, #667085);
   font-size: 13px;
 }
 
@@ -1140,7 +1140,7 @@ p.xmBad {
   padding: 9px 14px;
   border: 1px solid #cfd8e3;
   border-radius: 8px;
-  background: #fff;
+  background: var(--t-surface, #fff);
   font: inherit;
   cursor: pointer;
 }
@@ -1148,7 +1148,7 @@ p.xmBad {
 .modalFooter .primaryAction {
   border-color: #1a73e8;
   background: #1a73e8;
-  color: #fff;
+  color: var(--t-on-primary, #fff);
   font-weight: 600;
 }
 

@@ -2,8 +2,8 @@
   display: grid;
   min-height: 100vh;
   grid-template-columns: minmax(360px, 0.8fr) minmax(480px, 1.2fr);
-  color: #111315;
-  background: #fff;
+  color: var(--t-text, #111315);
+  background: var(--t-surface, #fff);
 }
 
 .brandPanel,
@@ -16,7 +16,7 @@
   min-height: 100vh;
   flex-direction: column;
   justify-content: space-between;
-  color: white;
+  color: var(--t-on-primary, white);
   background:
     radial-gradient(circle at 80% 20%, color-mix(in srgb, var(--tenant-accent) 45%, transparent), transparent 28%),
     var(--tenant-primary);
@@ -36,7 +36,7 @@
   place-items: center;
   border-radius: 14px;
   color: var(--tenant-primary);
-  background: white;
+  background: var(--t-surface, white);
   font-size: 20px;
   font-weight: 900;
 }
@@ -85,7 +85,7 @@
 .formPanel {
   display: grid;
   place-items: center;
-  background: #f4f6f7;
+  background: var(--t-surface-muted, #f4f6f7);
 }
 
 .card {
@@ -93,7 +93,7 @@
   border: 1px solid #dde2e5;
   border-radius: 24px;
   padding: clamp(26px, 5vw, 44px);
-  background: white;
+  background: var(--t-surface, white);
   box-shadow: 0 24px 70px rgba(16, 22, 26, 0.09);
 }
 

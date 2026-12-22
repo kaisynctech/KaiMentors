@@ -20,7 +20,7 @@
   margin-bottom: -1px;
   cursor: pointer;
 }
-.tabActive { color: var(--text-primary); border-bottom-color: #111314; }
+.tabActive { color: var(--text-primary); border-bottom-color: var(--t-primary, #111314); }
 
 .actionRow {
   display: flex;
@@ -35,7 +35,7 @@
   display: block;
   font-size: 0.78rem;
   font-weight: 700;
-  color: #111314;
+  color: var(--t-text, #111314);
   background: none;
   border: none;
   cursor: pointer;
@@ -49,8 +49,8 @@
   gap: 0.4rem;
   padding: 0.5rem 1rem;
   border-radius: 999px;
-  background: #111314;
-  color: #ffffff;
+  background: var(--t-primary, #111314);
+  color: var(--t-on-primary, #ffffff);
   font-size: 0.82rem;
   font-weight: 700;
   border: none;
@@ -75,7 +75,7 @@
   padding: 0.3rem;
   border-radius: 6px;
 }
-.deleteBtn:hover { color: var(--destructive, #e0245e); background: var(--surface-hover, #f3f4f6); }
+.deleteBtn:hover { color: var(--destructive, #e0245e); background: var(--surface-hover, var(--t-surface-muted, #f3f4f6)); }
 
 .form {
   background: var(--surface);
@@ -103,7 +103,7 @@
   padding: 0.5rem 0.75rem;
   font-size: 0.88rem;
   color: var(--text-primary);
-  background: var(--background, #fff);
+  background: var(--background, var(--t-surface, #fff));
   outline: none;
 }
 .form input[type="file"] {
@@ -135,7 +135,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 4/3;
-  background: var(--surface-hover, #f3f4f6);
+  background: var(--surface-hover, var(--t-surface-muted, #f3f4f6));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -162,7 +162,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 4/3;
-  background: var(--surface-hover, #f3f4f6);
+  background: var(--surface-hover, var(--t-surface-muted, #f3f4f6));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -211,7 +211,7 @@
   border-radius: 999px;
   border: none;
   background: var(--destructive, #e0245e);
-  color: #ffffff;
+  color: var(--t-on-primary, #ffffff);
   font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;

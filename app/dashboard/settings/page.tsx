@@ -17,6 +17,8 @@ import { parsePortalAccessPolicy } from "@/lib/student-access";
 import { getMentorWorkspace }     from "@/lib/workspace";
 import { platformFeeLive }        from "@/lib/platform-billing";
 import { discordConfig, discordNotice, SHARESWORLDWIDE_SLUG } from "@/lib/discord";
+import { AcademyThemeSettings } from "@/components/academy-theme-settings";
+import { getAcademyTheme } from "@/lib/academy-theme-server";
 import { createAdminClient }      from "@/lib/supabase/admin";
 import {
   isPlatformHostname,
@@ -25,8 +27,8 @@ import {
 
 export const dynamic = "force-dynamic";
 
-type SettingsTab = "account" | "team" | "brokers" | "branding" | "student-access" | "features" | "integration" | "payouts" | "billing" | "tradingview" | "audit-logs";
-const VALID_TABS = new Set<string>(["account", "team", "brokers", "branding", "student-access", "features", "integration", "payouts", "billing", "tradingview", "audit-logs"]);
+type SettingsTab = "account" | "team" | "brokers" | "branding" | "student-access" | "features" | "integration" | "payouts" | "billing" | "tradingview" | "look" | "audit-logs";
+const VALID_TABS = new Set<string>(["account", "team", "brokers", "branding", "student-access", "features", "integration", "payouts", "billing", "tradingview", "look", "audit-logs"]);
 
 export default async function WorkspaceSettingsPage({
   searchParams,
@@ -380,6 +382,24 @@ export default async function WorkspaceSettingsPage({
           timeZone="Africa/Johannesburg"
           webhookUrl={`https://${host}/api/webhooks/tradingview`}
         />
+      </DashboardShell>
+    );
+  }
+
+  if (tab === "look") {
+    const [theme, superAdmin] = await Promise.all([getAcademyTheme(traderId), isSuperAdminUser()]);
+    return (
+      <DashboardShell
+        activePath="/dashboard/settings"
+        description="Manage workspace security, identity, and team members."
+        title="Settings"
+        userLabel={displayName}
+        traderId={traderId}
+        portalName={portal.portal_name}
+        portalSlug={portal.slug}
+      >
+        <SettingsTabs showIntegration={portal.slug === SHARESWORLDWIDE_SLUG} activeTab="look" />
+        <AcademyThemeSettings canManage={workspace.role === "owner" || superAdmin} initialTheme={theme} />
       </DashboardShell>
     );
   }

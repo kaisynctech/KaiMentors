@@ -26,8 +26,8 @@
   height: 34px;
   place-items: center;
   border-radius: 10px;
-  color: white;
-  background: #111315;
+  color: var(--t-on-primary, white);
+  background: var(--t-primary, #111315);
 }
 
 .navActions {
@@ -41,9 +41,8 @@
 .hero {
   overflow: hidden;
   padding: 158px 0 90px;
-  background:
-    radial-gradient(circle at 85% 15%, rgba(216, 255, 89, 0.55), transparent 28%),
-    linear-gradient(180deg, #fff 0%, #f5f6f7 100%);
+  background: radial-gradient(circle at 85% 15%, rgba(216, 255, 89, 0.55), transparent 28%),
+    linear-gradient(180deg, var(--t-surface, #fff) 0%, #f5f6f7 100%);
 }
 
 .heroGrid {
@@ -116,8 +115,8 @@
   height: 52px;
   place-items: center;
   border-radius: 15px;
-  color: white;
-  background: #111315;
+  color: var(--t-on-primary, white);
+  background: var(--t-primary, #111315);
   font-weight: 800;
 }
 

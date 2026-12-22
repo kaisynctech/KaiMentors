@@ -37,7 +37,7 @@
   align-items: center;
   background: var(--academy-primary);
   border-radius: 14px;
-  color: #fff;
+  color: var(--t-on-primary, #fff);
   display: inline-flex;
   height: 48px;
   justify-content: center;
@@ -61,15 +61,15 @@
 .backLink {
   border: 1px solid rgba(17, 19, 21, 0.12);
   border-radius: 999px;
-  color: #111315;
+  color: var(--t-text, #111315);
   font-weight: 800;
   padding: 11px 15px;
   text-decoration: none;
 }
 
 .primaryNav {
-  background: #111315;
-  color: #fff !important;
+  background: var(--t-primary, #111315);
+  color: var(--t-on-primary, #fff) !important;
 }
 
 .eyebrow {
@@ -97,7 +97,7 @@
 }
 
 .cardHeader p {
-  color: #667085;
+  color: var(--t-muted, #667085);
   line-height: 1.6;
   margin: 0;
 }
@@ -173,11 +173,11 @@
 .pageDark .primaryNav {
   background: var(--academy-primary);
   border-color: var(--academy-primary);
-  color: #fff;
+  color: var(--t-on-primary, #fff);
 }
 
 .pageDark .eyebrow {
-  color: color-mix(in srgb, var(--academy-accent) 80%, #fff);
+  color: color-mix(in srgb, var(--academy-accent) 80%, var(--t-on-primary, #fff));
 }
 
 .pageDark .cardHeader p {

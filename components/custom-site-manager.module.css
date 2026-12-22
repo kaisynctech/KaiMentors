@@ -6,7 +6,7 @@
 .panel {
   border: 1px solid var(--border);
   border-radius: 24px;
-  background: #fff;
+  background: var(--t-surface, #fff);
   box-shadow: var(--shadow);
   padding: 24px;
 }
@@ -42,7 +42,7 @@
   align-items: center;
   border: 1px solid var(--border);
   border-radius: 999px;
-  color: #111315;
+  color: var(--t-text, #111315);
   display: inline-flex;
   font-size: 12px;
   font-weight: 900;
@@ -62,7 +62,7 @@
   border: 1px solid var(--border);
   border-radius: 18px;
   background: #f6f8f9;
-  color: #111315;
+  color: var(--t-text, #111315);
   padding: 18px;
   text-align: left;
 }
@@ -84,9 +84,9 @@
 }
 
 .modeGrid .activeMode {
-  background: #111315;
-  border-color: #111315;
-  color: #fff;
+  background: var(--t-primary, #111315);
+  border-color: var(--t-primary, #111315);
+  color: var(--t-on-primary, #fff);
 }
 
 .modeGrid .activeMode span {
@@ -105,9 +105,9 @@
 
 .assignmentSummary svg {
   border-radius: 14px;
-  background: #111315;
+  background: var(--t-primary, #111315);
   box-sizing: content-box;
-  color: #fff;
+  color: var(--t-on-primary, #fff);
   padding: 10px;
 }
 
@@ -146,7 +146,7 @@
 }
 
 .tableWrap th {
-  background: #f5f7f8;
+  background: var(--t-surface-muted, #f5f7f8);
   color: #68727a;
   font-size: 11px;
   font-weight: 900;
@@ -165,7 +165,7 @@
 .packageName {
   background: transparent;
   border: 0;
-  color: #111315;
+  color: var(--t-text, #111315);
   display: grid;
   gap: 5px;
   padding: 0;
@@ -187,8 +187,8 @@
   align-items: center;
   border: 0;
   border-radius: 999px;
-  background: #111315;
-  color: #fff;
+  background: var(--t-primary, #111315);
+  color: var(--t-on-primary, #fff);
   display: inline-flex;
   font-size: 12px;
   font-weight: 900;
@@ -224,7 +224,7 @@
 
 .formGrid label,
 .poweredBy {
-  color: #111315;
+  color: var(--t-text, #111315);
   display: grid;
   font-size: 13px;
   font-weight: 800;
@@ -235,7 +235,7 @@
 .formGrid textarea {
   border: 1px solid var(--border);
   border-radius: 14px;
-  color: #111315;
+  color: var(--t-text, #111315);
   font: inherit;
   font-weight: 700;
   padding: 13px 14px;
