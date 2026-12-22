@@ -16,6 +16,14 @@ import { candleTimeFor } from "@/lib/gold-candles";
 import type { IChartApi, IPriceLine, ISeriesApi, MouseEventParams, Time } from "lightweight-charts";
 import { MarkPrimitive } from "./chart-mark-layer";
 import { TradingViewLiveChart } from "./tradingview-live-chart";
+import {
+  CHART_FEEDS,
+  DEFAULT_CHART_FEED,
+  chartFeedLabel,
+  isChartFeed,
+  tradingViewSymbol,
+  type ChartFeed,
+} from "@/lib/chart-feeds";
 import { TradeJournal, type TradeSeed } from "./trade-journal";
 import styles from "./gold-desk.module.css";
 
@@ -103,6 +111,9 @@ export function GoldDesk({
   const [refreshing, setRefreshing] = useState(false);
   const [priceStatus, setPriceStatus] = useState("");
   const [priceSource, setPriceSource] = useState<string | null>(null);
+  const [feed, setFeed] = useState<ChartFeed>(DEFAULT_CHART_FEED);
+  const [feedStatus, setFeedStatus] = useState("");
+  const liveSymbol = tradingViewSymbol(feed, symbol);
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error" | "idle">("idle");
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -507,6 +518,37 @@ export function GoldDesk({
     setRevision((current) => current + 1);
   }
 
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/academy/chart-feed?${new URLSearchParams({ traderId })}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body: { feed?: unknown } | null) => {
+        if (!cancelled && isChartFeed(body?.feed)) setFeed(body.feed);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [traderId]);
+
+  async function chooseFeed(next: string) {
+    if (!isChartFeed(next) || next === feed) return;
+    const previous = feed;
+    setFeed(next);
+    setFeedStatus("Saving…");
+    const response = await fetch("/api/academy/chart-feed", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ traderId, feed: next }),
+    }).catch(() => null);
+    if (!response?.ok) {
+      setFeed(previous);
+      setFeedStatus("Could not save. Please try again.");
+      return;
+    }
+    setFeedStatus("Saved. Your students now see this feed.");
+  }
+
   return (
     <div className={embedded ? styles.panel : styles.desk}>
       <div className={styles.marketRow}>
@@ -523,6 +565,18 @@ export function GoldDesk({
             ))}
           </select>
         </label>
+        {mode === "mentor" ? (
+          <label className={styles.dayPick}>
+            Price feed
+            <select onChange={(event) => void chooseFeed(event.target.value)} value={feed}>
+              {CHART_FEEDS.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <label className={styles.search}>
           Search a market
           <input
@@ -542,11 +596,12 @@ export function GoldDesk({
         ) : null}
       </div>
       <p className={styles.priceNote}>
-        <span>{priceSourceNote(symbol, priceSource)}</span>
+        <span>{liveSymbol ? priceSourceNote(symbol, priceSource, chartFeedLabel(feed)) : priceSourceNote(symbol, priceSource)}</span>
         <button onClick={refreshPrices} type="button">
           {refreshing ? "Refreshing…" : "Refresh"}
         </button>
         {priceStatus ? <span>{priceStatus}</span> : null}
+        {feedStatus ? <span>{feedStatus}</span> : null}
       </p>
       <div className={styles.toolbar}>
         <label className={styles.dayPick}>
@@ -638,15 +693,18 @@ export function GoldDesk({
           <button type="submit">Add note</button>
         </form>
       ) : null}
-      {symbol === "XAUUSD" && priceSource !== "oanda" ? (
+      {liveSymbol ? (
         <>
-          <p className={styles.eyebrow}>Live price · OANDA XAU/USD</p>
-          <TradingViewLiveChart interval={interval} symbol="OANDA:XAUUSD" />
+          <p className={styles.eyebrow}>
+            Live price · {chartFeedLabel(feed)} {symbol}
+          </p>
+          <TradingViewLiveChart interval={interval} symbol={liveSymbol} />
           <p className={styles.eyebrow}>Marks and signals</p>
           <p className={styles.priceNote}>
             <span>
-              This panel holds the saved marks and the signal markers. Its candles are COMEX gold futures, which run a
-              little above OANDA, so read prices from the live chart above.
+              This panel holds the saved marks and the signal markers. Its candles come from another source
+              {symbol === "XAUUSD" && priceSource !== "oanda" ? " (COMEX gold futures)" : ""} and can differ a little
+              from {chartFeedLabel(feed)}, so read prices from the live chart above.
             </span>
           </p>
         </>
