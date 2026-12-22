@@ -15,6 +15,7 @@ import { isAnalysisDate, johannesburgToday, type ChartSignal, type SignalGuide }
 import { candleTimeFor } from "@/lib/gold-candles";
 import type { IChartApi, IPriceLine, ISeriesApi, MouseEventParams, Time } from "lightweight-charts";
 import { MarkPrimitive } from "./chart-mark-layer";
+import { TradingViewLiveChart } from "./tradingview-live-chart";
 import { TradeJournal, type TradeSeed } from "./trade-journal";
 import styles from "./gold-desk.module.css";
 
@@ -636,6 +637,19 @@ export function GoldDesk({
           />
           <button type="submit">Add note</button>
         </form>
+      ) : null}
+      {symbol === "XAUUSD" && priceSource !== "oanda" ? (
+        <>
+          <p className={styles.eyebrow}>Live price · OANDA XAU/USD</p>
+          <TradingViewLiveChart interval={interval} symbol="OANDA:XAUUSD" />
+          <p className={styles.eyebrow}>Marks and signals</p>
+          <p className={styles.priceNote}>
+            <span>
+              This panel holds the saved marks and the signal markers. Its candles are COMEX gold futures, which run a
+              little above OANDA, so read prices from the live chart above.
+            </span>
+          </p>
+        </>
       ) : null}
       {loadError ? <p className={styles.error}>{loadError}</p> : null}
       <div

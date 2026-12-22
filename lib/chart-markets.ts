@@ -41,7 +41,7 @@ export function priceSourceNote(symbol: string, source?: string | null): string 
     return "Gold prices are OANDA spot (XAU/USD). Refresh to update the latest candle.";
   }
   if (symbol === "XAUUSD") {
-    return "Gold prices are COMEX futures from Yahoo, not the spot price on your broker. Refresh to update the latest candle.";
+    return "The live chart shows OANDA XAU/USD from TradingView. The marks panel below uses COMEX futures from Yahoo. Refresh to update its latest candle.";
   }
   return "Prices come from Yahoo and can differ from your broker. Refresh to update the latest candle.";
 }
