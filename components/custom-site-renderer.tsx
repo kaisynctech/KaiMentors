@@ -8,6 +8,9 @@ interface CustomSiteRendererProps {
   site: LoadedCustomSite;
 }
 
+/* Changes with every deployment, so browsers fetch the site's current app.js instead of an old cached copy. */
+const ASSET_VERSION = (process.env.VERCEL_GIT_COMMIT_SHA ?? "dev").slice(0, 8);
+
 export function CustomSiteRenderer({ site }: CustomSiteRendererProps) {
   const poweredBy =
     site.assignment.show_powered_by &&
@@ -69,7 +72,7 @@ export function CustomSiteRenderer({ site }: CustomSiteRendererProps) {
           {poweredBy}
         </Link>
       ) : null}
-      <Script src={`${site.assetBasePath}/app.js`} strategy="afterInteractive" />
+      <Script src={`${site.assetBasePath}/app.js?v=${ASSET_VERSION}`} strategy="afterInteractive" />
     </>
   );
 }
