@@ -38,7 +38,7 @@
 .card > p:not(.eyebrow) {
   max-width: 470px;
   margin: 18px auto 28px;
-  color: #6b7379;
+  color: var(--t-muted, #6b7379);
   line-height: 1.7;
 }
 

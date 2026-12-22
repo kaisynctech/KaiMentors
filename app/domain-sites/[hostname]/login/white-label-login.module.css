@@ -90,7 +90,7 @@
 
 .card {
   width: min(480px, 100%);
-  border: 1px solid #dde2e5;
+  border: 1px solid var(--t-border, #dde2e5);
   border-radius: 24px;
   padding: clamp(26px, 5vw, 44px);
   background: var(--t-surface, white);
@@ -98,7 +98,7 @@
 }
 
 .card > p {
-  color: #697177;
+  color: var(--t-muted, #697177);
 }
 
 .card h2 {
@@ -110,14 +110,14 @@
 .card > span {
   display: block;
   margin-bottom: 26px;
-  color: #697177;
+  color: var(--t-muted, #697177);
   line-height: 1.6;
 }
 
 .backLink {
   display: block;
   margin-top: 18px;
-  color: #5f676d;
+  color: var(--t-muted, #5f676d);
   text-align: center;
   font-size: 12px;
   font-weight: 700;

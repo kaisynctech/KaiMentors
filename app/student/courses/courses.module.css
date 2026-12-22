@@ -174,7 +174,7 @@
   border-radius: 999px;
   padding: 4px 9px;
   color: #8a5a00;
-  background: #fff4dc;
+  background: var(--t-surface-muted, #fff4dc);
   font-size: 10px;
   font-weight: 800;
 }
@@ -253,7 +253,7 @@
   border-radius: 999px;
   padding: 4px 9px;
   color: #176c42;
-  background: #e8f7ef;
+  background: var(--t-surface-muted, #e8f7ef);
   font-size: 10px;
   font-weight: 800;
 }
@@ -264,7 +264,7 @@
   border: 1px solid var(--t-border, #dfe3e5);
   border-radius: 18px;
   padding: 80px 24px;
-  color: #737b81;
+  color: var(--t-muted, #737b81);
   background: var(--t-surface, #fff);
   text-align: center;
 }

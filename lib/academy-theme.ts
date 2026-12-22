@@ -129,7 +129,7 @@ const RADII: Record<ThemeCorners, [number, number, number]> = {
 };
 
 function fontStack(font: ThemeFont): string {
-  return `"${font}", var(--font-inter), Arial, sans-serif`;
+  return `"${font}", system-ui, -apple-system, "Segoe UI", Arial, sans-serif`;
 }
 
 /** The CSS that applies a theme to the whole page. Only built from validated values. */

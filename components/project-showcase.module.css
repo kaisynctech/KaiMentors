@@ -9,16 +9,16 @@
 .filterOn { background: var(--t-primary, #111827); color: var(--t-on-primary, #fff); border-color: var(--t-primary, #111827); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
 .card { background: var(--t-surface, #fff); border: 1px solid var(--t-border, #e2e5e8); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; }
-.thumb, .thumbEmpty { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: #f0f2f4; }
+.thumb, .thumbEmpty { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: var(--t-surface-muted, #f0f2f4); }
 .thumbEmpty { display: flex; align-items: center; justify-content: center; font-size: 2rem; }
 .body { padding: 1rem 1.1rem 1.2rem; display: grid; gap: 0.45rem; }
 .meta { display: flex; gap: 0.5rem; align-items: center; font-size: 0.78rem; font-weight: 700; color: var(--t-primary, #2563eb); }
-.pinned { background: #fff4e5; color: #a66500; border-radius: 999px; padding: 1px 8px; }
+.pinned { background: var(--t-surface-muted, #fff4e5); color: #a66500; border-radius: 999px; padding: 1px 8px; }
 .title { margin: 0; font-size: 1.1rem; letter-spacing: -0.02em; }
 .student { margin: 0; color: var(--t-muted, #687078); font-size: 0.86rem; }
 .desc { margin: 0; font-size: 0.9rem; line-height: 1.5; white-space: pre-wrap; }
 .tools { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-.tools span { background: #f0f2f4; border-radius: 999px; padding: 2px 9px; font-size: 0.76rem; }
+.tools span { background: var(--t-surface-muted, #f0f2f4); border-radius: 999px; padding: 2px 9px; font-size: 0.76rem; }
 .links { display: flex; gap: 1rem; font-size: 0.88rem; font-weight: 700; }
 .links a { color: var(--t-primary, #2563eb); }
 .empty { text-align: center; color: var(--t-muted, #687078); padding: 3rem 1rem; border: 1px dashed var(--t-border, #d1d5db); border-radius: 18px; }

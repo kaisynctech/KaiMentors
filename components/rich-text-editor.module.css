@@ -23,7 +23,7 @@
   border: none;
   border-radius: 5px;
   background: transparent;
-  color: #3b4248;
+  color: var(--t-text, #3b4248);
   font-size: 12px;
   cursor: pointer;
   user-select: none;
@@ -36,7 +36,7 @@
 }
 
 .toolbar .active {
-  background: var(--brand-soft, #eff4ff) !important;
+  background: var(--brand-soft, var(--t-surface-muted, #eff4ff)) !important;
   color: var(--brand, var(--t-primary, #2563eb));
 }
 
@@ -98,7 +98,7 @@
   content: "Write content\2026";
   position: absolute;
   pointer-events: none;
-  color: #a0a8ae;
+  color: var(--t-muted, #a0a8ae);
   font-style: italic;
 }
 
@@ -134,6 +134,6 @@
 .editorContent :global(.ProseMirror blockquote) {
   margin: 0.5em 0;
   padding-left: 0.9em;
-  border-left: 3px solid #cbd5e1;
+  border-left: 3px solid var(--t-border, #cbd5e1);
   color: #475569;
 }

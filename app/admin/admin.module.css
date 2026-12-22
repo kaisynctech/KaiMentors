@@ -50,7 +50,7 @@
   margin-top: 28px;
   padding: 16px;
   border-radius: 12px;
-  background: #f2f7f3;
+  background: var(--t-surface-muted, #f2f7f3);
 }
 
 .health > span {

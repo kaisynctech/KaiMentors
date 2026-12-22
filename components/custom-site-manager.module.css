@@ -19,7 +19,7 @@
 }
 
 .panelHeading span {
-  color: #77818a;
+  color: var(--t-muted, #77818a);
   font-size: 11px;
   font-weight: 900;
   letter-spacing: 0.12em;
@@ -33,7 +33,7 @@
 }
 
 .panelHeading p {
-  color: #62707a;
+  color: var(--t-muted, #62707a);
   line-height: 1.55;
   margin: 0;
 }
@@ -61,7 +61,7 @@
 .modeGrid button {
   border: 1px solid var(--border);
   border-radius: 18px;
-  background: #f6f8f9;
+  background: var(--t-surface-muted, #f6f8f9);
   color: var(--t-text, #111315);
   padding: 18px;
   text-align: left;
@@ -77,7 +77,7 @@
 }
 
 .modeGrid span {
-  color: #6c767e;
+  color: var(--t-muted, #6c767e);
   font-size: 12px;
   line-height: 1.45;
   margin-top: 8px;
@@ -121,7 +121,7 @@
 }
 
 .assignmentSummary span {
-  color: #6c767e;
+  color: var(--t-muted, #6c767e);
   font-size: 12px;
   margin-top: 4px;
 }
@@ -147,7 +147,7 @@
 
 .tableWrap th {
   background: var(--t-surface-muted, #f5f7f8);
-  color: #68727a;
+  color: var(--t-muted, #68727a);
   font-size: 11px;
   font-weight: 900;
   letter-spacing: 0.1em;
@@ -159,7 +159,7 @@
 }
 
 .selectedRow td {
-  background: #f9fbfb;
+  background: var(--t-surface-muted, #f9fbfb);
 }
 
 .packageName {
@@ -177,7 +177,7 @@
 }
 
 .packageName span {
-  color: #6c767e;
+  color: var(--t-muted, #6c767e);
   font-size: 12px;
   max-width: 520px;
 }
@@ -207,12 +207,12 @@
 }
 
 .badge {
-  background: #eef1f3;
-  color: #58636b;
+  background: var(--t-surface-muted, #eef1f3);
+  color: var(--t-muted, #58636b);
 }
 
 .activeBadge {
-  background: #e8f7ee;
+  background: var(--t-surface-muted, #e8f7ee);
   color: #14743d;
 }
 
@@ -255,7 +255,7 @@
 }
 
 .poweredBy small {
-  color: #6f7981;
+  color: var(--t-muted, #6f7981);
   display: block;
   font-size: 12px;
   font-weight: 600;
@@ -263,7 +263,7 @@
 }
 
 .empty {
-  color: #6b747c;
+  color: var(--t-muted, #6b747c);
   grid-column: 1 / -1;
   margin: 0;
 }
@@ -281,12 +281,12 @@
 }
 
 .success {
-  background: #e9f8ef;
+  background: var(--t-surface-muted, #e9f8ef);
   color: #136c39;
 }
 
 .error {
-  background: #fdecec;
+  background: var(--t-surface-muted, #fdecec);
   color: #a82121;
 }
 

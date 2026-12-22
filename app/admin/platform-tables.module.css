@@ -20,7 +20,7 @@
 }
 
 .panelHeader p {
-  color: #647079;
+  color: var(--t-muted, #647079);
   line-height: 1.55;
   margin: 0;
 }
@@ -47,7 +47,7 @@
 
 .tableWrap th {
   background: var(--t-surface-muted, #f5f7f8);
-  color: #68727a;
+  color: var(--t-muted, #68727a);
   font-size: 11px;
   font-weight: 900;
   letter-spacing: 0.1em;
@@ -64,7 +64,7 @@
 }
 
 .tableWrap span {
-  color: #727d85;
+  color: var(--t-muted, #727d85);
   font-size: 12px;
   margin-top: 4px;
 }
@@ -72,8 +72,8 @@
 .badge {
   border-radius: 999px;
   display: inline-flex !important;
-  background: #eef1f3;
-  color: #58636b !important;
+  background: var(--t-surface-muted, #eef1f3);
+  color: var(--t-muted, #58636b) !important;
   font-size: 11px !important;
   font-weight: 900;
   margin: 0 !important;
@@ -84,7 +84,7 @@
 .testBadge {
   border-radius: 999px;
   display: inline-flex !important;
-  background: #fff2cc;
+  background: var(--t-surface-muted, #fff2cc);
   color: #6b4f00 !important;
   font-size: 11px !important;
   font-weight: 900;
@@ -94,7 +94,7 @@
 }
 
 .empty {
-  color: #6d7780;
+  color: var(--t-muted, #6d7780);
   padding: 28px !important;
   text-align: center !important;
 }
@@ -108,12 +108,12 @@
 .settingCard {
   border: 1px solid var(--border);
   border-radius: 18px;
-  background: #f8fafb;
+  background: var(--t-surface-muted, #f8fafb);
   padding: 18px;
 }
 
 .settingCard span {
-  color: #6f7981;
+  color: var(--t-muted, #6f7981);
   display: block;
   font-size: 12px;
   line-height: 1.5;

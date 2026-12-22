@@ -19,7 +19,7 @@
   border-bottom: 2px solid transparent;
   padding: 0 16px;
   background: none;
-  color: #6b7379;
+  color: var(--t-muted, #6b7379);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -70,7 +70,7 @@
   gap: 8px;
   flex: 1;
   min-height: 100px;
-  border: 1.5px dashed #c4cdd4;
+  border: 1.5px dashed var(--t-border, #c4cdd4);
   border-radius: 10px;
   padding: 16px;
   background: var(--t-surface, white);
@@ -160,7 +160,7 @@
   margin: 0 16px 0;
   padding: 10px 13px;
   border-radius: 8px;
-  background: #fff0f0;
+  background: var(--t-surface-muted, #fff0f0);
   color: #a52b2b;
   font-size: 12px;
   font-weight: 700;

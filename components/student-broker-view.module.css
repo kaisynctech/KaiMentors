@@ -71,7 +71,7 @@
   border-bottom: 2px solid transparent;
   padding: 0 14px;
   background: none;
-  color: #6b7379;
+  color: var(--t-muted, #6b7379);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -117,7 +117,7 @@
 .instructions {
   margin: 0;
   padding: 0;
-  color: #2d3439;
+  color: var(--t-text, #2d3439);
   font-family: inherit;
   font-size: 13px;
   line-height: 1.7;

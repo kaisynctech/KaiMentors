@@ -32,7 +32,7 @@
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: #eef8e8;
+  background: var(--t-surface-muted, #eef8e8);
   color: #3a6a1a;
   flex-shrink: 0;
 }
@@ -52,8 +52,8 @@
 .instructions {
   padding: 16px;
   border-radius: 10px;
-  background: #f9fbf7;
-  border: 1px solid #d8ecc8;
+  background: var(--t-surface-muted, #f9fbf7);
+  border: 1px solid var(--t-border, #d8ecc8);
   margin-bottom: 18px;
 }
 
@@ -128,7 +128,7 @@
 .partnerCode {
   padding: 14px 16px;
   border-radius: 10px;
-  background: #fdf8ec;
+  background: var(--t-surface-muted, #fdf8ec);
   border: 1px solid #e8d98a;
   margin-bottom: 18px;
 }

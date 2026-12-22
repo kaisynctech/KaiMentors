@@ -17,7 +17,7 @@
 .field select {
   width: 100%;
   min-height: 47px;
-  border: 1px solid #dfe3e6;
+  border: 1px solid var(--t-border, #dfe3e6);
   border-radius: 11px;
   outline: none;
   padding: 0 13px;
@@ -31,10 +31,10 @@
   min-height: 72px;
   align-items: center;
   gap: 12px;
-  border: 1px dashed #cfd5d9;
+  border: 1px dashed var(--t-border, #cfd5d9);
   border-radius: 12px;
   padding: 14px;
-  color: #4f575d;
+  color: var(--t-muted, #4f575d);
   cursor: pointer;
 }
 
@@ -49,7 +49,7 @@
 }
 
 .upload small {
-  color: #747c83;
+  color: var(--t-muted, #747c83);
   font-size: 11px;
 }
 
@@ -66,7 +66,7 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  border: 1px solid #dfe3e6;
+  border: 1px solid var(--t-border, #dfe3e6);
   border-radius: 11px;
   background: var(--t-surface-muted, #f6f7f8);
   font-size: 11px;
@@ -80,7 +80,7 @@
 }
 
 .field small {
-  color: #747c83;
+  color: var(--t-muted, #747c83);
   font-size: 11px;
 }
 
@@ -91,7 +91,7 @@
   border-radius: 12px;
   padding: 14px;
   color: #275a3d;
-  background: #eef8f2;
+  background: var(--t-surface-muted, #eef8f2);
 }
 
 .codeIntro div {
@@ -100,14 +100,14 @@
 }
 
 .codeIntro span {
-  color: #5f7768;
+  color: var(--t-muted, #5f7768);
   font-size: 11px;
 }
 
 .codeInput {
   width: 100%;
   min-height: 56px;
-  border: 1px solid #dfe3e6;
+  border: 1px solid var(--t-border, #dfe3e6);
   border-radius: 11px;
   outline: none;
   padding: 0 13px;
@@ -198,7 +198,7 @@
   justify-content: center;
   gap: 7px;
   border: 0;
-  color: #4f575d;
+  color: var(--t-muted, #4f575d);
   background: transparent;
   font-size: 12px;
   font-weight: 750;
@@ -208,7 +208,7 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  color: #5f676e;
+  color: var(--t-muted, #5f676e);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -308,10 +308,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid #dfe3e6;
+  border: 2px solid var(--t-border, #dfe3e6);
   font-size: 11px;
   font-weight: 800;
-  color: #9da5ac;
+  color: var(--t-muted, #9da5ac);
   background: var(--t-surface, white);
   transition: background 0.15s, border-color 0.15s;
 }
@@ -323,7 +323,7 @@
 .dotLabel {
   font-size: 10px;
   font-weight: 600;
-  color: #9da5ac;
+  color: var(--t-muted, #9da5ac);
   text-align: center;
 }
 
@@ -341,10 +341,10 @@
   gap: 5px;
   min-height: 44px;
   padding: 0 14px;
-  border: 1px solid #dfe3e6;
+  border: 1px solid var(--t-border, #dfe3e6);
   border-radius: 11px;
   background: var(--t-surface, white);
-  color: #4f575d;
+  color: var(--t-muted, #4f575d);
   font-size: 13px;
   font-weight: 750;
 }
@@ -393,7 +393,7 @@
   position: relative;
   display: grid;
   gap: 3px;
-  border: 2px solid #dfe3e6;
+  border: 2px solid var(--t-border, #dfe3e6);
   border-radius: 10px;
   padding: 12px;
   cursor: pointer;
@@ -421,7 +421,7 @@
 
 /* Broker guide */
 .brokerGuide {
-  border: 1px solid #dfe3e6;
+  border: 1px solid var(--t-border, #dfe3e6);
   border-radius: 11px;
   padding: 16px;
   background: var(--t-surface-muted, #f9fafb);
@@ -435,7 +435,7 @@
   display: grid;
   gap: 6px;
   font-size: 13px;
-  color: #4f575d;
+  color: var(--t-muted, #4f575d);
   line-height: 1.5;
 }
 
@@ -448,7 +448,7 @@
 
 /* Review step */
 .reviewBox {
-  border: 1px solid #dfe3e6;
+  border: 1px solid var(--t-border, #dfe3e6);
   border-radius: 11px;
   padding: 16px;
   display: grid;
@@ -463,15 +463,15 @@
 .reviewBox p {
   margin: 0;
   font-size: 12px;
-  color: #4f575d;
+  color: var(--t-muted, #4f575d);
   line-height: 1.6;
 }
 
 .disclaimerCard {
-  border: 2px solid #fef3c7;
+  border: 2px solid var(--t-border, #fef3c7);
   border-radius: 11px;
   padding: 16px;
-  background: #fffbeb;
+  background: var(--t-surface-muted, #fffbeb);
   display: grid;
   gap: 8px;
 }
@@ -492,7 +492,7 @@
 .field textarea {
   width: 100%;
   min-height: 80px;
-  border: 1px solid #dfe3e6;
+  border: 1px solid var(--t-border, #dfe3e6);
   border-radius: 11px;
   outline: none;
   padding: 10px 13px;

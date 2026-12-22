@@ -28,6 +28,6 @@
 }
 
 .card > small {
-  color: #8a9197;
+  color: var(--t-muted, #8a9197);
   font-size: 11px;
 }

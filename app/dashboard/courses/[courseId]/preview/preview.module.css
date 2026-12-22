@@ -109,7 +109,7 @@
   border-bottom: none;
 }
 .lessonRow:hover {
-  background: #f8fafb;
+  background: var(--t-surface-muted, #f8fafb);
 }
 
 .lessonTitle {
@@ -126,7 +126,7 @@
   align-items: center;
   gap: 4px;
   font-size: 11px;
-  color: #8c979d;
+  color: var(--t-muted, #8c979d);
   white-space: nowrap;
   flex-shrink: 0;
 }

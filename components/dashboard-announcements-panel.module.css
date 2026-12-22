@@ -88,19 +88,19 @@
   min-height: 22px;
   padding: 0 8px;
   border-radius: 999px;
-  background: #eceff0;
+  background: var(--t-surface-muted, #eceff0);
   font-size: 10px;
   font-weight: 750;
   text-transform: uppercase;
 }
 
 .badgePublished {
-  background: #e7f5e0;
+  background: var(--t-surface-muted, #e7f5e0);
   color: #2f6b1d;
 }
 
 .badgePinned {
-  background: #fff4d6;
+  background: var(--t-surface-muted, #fff4d6);
   color: #8a6200;
 }
 
@@ -183,7 +183,7 @@
 }
 
 .modal header span {
-  color: #788087;
+  color: var(--t-muted, #788087);
   font-size: 9px;
   font-weight: 850;
   letter-spacing: 0.1em;
@@ -308,7 +308,7 @@
 
 .scopeOptionSelected {
   border-color: var(--t-primary, #111315);
-  background: #f7f8f8;
+  background: var(--t-surface-muted, #f7f8f8);
 }
 
 .scopeRadio {

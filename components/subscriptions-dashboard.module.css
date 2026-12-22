@@ -13,7 +13,7 @@
   margin: 0;
   padding: 0.75rem 0.9rem;
   border-radius: 0.6rem;
-  background: #fef3c7;
+  background: var(--t-surface-muted, #fef3c7);
   color: #78350f;
   font-size: 0.88rem;
 }
@@ -62,14 +62,14 @@
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 700;
-  background: #dcfce7;
+  background: var(--t-surface-muted, #dcfce7);
   color: #166534;
   vertical-align: middle;
 }
 .table .badge { margin-left: 0; }
-.state_renews, .state_active { background: #dcfce7; color: #166534; }
+.state_renews, .state_active { background: var(--t-surface-muted, #dcfce7); color: #166534; }
 .state_cancelled { background: var(--t-surface-muted, #f3f4f6); color: var(--t-text, #374151); }
-.state_payment_failed { background: #fee2e2; color: #991b1b; }
+.state_payment_failed { background: var(--t-surface-muted, #fee2e2); color: #991b1b; }
 .state_ended { background: var(--t-surface-muted, #f3f4f6); color: var(--t-muted, #6b7280); }
 .planList { display: grid; gap: 0.8rem; max-width: 760px; }
 .planHead { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
@@ -117,4 +117,4 @@
 .choice label, .check { display: inline-flex; gap: 0.4rem; align-items: center; font-size: 0.88rem; }
 @media (max-width: 560px) { .twoCols { grid-template-columns: 1fr; } }
 .linkButton { font: inherit; padding: 0; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
-.state_trial { background: #e0e7ff; color: #3730a3; }
+.state_trial { background: var(--t-surface-muted, #e0e7ff); color: #3730a3; }

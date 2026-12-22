@@ -236,7 +236,7 @@
 .lightboxVideo {
   width: 100%;
   aspect-ratio: 16/9;
-  background: #000;
+  background: var(--t-primary, #000);
 }
 .lightboxCaption {
   color: #e5e7eb;
