@@ -38,7 +38,7 @@ export function CustomSiteRenderer({ site }: CustomSiteRendererProps) {
 
   return (
     <>
-      <link href={`${site.assetBasePath}/styles.css`} rel="stylesheet" />
+      <link href={`${site.assetBasePath}/styles.css?v=${ASSET_VERSION}`} rel="stylesheet" />
       <style>{`
         .kaimentors-package-announcement {
           margin: 0 auto;
