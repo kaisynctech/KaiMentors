@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isGoldChartInterval, parseYahooGoldChart, yahooGoldRequest } from "@/lib/gold-candles";
 import { storageSymbol, yahooTicker } from "@/lib/chart-markets";
+import { fetchGoldCandles } from "@/lib/gold-price-source";
 import { requireChartViewer } from "@/lib/student-chart-access";
 
 const cache = new Map<string, { at: number; body: unknown }>();
@@ -27,6 +28,16 @@ export async function GET(request: Request) {
     return NextResponse.json(cached.body, { headers });
   }
 
+  if (symbol === "XAUUSD") {
+    const gold = await fetchGoldCandles(intervalParam);
+    if (gold.candles.length === 0) {
+      return NextResponse.json({ error: "This market is unavailable right now." }, { status: 502 });
+    }
+    const goldBody = { symbol, label: symbol, interval: intervalParam, source: gold.source, candles: gold.candles };
+    cache.set(cacheKey, { at: Date.now(), body: goldBody });
+    return NextResponse.json(goldBody, { headers });
+  }
+
   const query = yahooGoldRequest(intervalParam);
   const ticker = encodeURIComponent(yahooTicker(symbol));
   const upstream = await fetch(
@@ -39,7 +50,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "This market is unavailable right now." }, { status: 502 });
   }
 
-  const body = { symbol, label: symbol, interval: intervalParam, candles };
+  const body = { symbol, label: symbol, interval: intervalParam, source: "yahoo", candles };
   cache.set(cacheKey, { at: Date.now(), body });
   return NextResponse.json(body, { headers });
 }

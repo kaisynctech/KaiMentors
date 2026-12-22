@@ -53,3 +53,14 @@ test("timeframes read the way traders say them", () => {
   assert.equal(formatTimeframe("D"), "1D");
   assert.equal(formatTimeframe("1W"), "1W");
 });
+
+test("a signal sits on the candle it fired in", async () => {
+  const { candleTimeFor, parseOandaCandles } = await import("../lib/gold-candles.ts");
+  assert.equal(candleTimeFor([100, 200, 300], 250), 200);
+  assert.equal(candleTimeFor([100, 200, 300], 300), 300);
+  assert.equal(candleTimeFor([100, 200, 300], 50), null);
+  const candles = parseOandaCandles({
+    candles: [{ time: "2026-12-22T08:00:00.000000000Z", mid: { o: "3701.10", h: "3705.0", l: "3699.5", c: "3702.4" } }],
+  });
+  assert.deepEqual(candles, [{ time: Date.parse("2026-12-22T08:00:00Z") / 1000, open: 3701.1, high: 3705, low: 3699.5, close: 3702.4 }]);
+});

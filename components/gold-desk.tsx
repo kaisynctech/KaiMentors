@@ -12,6 +12,7 @@ import {
   storageSymbol,
 } from "@/lib/chart-markets";
 import { isAnalysisDate, johannesburgToday, type ChartSignal, type SignalGuide } from "@/lib/chart-signal";
+import { candleTimeFor } from "@/lib/gold-candles";
 import type { IChartApi, IPriceLine, ISeriesApi, MouseEventParams, Time } from "lightweight-charts";
 import { MarkPrimitive } from "./chart-mark-layer";
 import { TradeJournal, type TradeSeed } from "./trade-journal";
@@ -21,6 +22,7 @@ type Tool = "level" | "trend" | "zone" | "note";
 type CandleSeries = ISeriesApi<"Candlestick", Time>;
 type PendingPoint = { time: number; price: number };
 type ChartMode = "student" | "mentor" | "readonly";
+type BotSignal = { id: string; at: number; direction: "buy" | "sell" | "close"; price: number | null; test: boolean };
 
 export type ChartPacket = {
   symbol: string;
@@ -99,6 +101,7 @@ export function GoldDesk({
   const [levelEdits, setLevelEdits] = useState<Record<string, string>>({});
   const [refreshing, setRefreshing] = useState(false);
   const [priceStatus, setPriceStatus] = useState("");
+  const [priceSource, setPriceSource] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error" | "idle">("idle");
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -267,11 +270,12 @@ export function GoldDesk({
         candleParams.set("fresh", "1");
         freshRef.current = false;
       }
-      const [{ createChart, CandlestickSeries, ColorType }, candleResponse, markResponse] =
+      const [{ createChart, createSeriesMarkers, CandlestickSeries, ColorType }, candleResponse, markResponse, botResponse] =
         await Promise.all([
           import("lightweight-charts"),
           fetch(`/api/market/candles?${candleParams}`),
           fetch(`${marksPath}?${params}`),
+          fetch(`/api/academy/tradingview/alerts?${new URLSearchParams({ traderId, symbol })}`).catch(() => null),
         ]);
       if (disposed || !containerRef.current) return;
 
@@ -313,6 +317,26 @@ export function GoldDesk({
           close: candle.close,
         })),
       );
+      setPriceSource(typeof candleBody.source === "string" ? candleBody.source : null);
+
+      // TradingView signals: a marker on the candle each one fired in.
+      const botBody = botResponse?.ok ? await botResponse.json().catch(() => ({})) : {};
+      const candleTimes = (candleBody.candles ?? []).map((candle: { time: number }) => candle.time);
+      const botMarkers = (Array.isArray(botBody.alerts) ? (botBody.alerts as BotSignal[]) : [])
+        .map((alert) => {
+          const time = candleTimeFor(candleTimes, alert.at);
+          if (time === null) return null;
+          const side = alert.direction === "buy" ? "Buy" : alert.direction === "sell" ? "Sell" : "Close";
+          const text = `${side}${alert.price !== null ? ` ${formatChartPrice(alert.price)}` : ""}${alert.test ? " (test)" : ""}`;
+          return alert.direction === "buy"
+            ? { time: time as Time, position: "belowBar" as const, shape: "arrowUp" as const, color: "#0f6b3c", text }
+            : alert.direction === "sell"
+              ? { time: time as Time, position: "aboveBar" as const, shape: "arrowDown" as const, color: "#b42318", text }
+              : { time: time as Time, position: "aboveBar" as const, shape: "circle" as const, color: "#343a3f", text };
+        })
+        .filter((marker): marker is NonNullable<typeof marker> => marker !== null);
+      if (botMarkers.length) createSeriesMarkers(series, botMarkers);
+
       chart.timeScale().fitContent();
       const primitive = new MarkPrimitive();
       series.attachPrimitive(primitive);
@@ -517,7 +541,7 @@ export function GoldDesk({
         ) : null}
       </div>
       <p className={styles.priceNote}>
-        <span>{priceSourceNote(symbol)}</span>
+        <span>{priceSourceNote(symbol, priceSource)}</span>
         <button onClick={refreshPrices} type="button">
           {refreshing ? "Refreshing…" : "Refresh"}
         </button>
