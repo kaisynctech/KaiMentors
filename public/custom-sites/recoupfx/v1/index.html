@@ -1,5 +1,25 @@
-<!doctype html><html lang="en"><head>
-<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<script>
+/* KaiMentors: Join and Sign in open the academy's real KaiMentors pages. */
+(function(){
+  var SLUG="recoupfx";
+  function topWin(){try{return window.top&&window.top.location.pathname!==undefined?window.top:window}catch(e){return window}}
+  function target(kind){
+    var w=topWin(),p=w.location.pathname,base;
+    if(p.indexOf("/portal/"+SLUG)===0||p.indexOf("/custom-sites/")===0){base="/portal/"+SLUG}else{base=""}
+    return base+(kind==="join"?"/join-academy":"/login");
+  }
+  function go(kind){topWin().location.href=target(kind)}
+  function kindOf(h){h=(h||"").replace(/^#/,"");return h==="join"?"join":h==="signin"?"signin":null}
+  document.addEventListener("click",function(e){
+    var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a)return;
+    var k=kindOf(a.getAttribute("href"));if(!k)return;
+    e.preventDefault();e.stopImmediatePropagation();go(k);
+  },true);
+  function onHash(){var k=kindOf(location.hash);if(k){history.replaceState(null,"",location.pathname);go(k)}}
+  window.addEventListener("hashchange",onHash);onHash();
+})();
+</script>
 <title>RecoupFX</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
