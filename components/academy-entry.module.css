@@ -189,6 +189,6 @@
 }
 
 /* Form labels on the dark entry pages: the global label colour is dark. */
-.pageDark label {
+.pageDark form label {
   color: rgba(240, 238, 248, 0.78);
 }
