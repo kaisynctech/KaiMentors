@@ -9,6 +9,7 @@ const TABS = [
   { value: "team",       label: "Team"            },
   { value: "brokers",    label: "Broker Accounts" },
   { value: "branding",   label: "Academy Page"    },
+  { value: "look",       label: "Look & colours"  },
   { value: "student-access", label: "Student access" },
   { value: "features",   label: "Features"        },
   { value: "integration", label: "Integration"    },

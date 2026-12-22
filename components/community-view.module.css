@@ -24,7 +24,7 @@
   transition: color 0.15s, border-color 0.15s;
 }
 .tab:hover { color: var(--text-primary); }
-.tabActive { color: var(--text-primary); border-bottom-color: #111314; }
+.tabActive { color: var(--text-primary); border-bottom-color: var(--t-primary, #111314); }
 
 /* Album grid */
 .albumGrid {
@@ -47,7 +47,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 4/3;
-  background: var(--surface-hover, #f3f4f6);
+  background: var(--surface-hover, var(--t-surface-muted, #f3f4f6));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -107,7 +107,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 4/3;
-  background: var(--surface-hover, #f3f4f6);
+  background: var(--surface-hover, var(--t-surface-muted, #f3f4f6));
   border: none;
   cursor: pointer;
   display: flex;
@@ -153,7 +153,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 16/9;
-  background: var(--surface-hover, #f3f4f6);
+  background: var(--surface-hover, var(--t-surface-muted, #f3f4f6));
 }
 .postImage img { object-fit: cover; }
 .postBody { padding: 1rem 1.25rem; }
@@ -188,7 +188,7 @@
   border-radius: 999px;
   transition: color 0.15s, background 0.15s;
 }
-.likeBtn:hover { background: var(--surface-hover, #f3f4f6); color: #e0245e; }
+.likeBtn:hover { background: var(--surface-hover, var(--t-surface-muted, #f3f4f6)); color: #e0245e; }
 .likeBtnActive { color: #e0245e; }
 
 /* Empty state */
@@ -215,7 +215,7 @@
   right: 1.25rem;
   background: rgba(255,255,255,0.12);
   border: none;
-  color: #fff;
+  color: var(--t-on-primary, #fff);
   border-radius: 999px;
   width: 40px;
   height: 40px;

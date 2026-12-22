@@ -10,7 +10,7 @@
 .error {
   border: 1px solid var(--border);
   border-radius: 18px;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .toolbar {
@@ -63,8 +63,8 @@
 
 .saveButton {
   border: 0;
-  color: white;
-  background: #111315;
+  color: var(--t-on-primary, white);
+  background: var(--t-primary, #111315);
 }
 
 .saveButton:disabled {
@@ -83,7 +83,7 @@
 }
 
 .panelHeading span {
-  color: #7a8288;
+  color: var(--t-muted, #7a8288);
   font-size: 10px;
   font-weight: 850;
   letter-spacing: 0.11em;
@@ -116,8 +116,8 @@
 }
 
 .selectedTemplate {
-  border-color: #111315 !important;
-  box-shadow: 0 0 0 2px #111315;
+  border-color: var(--t-primary, #111315) !important;
+  box-shadow: 0 0 0 2px var(--t-primary, #111315);
 }
 
 .templateVisual {
@@ -126,9 +126,8 @@
   flex-direction: column;
   justify-content: space-between;
   padding: 20px;
-  background:
-    radial-gradient(circle at 75% 30%, rgba(216, 255, 89, 0.75), transparent 32%),
-    #f0f2f3;
+  background: radial-gradient(circle at 75% 30%, rgba(216, 255, 89, 0.75), transparent 32%),
+    var(--t-surface-muted, #f0f2f3);
 }
 
 .templateGrid article:nth-child(2) .templateVisual {
@@ -139,7 +138,7 @@
 }
 
 .templateGrid article:nth-child(3) .templateVisual {
-  color: white;
+  color: var(--t-on-primary, white);
   background:
     linear-gradient(135deg, rgba(62, 230, 168, 0.24), transparent),
     #0c1821;
@@ -187,8 +186,8 @@
   min-height: 39px;
   border: 0;
   border-radius: 9px;
-  color: white;
-  background: #111315;
+  color: var(--t-on-primary, white);
+  background: var(--t-primary, #111315);
   font-size: 11px;
   font-weight: 800;
 }
@@ -208,7 +207,7 @@
 .panel label {
   display: grid;
   gap: 7px;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
   font-size: 11px;
   font-weight: 750;
 }
@@ -217,10 +216,10 @@
 .panel textarea,
 .panel select {
   width: 100%;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 10px;
   outline: none;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .panel input,
@@ -262,7 +261,7 @@
   display: flex;
   align-items: center;
   overflow: hidden;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 10px;
 }
 
@@ -310,7 +309,7 @@
   overflow: hidden;
   place-items: center;
   border-radius: 10px;
-  background: #f0f2f3;
+  background: var(--t-surface-muted, #f0f2f3);
 }
 
 .mediaUpload img {
@@ -402,8 +401,8 @@
 }
 
 .pageTabs .activePage {
-  color: #111315;
-  background: #f0f2f3;
+  color: var(--t-text, #111315);
+  background: var(--t-surface-muted, #f0f2f3);
 }
 
 .pageSettings,
@@ -425,7 +424,7 @@
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 18px;
-  background: #fafbfb;
+  background: var(--t-surface-muted, #fafbfb);
 }
 
 .sectionEditor header {

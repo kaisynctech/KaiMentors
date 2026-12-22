@@ -8,8 +8,8 @@
 /* ── Section ── */
 
 .section {
-  background: #fff;
-  border: 1px solid var(--border, #e5e7eb);
+  background: var(--t-surface, #fff);
+  border: 1px solid var(--border, var(--t-border, #e5e7eb));
   border-radius: 14px;
   overflow: hidden;
 }
@@ -19,10 +19,10 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-2, #6b7280);
+  color: var(--text-2, var(--t-muted, #6b7280));
   padding: 14px 20px 10px;
   margin: 0;
-  border-bottom: 1px solid var(--border, #f3f4f6);
+  border-bottom: 1px solid var(--border, var(--t-border, #f3f4f6));
 }
 
 /* ── Member rows ── */
@@ -38,7 +38,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px 20px;
-  border-bottom: 1px solid var(--border, #f3f4f6);
+  border-bottom: 1px solid var(--border, var(--t-border, #f3f4f6));
 }
 
 .memberRow:last-child {
@@ -55,7 +55,7 @@
 .memberName {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--text-1, #111827);
+  color: var(--text-1, var(--t-text, #111827));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -79,18 +79,18 @@
 }
 
 .roleBadgeOwner {
-  background: #f3f4f6;
-  color: #374151;
+  background: var(--t-surface-muted, #f3f4f6);
+  color: var(--t-text, #374151);
 }
 
 .roleBadgeMentor {
   background: #eff6ff;
-  color: #1d4ed8;
+  color: var(--t-primary, #1d4ed8);
 }
 
 .pendingBadge {
   font-size: 0.7rem;
-  color: var(--text-2, #6b7280);
+  color: var(--text-2, var(--t-muted, #6b7280));
   white-space: nowrap;
 }
 
@@ -98,12 +98,12 @@
 
 .removeBtn {
   background: none;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--t-border, #d1d5db);
   border-radius: 7px;
   padding: 5px 12px;
   font-size: 0.8rem;
   font-weight: 500;
-  color: #6b7280;
+  color: var(--t-muted, #6b7280);
   cursor: pointer;
   transition: border-color 0.12s, color 0.12s;
   white-space: nowrap;
@@ -135,7 +135,7 @@
 
 .emailInput {
   flex: 1;
-  border: 1px solid var(--border, #e5e7eb);
+  border: 1px solid var(--border, var(--t-border, #e5e7eb));
   border-radius: 8px;
   padding: 8px 12px;
   font-size: 0.875rem;
@@ -145,16 +145,16 @@
 }
 
 .emailInput:focus {
-  border-color: var(--primary, #4f46e5);
+  border-color: var(--primary, var(--t-primary, #4f46e5));
 }
 
 .emailInput:disabled {
-  background: var(--surface, #f3f4f6);
+  background: var(--surface, var(--t-surface-muted, #f3f4f6));
 }
 
 .inviteBtn {
-  background: var(--primary, #4f46e5);
-  color: #fff;
+  background: var(--primary, var(--t-primary, #4f46e5));
+  color: var(--t-on-primary, #fff);
   border: none;
   border-radius: 8px;
   padding: 8px 16px;
@@ -188,20 +188,20 @@
 
 .resendBtn {
   background: none;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--t-border, #d1d5db);
   border-radius: 7px;
   padding: 5px 12px;
   font-size: 0.8rem;
   font-weight: 500;
-  color: #374151;
+  color: var(--t-text, #374151);
   cursor: pointer;
   transition: border-color 0.12s, color 0.12s;
   white-space: nowrap;
 }
 
 .resendBtn:hover:not(:disabled) {
-  border-color: #4f46e5;
-  color: #4f46e5;
+  border-color: var(--t-primary, #4f46e5);
+  color: var(--t-primary, #4f46e5);
 }
 
 .resendBtn:disabled {
@@ -211,17 +211,17 @@
 
 .copyBtn {
   padding: 0.25rem 0.75rem;
-  border: 1px solid var(--border, #e5e7eb);
+  border: 1px solid var(--border, var(--t-border, #e5e7eb));
   border-radius: 6px;
   background: transparent;
-  color: var(--text-1, #111827);
+  color: var(--text-1, var(--t-text, #111827));
   font-size: 0.75rem;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .copyBtn:hover {
-  background: var(--surface, #f3f4f6);
+  background: var(--surface, var(--t-surface-muted, #f3f4f6));
 }
 
 .linkBox {
@@ -229,7 +229,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
-  background: var(--surface, #f3f4f6);
+  background: var(--surface, var(--t-surface-muted, #f3f4f6));
   border-radius: 8px;
   margin: 0 20px 14px;
 }
@@ -237,6 +237,6 @@
 .linkText {
   flex: 1;
   font-size: 0.75rem;
-  color: var(--text-2, #6b7280);
+  color: var(--text-2, var(--t-muted, #6b7280));
   word-break: break-all;
 }

@@ -39,8 +39,8 @@
   gap: 8px;
   border: 0;
   border-radius: 11px;
-  color: white;
-  background: #111315;
+  color: var(--t-on-primary, white);
+  background: var(--t-primary, #111315);
   font-weight: 800;
 }
 
@@ -123,11 +123,11 @@
 }
 
 .success h2 {
-  color: #111315;
+  color: var(--t-text, #111315);
 }
 
 .success p {
-  color: #687078;
+  color: var(--t-muted, #687078);
 }
 
 .success button {
@@ -139,8 +139,8 @@
   border: 0;
   border-radius: 11px;
   padding: 0 24px;
-  color: white;
-  background: #111315;
+  color: var(--t-on-primary, white);
+  background: var(--t-primary, #111315);
   font-weight: 800;
 }
 

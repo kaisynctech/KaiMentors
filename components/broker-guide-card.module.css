@@ -2,7 +2,7 @@
   padding: 28px;
   border-radius: 16px;
   border: 1px solid var(--border);
-  background: white;
+  background: var(--t-surface, white);
   margin-top: 24px;
 }
 
@@ -22,7 +22,7 @@
   gap: 10px;
   padding: 14px;
   border-radius: 10px;
-  background: #f6f7f8;
+  background: var(--t-surface-muted, #f6f7f8);
   margin-bottom: 16px;
 }
 
@@ -87,7 +87,7 @@
   padding: 11px 20px;
   border-radius: 10px;
   background: var(--foreground);
-  color: white;
+  color: var(--t-on-primary, white);
   font-size: 13px;
   font-weight: 650;
   text-decoration: none;
@@ -122,7 +122,7 @@
 .tabActive {
   border-color: var(--foreground);
   background: var(--foreground);
-  color: white;
+  color: var(--t-on-primary, white);
 }
 
 .partnerCode {

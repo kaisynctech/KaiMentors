@@ -5,14 +5,14 @@
   align-items: center;
   justify-content: center;
   padding: 48px 20px;
-  background: #f4f6f7;
+  background: var(--t-surface-muted, #f4f6f7);
 }
 
 .certificate {
   max-width: 720px;
   width: 100%;
   padding: 64px 56px;
-  background: white;
+  background: var(--t-surface, white);
   border: 3px solid #7ab648;
   border-radius: 4px;
   text-align: center;
@@ -33,13 +33,13 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #697178;
+  color: var(--t-muted, #697178);
 }
 
 .lead {
   margin: 0 0 8px;
   font-size: 15px;
-  color: #596168;
+  color: var(--t-muted, #596168);
 }
 
 .studentName {
@@ -47,33 +47,33 @@
   font-size: 40px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: #111315;
+  color: var(--t-text, #111315);
 }
 
 .courseTitle {
   margin: 0 0 32px;
   font-size: 24px;
   font-weight: 600;
-  color: #111315;
+  color: var(--t-text, #111315);
 }
 
 .issuedDate {
   margin: 0 0 8px;
   font-size: 14px;
-  color: #596168;
+  color: var(--t-muted, #596168);
 }
 
 .verifyUrl {
   margin: 0;
   font-size: 11px;
-  color: #9aa0a5;
+  color: var(--t-muted, #9aa0a5);
   word-break: break-all;
 }
 
 @media print {
   .page {
     padding: 0;
-    background: white;
+    background: var(--t-surface, white);
   }
   .certificate {
     border-width: 2px;

@@ -2,7 +2,7 @@
   display: grid;
   min-height: 100vh;
   grid-template-columns: 0.8fr 1.2fr;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .aside {
@@ -70,7 +70,7 @@
 }
 
 .footer a {
-  color: #111315;
+  color: var(--t-text, #111315);
   font-weight: 800;
 }
 

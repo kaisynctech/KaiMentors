@@ -1,21 +1,21 @@
 .content { display: grid; gap: 18px; }
-.loading,.unavailable { display: flex; min-height: 180px; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; color: #626b71; background: #eef1f2; }
+.loading,.unavailable { display: flex; min-height: 180px; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; color: #626b71; background: var(--t-surface-muted, #eef1f2); }
 .loading svg { width: 20px; animation: spin 1s linear infinite; }
-.text { border: 1px solid #e0e4e6; border-radius: 14px; padding: 20px; background: #fff; }
+.text { border: 1px solid var(--t-border, #e0e4e6); border-radius: 14px; padding: 20px; background: var(--t-surface, #fff); }
 .text p { margin: 0 0 12px; line-height: 1.75; }
-.link { display: flex; align-items: center; justify-content: space-between; border: 1px solid #dfe3e5; border-radius: 12px; padding: 15px 17px; background: #fff; font-weight: 800; }
+.link { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--t-border, #dfe3e5); border-radius: 12px; padding: 15px 17px; background: var(--t-surface, #fff); font-weight: 800; }
 .link svg { width: 17px; }
-.media { position: relative; overflow: hidden; border: 1px solid #dfe3e5; border-radius: 16px; background: #090a0b; }
+.media { position: relative; overflow: hidden; border: 1px solid var(--t-border, #dfe3e5); border-radius: 16px; background: #090a0b; }
 .media video,.media iframe,.media img { display: block; width: 100%; max-height: 72vh; border: 0; object-fit: contain; }
-.media iframe { height: 72vh; background: #fff; }
+.media iframe { height: 72vh; background: var(--t-surface, #fff); }
 .media p { margin: 0; padding: 12px 15px; color: #dfe3e5; font-size: 11px; }
 .gallery { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
-.gallery figure { position: relative; overflow: hidden; margin: 0; border: 1px solid #dfe3e5; border-radius: 14px; background: #090a0b; }
+.gallery figure { position: relative; overflow: hidden; margin: 0; border: 1px solid var(--t-border, #dfe3e5); border-radius: 14px; background: #090a0b; }
 .galleryImage { position: relative; aspect-ratio: 4/3; }
 .gallery img { object-fit: contain; }
 .gallery figcaption { padding: 10px 12px; color: #dfe3e5; font-size: 11px; }
 .watermark { position: absolute; z-index: 2; right: 16px; bottom: 48px; max-width: 70%; pointer-events: none; border-radius: 6px; padding: 5px 8px; color: rgba(255,255,255,.7); background: rgba(0,0,0,.3); font-size: 9px; }
-.complete { display: flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 10px; color: #fff; background: #111315; font-weight: 800; }
+.complete { display: flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 10px; color: var(--t-on-primary, #fff); background: var(--t-primary, #111315); font-weight: 800; }
 .complete:disabled { color: #176c42; background: #eaf7ef; }
 .complete svg { width: 17px; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -25,10 +25,10 @@
 .courseCompleteOverlay h2 { margin: 0; font-size: 20px; font-weight: 800; color: #176c42; }
 .courseCompleteOverlay p { margin: 0; font-size: 13px; color: #176c42; opacity: 0.8; }
 .courseCompleteIcon { color: #16a34a; }
-.courseCompleteLink { margin-top: 4px; display: inline-block; padding: 8px 20px; border-radius: 8px; background: #16a34a; color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; transition: background 0.15s; }
+.courseCompleteLink { margin-top: 4px; display: inline-block; padding: 8px 20px; border-radius: 8px; background: #16a34a; color: var(--t-on-primary, #fff); font-size: 13px; font-weight: 600; text-decoration: none; transition: background 0.15s; }
 .courseCompleteLink:hover { background: #15803d; }
-.text h2 { margin: 16px 0 6px; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; color: #111315; }
-.text h3 { margin: 12px 0 4px; font-size: 14px; font-weight: 750; letter-spacing: -0.01em; color: #111315; }
+.text h2 { margin: 16px 0 6px; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; color: var(--t-text, #111315); }
+.text h3 { margin: 12px 0 4px; font-size: 14px; font-weight: 750; letter-spacing: -0.01em; color: var(--t-text, #111315); }
 .text ul, .text ol { margin: 0 0 12px; padding-left: 22px; }
 .text li { margin-bottom: 4px; line-height: 1.75; }
 .text li p { margin: 0; }

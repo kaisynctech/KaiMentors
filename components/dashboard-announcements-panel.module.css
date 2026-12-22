@@ -33,8 +33,8 @@
   padding: 0 14px;
   border: 0;
   border-radius: 10px;
-  background: #111315;
-  color: white;
+  background: var(--t-primary, #111315);
+  color: var(--t-on-primary, white);
   font-size: 12px;
   font-weight: 750;
   cursor: pointer;
@@ -50,7 +50,7 @@
   gap: 12px;
   align-items: start;
   padding: 15px 0;
-  border-bottom: 1px solid #eef0f1;
+  border-bottom: 1px solid var(--t-border, #eef0f1);
 }
 
 .rowBody {
@@ -114,9 +114,9 @@
 .actions button {
   min-height: 30px;
   padding: 0 10px;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 8px;
-  background: white;
+  background: var(--t-surface, white);
   font-size: 11px;
   font-weight: 650;
   cursor: pointer;
@@ -171,7 +171,7 @@
   gap: 16px;
   border-radius: 18px;
   padding: 24px;
-  background: white;
+  background: var(--t-surface, white);
   box-shadow: 0 24px 80px rgba(17, 19, 21, 0.24);
 }
 
@@ -200,15 +200,15 @@
   width: 36px;
   height: 36px;
   place-items: center;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 9px;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .modal label {
   display: grid;
   gap: 7px;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
   font-size: 11px;
   font-weight: 750;
 }
@@ -217,11 +217,11 @@
 .modal textarea {
   width: 100%;
   min-height: 44px;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 10px;
   outline: 0;
   padding: 0 11px;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .modal textarea {
@@ -260,19 +260,19 @@
 
 .modalActions button[type="submit"] {
   border: 0;
-  background: #111315;
-  color: white;
+  background: var(--t-primary, #111315);
+  color: var(--t-on-primary, white);
 }
 
 .modalActions button[data-secondary="true"] {
-  border: 1px solid #dce1e4;
-  background: white;
+  border: 1px solid var(--t-border, #dce1e4);
+  background: var(--t-surface, white);
 }
 
 .scopeField {
   display: grid;
   gap: 8px;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
   font-size: 11px;
   font-weight: 750;
 }
@@ -287,7 +287,7 @@
   align-items: flex-start;
   gap: 10px;
   padding: 10px 12px;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 10px;
   cursor: pointer;
 }
@@ -296,7 +296,7 @@
   display: block;
   font-size: 12px;
   font-weight: 700;
-  color: #111315;
+  color: var(--t-text, #111315);
 }
 
 .scopeOption p {
@@ -307,7 +307,7 @@
 }
 
 .scopeOptionSelected {
-  border-color: #111315;
+  border-color: var(--t-primary, #111315);
   background: #f7f8f8;
 }
 
@@ -321,8 +321,8 @@
 }
 
 .scopeOptionSelected .scopeRadio {
-  border-color: #111315;
-  background: radial-gradient(circle, #111315 0 40%, transparent 42%);
+  border-color: var(--t-primary, #111315);
+  background: radial-gradient(circle, var(--t-primary, #111315) 0 40%, transparent 42%);
 }
 
 .groupChoices {
@@ -330,9 +330,9 @@
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 8px;
   padding: 10px;
-  border: 1px solid #eef0f1;
+  border: 1px solid var(--t-border, #eef0f1);
   border-radius: 10px;
-  background: #fafbfb;
+  background: var(--t-surface-muted, #fafbfb);
 }
 
 .groupChoiceItem {
@@ -341,7 +341,7 @@
   gap: 6px;
   font-size: 11px;
   font-weight: 600;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
 }
 
 .groupChoiceItem input {

@@ -24,8 +24,8 @@
   border: 0;
   border-radius: 11px;
   padding: 0 18px;
-  color: #fff;
-  background: #111315;
+  color: var(--t-on-primary, #fff);
+  background: var(--t-primary, #111315);
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
@@ -34,7 +34,7 @@
 }
 
 .newCourseBtn:hover {
-  background: #2a2f33;
+  background: var(--t-primary, #2a2f33);
 }
 
 /* Stats row */
@@ -48,12 +48,12 @@
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 18px 20px;
-  background: #fff;
+  background: var(--t-surface, #fff);
 }
 
 .statCard p {
   margin: 0 0 6px;
-  color: #717a80;
+  color: var(--t-muted, #717a80);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.07em;
@@ -87,7 +87,7 @@
 }
 
 .filter {
-  color: #4e565b;
+  color: var(--t-muted, #4e565b);
   background: #f2f4f5;
   border-color: transparent;
 }
@@ -97,9 +97,9 @@
 }
 
 .activeFilter {
-  color: #111315;
-  background: #fff;
-  border-color: #111315;
+  color: var(--t-text, #111315);
+  background: var(--t-surface, #fff);
+  border-color: var(--t-primary, #111315);
 }
 
 /* Course grid */
@@ -120,9 +120,9 @@
 .card {
   display: block;
   overflow: hidden;
-  border: 1px solid #dfe3e5;
+  border: 1px solid var(--t-border, #dfe3e5);
   border-radius: 14px;
-  background: #fff;
+  background: var(--t-surface, #fff);
   text-decoration: none;
   color: inherit;
   transition: 160ms ease;
@@ -139,8 +139,8 @@
   height: 96px;
   overflow: hidden;
   place-items: center;
-  color: #687078;
-  background: #e9edef;
+  color: var(--t-muted, #687078);
+  background: var(--t-surface-muted, #e9edef);
 }
 
 .cardThumb img {
@@ -199,7 +199,7 @@
   height: 3px;
   overflow: hidden;
   border-radius: 999px;
-  background: #e9edef;
+  background: var(--t-surface-muted, #e9edef);
   margin-bottom: 6px;
 }
 
@@ -211,13 +211,13 @@
 }
 
 .cardLearners {
-  color: #4e565b;
+  color: var(--t-muted, #4e565b);
   font-size: 10px;
   font-weight: 750;
 }
 
 .cardLearnersNone {
-  color: #9aa0a6;
+  color: var(--t-muted, #9aa0a6);
   font-size: 10px;
 }
 
@@ -253,8 +253,8 @@
   position: absolute;
   top: 36px;
   right: 8px;
-  background: #fff;
-  border: 1px solid #e5e7eb;
+  background: var(--t-surface, #fff);
+  border: 1px solid var(--t-border, #e5e7eb);
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.10);
   min-width: 140px;
@@ -274,7 +274,7 @@
 }
 
 .cardMenu button:hover {
-  background: #f3f4f6;
+  background: var(--t-surface-muted, #f3f4f6);
 }
 
 .cardMenuDelete {
@@ -296,10 +296,10 @@
 
 .confirmModal {
   width: min(440px, 100%);
-  border: 1px solid #dfe3e5;
+  border: 1px solid var(--t-border, #dfe3e5);
   border-radius: 18px;
   padding: 28px 28px 24px;
-  background: #fff;
+  background: var(--t-surface, #fff);
   box-shadow: 0 32px 80px rgba(17, 19, 21, 0.22);
 }
 
@@ -336,16 +336,16 @@
 .confirmCancel {
   min-height: 40px;
   padding: 0 16px;
-  border: 1px solid #dfe3e5;
+  border: 1px solid var(--t-border, #dfe3e5);
   border-radius: 9px;
-  background: #fff;
+  background: var(--t-surface, #fff);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .confirmCancel:hover {
-  background: #f5f7f8;
+  background: var(--t-surface-muted, #f5f7f8);
 }
 
 .confirmDelete {
@@ -354,7 +354,7 @@
   border: none;
   border-radius: 9px;
   background: #dc2626;
-  color: #fff;
+  color: var(--t-on-primary, #fff);
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
@@ -388,24 +388,24 @@
 }
 
 .addCard:hover {
-  border-color: #111315;
-  color: #111315;
-  background: #f8f9fa;
+  border-color: var(--t-primary, #111315);
+  color: var(--t-text, #111315);
+  background: var(--t-surface-muted, #f8f9fa);
 }
 
 /* Empty state */
 .emptyState {
-  border: 1px solid #dfe3e5;
+  border: 1px solid var(--t-border, #dfe3e5);
   border-radius: 18px;
   padding: 90px 24px;
   color: #747c82;
-  background: #fff;
+  background: var(--t-surface, #fff);
   text-align: center;
 }
 
 .emptyState h3 {
   margin: 18px 0 8px;
-  color: #111315;
+  color: var(--t-text, #111315);
   font-size: 20px;
 }
 
@@ -423,8 +423,8 @@
   border: 0;
   border-radius: 11px;
   padding: 0 20px;
-  color: #fff;
-  background: #111315;
+  color: var(--t-on-primary, #fff);
+  background: var(--t-primary, #111315);
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
@@ -448,9 +448,9 @@
   width: min(540px, 100%);
   max-height: min(90vh, 700px);
   overflow-y: auto;
-  border: 1px solid #dfe3e5;
+  border: 1px solid var(--t-border, #dfe3e5);
   border-radius: 20px;
-  background: #fff;
+  background: var(--t-surface, #fff);
   box-shadow: 0 32px 80px rgba(17, 19, 21, 0.22);
 }
 
@@ -494,7 +494,7 @@
 .modalForm label {
   display: grid;
   gap: 6px;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
   font-size: 12px;
   font-weight: 750;
 }
@@ -504,18 +504,18 @@
 .modalForm textarea {
   width: 100%;
   min-height: 44px;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 10px;
   padding: 0 12px;
   outline: none;
-  background: #fff;
+  background: var(--t-surface, #fff);
   font-size: 13px;
 }
 
 .modalForm input:focus,
 .modalForm select:focus,
 .modalForm textarea:focus {
-  border-color: #111315;
+  border-color: var(--t-primary, #111315);
 }
 
 .modalForm textarea {
@@ -579,8 +579,8 @@
   border: 0;
   border-radius: 11px;
   padding: 0 20px;
-  color: #fff;
-  background: #111315;
+  color: var(--t-on-primary, #fff);
+  background: var(--t-primary, #111315);
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
@@ -633,14 +633,14 @@
 
 .cardContinue {
   margin: 6px 0 0;
-  color: var(--brand, #2563eb);
+  color: var(--brand, var(--t-primary, #2563eb));
   font-size: 11px;
   font-weight: 800;
 }
 
 .modalHint {
   margin: 8px 0 0;
-  color: #6b7280;
+  color: var(--t-muted, #6b7280);
   font-size: 12px;
   line-height: 1.5;
   text-align: center;
@@ -649,7 +649,7 @@
 .fieldHint {
   display: block;
   margin: -2px 0 2px;
-  color: #6b7280;
+  color: var(--t-muted, #6b7280);
   font-size: 12px;
   font-weight: 500;
   line-height: 1.45;

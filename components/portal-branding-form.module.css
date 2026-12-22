@@ -16,7 +16,7 @@
   padding: 26px;
   border: 1px solid var(--border);
   border-radius: 18px;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .sectionHeader {
@@ -30,7 +30,7 @@
 
 .sectionHeader span,
 .previewLabel span {
-  color: #7a8288;
+  color: var(--t-muted, #7a8288);
   font-size: 10px;
   font-weight: 850;
   letter-spacing: 0.11em;
@@ -46,7 +46,7 @@
 .form label {
   display: grid;
   gap: 8px;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
   font-size: 12px;
   font-weight: 750;
 }
@@ -54,10 +54,10 @@
 .form input,
 .form textarea {
   width: 100%;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 11px;
   outline: none;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .form input {
@@ -97,8 +97,8 @@
   overflow: hidden;
   place-items: center;
   border-radius: 16px;
-  color: white;
-  background: #111315;
+  color: var(--t-on-primary, white);
+  background: var(--t-primary, #111315);
   font-size: 24px;
   font-weight: 850;
 }
@@ -130,7 +130,7 @@
 }
 
 .logoUpload small {
-  color: #7a8288;
+  color: var(--t-muted, #7a8288);
   font-weight: 500;
 }
 
@@ -158,7 +158,7 @@
 .publish span {
   display: grid;
   gap: 3px;
-  color: #111315;
+  color: var(--t-text, #111315);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: normal;
@@ -166,7 +166,7 @@
 }
 
 .publish small {
-  color: #7a8288;
+  color: var(--t-muted, #7a8288);
   font-weight: 500;
 }
 
@@ -175,14 +175,14 @@
   display: flex;
   align-items: center;
   overflow: hidden;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 11px;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .slugField small {
   padding-left: 13px;
-  color: #7a8288;
+  color: var(--t-muted, #7a8288);
   font-weight: 600;
 }
 
@@ -223,9 +223,9 @@
 
 .preview {
   overflow: hidden;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 20px;
-  background: white;
+  background: var(--t-surface, white);
   box-shadow: 0 20px 60px rgba(17, 19, 21, 0.08);
 }
 
@@ -251,7 +251,7 @@
   overflow: hidden;
   place-items: center;
   border-radius: 8px;
-  color: white;
+  color: var(--t-on-primary, white);
 }
 
 .previewHero {
@@ -262,7 +262,7 @@
   display: inline-flex;
   border-radius: 999px;
   padding: 6px 8px;
-  color: #111315;
+  color: var(--t-text, #111315);
   font-size: 8px;
   font-weight: 800;
 }
@@ -288,7 +288,7 @@
 }
 
 .previewHero > div span {
-  border: 1px solid #dfe3e5;
+  border: 1px solid var(--t-border, #dfe3e5);
   border-radius: 999px;
   padding: 8px 10px;
   font-size: 8px;
@@ -297,7 +297,7 @@
 
 .previewHero > div span:first-child {
   border-color: transparent;
-  color: white;
+  color: var(--t-on-primary, white);
 }
 
 .previewWelcome {
@@ -336,8 +336,8 @@
   border: 0;
   border-radius: 11px;
   padding: 0 22px;
-  color: white;
-  background: #111315;
+  color: var(--t-on-primary, white);
+  background: var(--t-primary, #111315);
   font-weight: 800;
 }
 
@@ -354,7 +354,7 @@
 }
 
 .actions > span {
-  color: #7a8288;
+  color: var(--t-muted, #7a8288);
   font-size: 12px;
 }
 
@@ -428,8 +428,8 @@
   height: 300px;
   overflow: hidden;
   border-radius: 16px;
-  border: 1px solid var(--border, #dce1e4);
-  background: #f3f4f6;
+  border: 1px solid var(--border, var(--t-border, #dce1e4));
+  background: var(--t-surface-muted, #f3f4f6);
   position: relative;
 }
 .siteIframe {
@@ -446,7 +446,7 @@
   gap: 0.25rem;
   font-size: 0.78rem;
   font-weight: 700;
-  color: #111314;
+  color: var(--t-text, #111314);
   text-decoration: none;
 }
 .openSiteLink:hover { text-decoration: underline; }
@@ -461,7 +461,7 @@
 .socialPreviewLabel span {
   font-size: 0.78rem;
   font-weight: 700;
-  color: var(--text-primary, #111314);
+  color: var(--text-primary, var(--t-text, #111314));
 }
 .socialPreviewLabel small {
   font-size: 0.72rem;

@@ -12,7 +12,7 @@
   flex-direction: column;
   padding: 24px 18px;
   border-right: 1px solid var(--border);
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .workspace {
@@ -56,15 +56,15 @@
   gap: 11px;
   border-radius: 10px;
   padding: 0 12px;
-  color: #596168;
+  color: var(--t-muted, #596168);
   font-size: 13px;
   font-weight: 650;
 }
 
 .sidebar nav a:hover,
 .sidebar nav .active {
-  color: #111315;
-  background: #f0f2f3;
+  color: var(--t-text, #111315);
+  background: var(--t-surface-muted, #f0f2f3);
 }
 
 .secure {
@@ -171,8 +171,8 @@
     place-items: center;
     border: 1px solid var(--border);
     border-radius: 11px;
-    color: #111315;
-    background: white;
+    color: var(--t-text, #111315);
+    background: var(--t-surface, white);
   }
 
   .mobileOverlay {
@@ -207,7 +207,7 @@
     flex-direction: column;
     padding: 20px 16px;
     border-right: 1px solid var(--border);
-    background: white;
+    background: var(--t-surface, white);
     box-shadow: 24px 0 70px rgba(17, 19, 21, 0.16);
     transform: translateX(-105%);
     transition: transform 200ms ease;
@@ -241,15 +241,15 @@
     gap: 11px;
     border-radius: 10px;
     padding: 0 12px;
-    color: #596168;
+    color: var(--t-muted, #596168);
     font-size: 13px;
     font-weight: 650;
   }
 
   .mobileDrawer nav a:hover,
   .mobileDrawer nav .active {
-    color: #111315;
-    background: #f0f2f3;
+    color: var(--t-text, #111315);
+    background: var(--t-surface-muted, #f0f2f3);
   }
 
   .mobileDrawer .secure {

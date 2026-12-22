@@ -5,7 +5,7 @@
   padding: 1rem 1.1rem;
   border: 1px solid var(--border);
   border-radius: 0.85rem;
-  background: #fff;
+  background: var(--t-surface, #fff);
   min-width: 0;
 }
 .archived { opacity: 0.7; }
@@ -25,10 +25,10 @@
   padding: 0.5rem 0.9rem;
   border-radius: 999px;
   border: 1px solid var(--border);
-  background: #fff;
+  background: var(--t-surface, #fff);
   cursor: pointer;
 }
-.tabOn { background: var(--accent, #111827); border-color: var(--accent, #111827); color: #fff; font-weight: 700; }
+.tabOn { background: var(--accent, var(--t-primary, #111827)); border-color: var(--accent, var(--t-primary, #111827)); color: var(--t-on-primary, #fff); font-weight: 700; }
 .filters { display: flex; gap: 0.6rem; flex-wrap: wrap; }
 .filters input, .filters select {
   font: inherit;
@@ -36,7 +36,7 @@
   padding: 0.5rem 0.7rem;
   border: 1px solid var(--border);
   border-radius: 0.55rem;
-  background: #fff;
+  background: var(--t-surface, #fff);
 }
 .filters input { flex: 1 1 220px; }
 .tableWrap { overflow-x: auto; }
@@ -68,9 +68,9 @@
 }
 .table .badge { margin-left: 0; }
 .state_renews, .state_active { background: #dcfce7; color: #166534; }
-.state_cancelled { background: #f3f4f6; color: #374151; }
+.state_cancelled { background: var(--t-surface-muted, #f3f4f6); color: var(--t-text, #374151); }
 .state_payment_failed { background: #fee2e2; color: #991b1b; }
-.state_ended { background: #f3f4f6; color: #6b7280; }
+.state_ended { background: var(--t-surface-muted, #f3f4f6); color: var(--t-muted, #6b7280); }
 .planList { display: grid; gap: 0.8rem; max-width: 760px; }
 .planHead { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
 .planName { margin: 0; font-size: 1.02rem; font-weight: 800; letter-spacing: -0.02em; }
@@ -87,8 +87,8 @@
   padding: 0.6rem 1rem;
   border: 0;
   border-radius: 0.6rem;
-  background: var(--accent, #111827);
-  color: #fff;
+  background: var(--accent, var(--t-primary, #111827));
+  color: var(--t-on-primary, #fff);
   cursor: pointer;
 }
 .primary:disabled, .ghost:disabled { opacity: 0.6; cursor: default; }
@@ -97,7 +97,7 @@
   padding: 0.5rem 0.9rem;
   border: 1px solid var(--border);
   border-radius: 0.6rem;
-  background: #fff;
+  background: var(--t-surface, #fff);
   cursor: pointer;
 }
 .field { display: grid; gap: 0.3rem; font-size: 0.85rem; font-weight: 600; }
@@ -107,7 +107,7 @@
   padding: 0.6rem 0.7rem;
   border: 1px solid var(--border);
   border-radius: 0.55rem;
-  background: #fff;
+  background: var(--t-surface, #fff);
   resize: vertical;
 }
 .field small { font-weight: 400; color: var(--text-muted); font-size: 0.78rem; }

@@ -16,14 +16,14 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #4f46e5;
+  color: var(--t-primary, #4f46e5);
   margin: 0;
 }
 
 .bannerTitle {
   font-size: 0.9rem;
   font-weight: 600;
-  color: #111827;
+  color: var(--t-text, #111827);
   margin: 0;
 }
 
@@ -52,7 +52,7 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-2, #6b7280);
+  color: var(--text-2, var(--t-muted, #6b7280));
   margin: 0 0 12px;
 }
 
@@ -65,10 +65,10 @@
 /* ── Session card ── */
 
 .sessionCard {
-  border: 1px solid var(--border, #e5e7eb);
+  border: 1px solid var(--border, var(--t-border, #e5e7eb));
   border-radius: 12px;
   padding: 16px;
-  background: #fff;
+  background: var(--t-surface, #fff);
 }
 
 .cardHeader {
@@ -92,21 +92,21 @@
 
 .sessionDuration {
   font-size: 0.75rem;
-  color: var(--text-2, #6b7280);
-  background: var(--surface, #f3f4f6);
+  color: var(--text-2, var(--t-muted, #6b7280));
+  background: var(--surface, var(--t-surface-muted, #f3f4f6));
   padding: 2px 8px;
   border-radius: 99px;
 }
 
 .sessionTime {
   font-size: 0.8rem;
-  color: var(--text-2, #6b7280);
+  color: var(--text-2, var(--t-muted, #6b7280));
   margin: 0 0 12px;
 }
 
 .mentorNoteHint {
   font-size: 0.75rem;
-  color: var(--text-2, #6b7280);
+  color: var(--text-2, var(--t-muted, #6b7280));
   font-style: italic;
   margin: 0 0 10px;
 }
@@ -144,8 +144,8 @@
 }
 
 .sCompleted {
-  background: #f3f4f6;
-  color: #374151;
+  background: var(--t-surface-muted, #f3f4f6);
+  color: var(--t-text, #374151);
 }
 
 .sNoShow {
@@ -159,8 +159,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: var(--primary, #4f46e5);
-  color: #fff;
+  background: var(--primary, var(--t-primary, #4f46e5));
+  color: var(--t-on-primary, #fff);
   text-decoration: none;
   border-radius: 8px;
   padding: 7px 14px;
@@ -175,12 +175,12 @@
 
 .cancelBtn {
   background: none;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--t-border, #d1d5db);
   border-radius: 8px;
   padding: 7px 14px;
   font-size: 0.8rem;
   font-weight: 500;
-  color: #6b7280;
+  color: var(--t-muted, #6b7280);
   cursor: pointer;
   transition: border-color 0.12s;
 }
@@ -217,7 +217,7 @@
   font-size: 0.8rem;
   font-family: inherit;
   resize: vertical;
-  background: #fff;
+  background: var(--t-surface, #fff);
   box-sizing: border-box;
 }
 
@@ -239,7 +239,7 @@
 
 .cancelConfirmBtn {
   background: #dc2626;
-  color: #fff;
+  color: var(--t-on-primary, #fff);
   border: none;
   border-radius: 7px;
   padding: 7px 14px;
@@ -255,12 +255,12 @@
 
 .keepBtn {
   background: none;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--t-border, #d1d5db);
   border-radius: 7px;
   padding: 7px 14px;
   font-size: 0.8rem;
   font-weight: 500;
-  color: #6b7280;
+  color: var(--t-muted, #6b7280);
   cursor: pointer;
 }
 
@@ -272,7 +272,7 @@
   align-items: center;
   gap: 12px;
   padding: 60px 24px;
-  color: var(--text-2, #6b7280);
+  color: var(--text-2, var(--t-muted, #6b7280));
   text-align: center;
 }
 
@@ -282,7 +282,7 @@
 }
 
 .bookLink {
-  color: var(--primary, #4f46e5);
+  color: var(--primary, var(--t-primary, #4f46e5));
   text-decoration: none;
   font-size: 0.875rem;
   font-weight: 600;

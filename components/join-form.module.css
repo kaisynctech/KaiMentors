@@ -1,10 +1,10 @@
 .card {
-  background: #fff;
+  background: var(--t-surface, #fff);
   border-radius: 20px;
   padding: 40px;
   max-width: 480px;
   width: 100%;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--t-border, #e5e7eb);
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
 }
 
@@ -18,7 +18,7 @@
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #6b7280;
+  color: var(--t-muted, #6b7280);
   margin: 0 0 10px;
 }
 
@@ -26,13 +26,13 @@
   font-size: 1.5rem;
   font-weight: 800;
   letter-spacing: -0.04em;
-  color: #111314;
+  color: var(--t-text, #111314);
   margin: 0 0 8px;
 }
 
 .sub {
   font-size: 0.9rem;
-  color: #6b7280;
+  color: var(--t-muted, #6b7280);
   line-height: 1.6;
   margin: 0;
 }
@@ -62,35 +62,35 @@
   gap: 0.4rem;
   font-size: 0.82rem;
   font-weight: 700;
-  color: #374151;
+  color: var(--t-text, #374151);
 }
 
 .input {
   padding: 0.65rem 0.9rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--t-border, #d1d5db);
   border-radius: 10px;
   font-size: 0.95rem;
   font-family: inherit;
-  color: #111314;
-  background: #fff;
+  color: var(--t-text, #111314);
+  background: var(--t-surface, #fff);
   transition: border-color 0.15s;
 }
 
 .input:focus {
   outline: none;
-  border-color: #111314;
+  border-color: var(--t-primary, #111314);
 }
 
 .inputLocked {
-  background: #f9fafb;
-  color: #9ca3af;
+  background: var(--t-surface-muted, #f9fafb);
+  color: var(--t-muted, #9ca3af);
   cursor: not-allowed;
 }
 
 /* ── OTP ────────────────────────────────────────────────── */
 .otpHint {
   font-size: 0.9rem;
-  color: #374151;
+  color: var(--t-text, #374151);
   line-height: 1.6;
   margin: 0;
 }
@@ -110,8 +110,8 @@
   justify-content: center;
   gap: 0.5rem;
   padding: 0.7rem 1.5rem;
-  background: #111314;
-  color: #fff;
+  background: var(--t-primary, #111314);
+  color: var(--t-on-primary, #fff);
   border: none;
   border-radius: 10px;
   font-size: 0.95rem;
@@ -133,14 +133,14 @@
   background: none;
   border: none;
   font-size: 0.85rem;
-  color: #6b7280;
+  color: var(--t-muted, #6b7280);
   cursor: pointer;
   text-align: left;
   padding: 0;
 }
 
 .back:hover {
-  color: #111314;
+  color: var(--t-text, #111314);
 }
 
 .error {
@@ -158,11 +158,11 @@
   padding: 2rem 0;
   text-align: center;
   font-size: 0.95rem;
-  color: #374151;
+  color: var(--t-text, #374151);
 }
 
 .checkIcon {
-  color: #111314;
+  color: var(--t-text, #111314);
 }
 
 .spin {

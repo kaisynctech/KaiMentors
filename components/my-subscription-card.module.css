@@ -6,7 +6,7 @@
   padding: 20px 24px;
   border-radius: 16px;
   border: 1px solid var(--border);
-  background: white;
+  background: var(--t-surface, white);
   margin-bottom: 28px;
   flex-wrap: wrap;
 }
@@ -89,8 +89,8 @@
   padding: 0.55rem 1rem;
   border: 0;
   border-radius: 0.6rem;
-  background: var(--accent, #111827);
-  color: #fff;
+  background: var(--accent, var(--t-primary, #111827));
+  color: var(--t-on-primary, #fff);
   cursor: pointer;
   white-space: nowrap;
 }

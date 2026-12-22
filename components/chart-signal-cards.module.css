@@ -19,7 +19,7 @@
 
 .head p,
 .list p {
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
 }
 
 .list {
@@ -31,9 +31,9 @@
   display: grid;
   gap: 4px;
   padding: 14px 16px;
-  border: 1px solid var(--border, #dce1e4);
+  border: 1px solid var(--border, var(--t-border, #dce1e4));
   border-radius: 14px;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .buy,

@@ -1,6 +1,6 @@
 .page {
   min-height: 100vh;
-  background: #fff;
+  background: var(--t-surface, #fff);
 }
 
 .nav {
@@ -27,7 +27,7 @@
   overflow: hidden;
   place-items: center;
   border-radius: 11px;
-  color: white;
+  color: var(--t-on-primary, white);
 }
 
 .portalBrand img {
@@ -37,7 +37,7 @@
 }
 
 .logoImage {
-  border: 1px solid #e2e5e8;
+  border: 1px solid var(--t-border, #e2e5e8);
   background: white !important;
 }
 
@@ -50,7 +50,7 @@
 .navActions a:last-child {
   border-radius: 999px;
   padding: 9px 13px;
-  background: #f0f2f3;
+  background: var(--t-surface-muted, #f0f2f3);
 }
 
 .hero {
@@ -72,7 +72,7 @@
 
 .heroCopy > p {
   max-width: 650px;
-  color: #687078;
+  color: var(--t-muted, #687078);
   font-size: 18px;
   line-height: 1.7;
 }
@@ -108,18 +108,18 @@
 }
 
 .primaryCta {
-  color: white;
+  color: var(--t-on-primary, white);
 }
 
 .brokerCta {
-  color: #111315;
+  color: var(--t-text, #111315);
 }
 
 .accessCard {
   padding: 34px;
-  border: 1px solid #e2e5e8;
+  border: 1px solid var(--t-border, #e2e5e8);
   border-radius: 26px;
-  background: #f7f8f9;
+  background: var(--t-surface-muted, #f7f8f9);
   box-shadow: 0 25px 70px rgba(17, 19, 21, 0.09);
 }
 
@@ -130,7 +130,7 @@
   margin-bottom: 30px;
   place-items: center;
   border-radius: 16px;
-  color: white;
+  color: var(--t-on-primary, white);
   background: var(--portal-primary);
 }
 
@@ -161,7 +161,7 @@
 .welcomeSection {
   padding: 85px 0;
   border-top: 1px solid #eceff1;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .welcomeGrid {
@@ -211,7 +211,7 @@
   border: 1px solid #dde1e4;
   border-radius: 999px;
   padding: 0 14px;
-  background: white;
+  background: var(--t-surface, white);
   font-size: 12px;
   font-weight: 750;
 }
@@ -228,7 +228,7 @@
   margin-top: 24px;
   border-radius: 14px;
   padding: 16px 18px;
-  color: #111315;
+  color: var(--t-text, #111315);
 }
 
 .registrationAccent strong {
@@ -255,7 +255,7 @@
 
 .registrationGrid > div:first-child > p {
   max-width: 580px;
-  color: #687078;
+  color: var(--t-muted, #687078);
   line-height: 1.7;
 }
 
@@ -272,7 +272,7 @@
   height: 34px;
   place-items: center;
   border-radius: 50%;
-  color: white;
+  color: var(--t-on-primary, white);
   background: var(--portal-primary);
   font-size: 12px;
   font-weight: 800;
@@ -280,7 +280,7 @@
 
 .steps p {
   margin: 5px 0 0;
-  color: #7a8288;
+  color: var(--t-muted, #7a8288);
   font-size: 13px;
 }
 
@@ -289,7 +289,7 @@
   padding: 30px;
   border: 1px solid #e0e3e5;
   border-radius: 22px;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .formCard h3 {
@@ -299,7 +299,7 @@
 
 .formCard > p {
   margin: 7px 0 25px;
-  color: #7a8288;
+  color: var(--t-muted, #7a8288);
   font-size: 13px;
 }
 

@@ -83,13 +83,13 @@ button {
 }
 
 .button-primary {
-  color: white;
+  color: var(--t-on-primary, white);
   background: var(--primary);
 }
 
 .button-secondary {
   border-color: var(--border);
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .eyebrow {

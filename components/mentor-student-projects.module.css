@@ -11,20 +11,20 @@
   line-height: 1.2;
 }
 .primary {
-  background: #111827;
-  color: #fff;
-  border: 1px solid #111827;
+  background: var(--t-primary, #111827);
+  color: var(--t-on-primary, #fff);
+  border: 1px solid var(--t-primary, #111827);
 }
-.primary:hover { background: var(--brand, #2563eb); border-color: var(--brand, #2563eb); }
+.primary:hover { background: var(--brand, var(--t-primary, #2563eb)); border-color: var(--brand, var(--t-primary, #2563eb)); }
 .ghost {
-  background: #fff;
-  color: #111827;
-  border: 1px solid #d1d5db;
+  background: var(--t-surface, #fff);
+  color: var(--t-text, #111827);
+  border: 1px solid var(--t-border, #d1d5db);
 }
-.ghost:hover { border-color: var(--brand, #2563eb); color: var(--brand, #2563eb); }
+.ghost:hover { border-color: var(--brand, var(--t-primary, #2563eb)); color: var(--brand, var(--t-primary, #2563eb)); }
 .primary:disabled,
 .ghost:disabled { opacity: 0.6; cursor: default; }
 .small { padding: 0.3rem 0.8rem; font-size: 0.8rem; }
-.danger { background: #dc2626; border-color: #dc2626; color: #fff; }
-.danger:hover { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+.danger { background: #dc2626; border-color: #dc2626; color: var(--t-on-primary, #fff); }
+.danger:hover { background: #b91c1c; border-color: #b91c1c; color: var(--t-on-primary, #fff); }
 .dangerText { color: #dc2626; }

@@ -1,7 +1,7 @@
 .footer {
   width: 100%;
-  background: var(--footer-primary, #111314);
-  color: #ffffff;
+  background: var(--footer-primary, var(--t-primary, #111314));
+  color: var(--t-on-primary, #ffffff);
   padding: 2rem 1.5rem;
   margin-top: 0;
 }
@@ -26,7 +26,7 @@
   transition: color 0.15s;
 }
 .link:hover {
-  color: var(--footer-accent, #ffffff);
+  color: var(--footer-accent, var(--t-on-primary, #ffffff));
 }
 .link span {
   display: inline;

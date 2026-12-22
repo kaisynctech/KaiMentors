@@ -46,7 +46,7 @@
   width: 100%;
   padding: 36px 32px;
   border-radius: 20px;
-  background: white;
+  background: var(--t-surface, white);
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
 }
@@ -82,7 +82,7 @@
   padding: 10px 20px;
   border-radius: 10px;
   background: var(--foreground);
-  color: white;
+  color: var(--t-on-primary, white);
   font-size: 13px;
   font-weight: 650;
   text-decoration: none;

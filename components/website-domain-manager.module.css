@@ -20,8 +20,8 @@
 }
 
 .tabs .activeTab {
-  border-bottom-color: #111315;
-  color: #111315;
+  border-bottom-color: var(--t-primary, #111315);
+  color: var(--t-text, #111315);
 }
 
 .panel,
@@ -29,7 +29,7 @@
 .error {
   border: 1px solid var(--border);
   border-radius: 18px;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .panel {
@@ -88,14 +88,14 @@
 .addForm label {
   display: grid;
   gap: 7px;
-  color: #343a3f;
+  color: var(--t-text, #343a3f);
   font-size: 11px;
   font-weight: 750;
 }
 
 .addForm input {
   min-height: 44px;
-  border: 1px solid #dce1e4;
+  border: 1px solid var(--t-border, #dce1e4);
   border-radius: 10px;
   padding: 0 12px;
   outline: none;
@@ -112,8 +112,8 @@
   border: 0;
   border-radius: 9px;
   padding: 0 14px;
-  color: white;
-  background: #111315;
+  color: var(--t-on-primary, white);
+  background: var(--t-primary, #111315);
   font-size: 11px;
   font-weight: 800;
 }
@@ -178,7 +178,7 @@
   place-items: center;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: white;
+  background: var(--t-surface, white);
 }
 
 .status {
@@ -210,7 +210,7 @@
 .status_superseded,
 .status_disabled {
   color: #636b71;
-  background: #eef0f1;
+  background: var(--t-surface-muted, #eef0f1);
 }
 
 .statusGrid {
@@ -317,8 +317,8 @@
 
 .restoreButton {
   min-height: 34px;
-  color: #111315;
-  background: #eef0f1;
+  color: var(--t-text, #111315);
+  background: var(--t-surface-muted, #eef0f1);
 }
 
 .liveLabel {

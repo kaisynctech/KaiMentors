@@ -25,7 +25,7 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-2, #6b7280);
+  color: var(--text-2, var(--t-muted, #6b7280));
   margin: 0 0 12px;
 }
 
@@ -36,8 +36,8 @@
 }
 
 .bookingCard {
-  background: var(--surface, #f9fafb);
-  border: 1px solid var(--border, #e5e7eb);
+  background: var(--surface, var(--t-surface-muted, #f9fafb));
+  border: 1px solid var(--border, var(--t-border, #e5e7eb));
   border-radius: 10px;
   padding: 12px 16px;
 }
@@ -74,7 +74,7 @@
 
 .bookingTime {
   font-size: 0.8rem;
-  color: var(--text-2, #6b7280);
+  color: var(--text-2, var(--t-muted, #6b7280));
   margin: 0;
 }
 
@@ -100,7 +100,7 @@
   display: block;
   flex: 1;
   height: 1px;
-  background: var(--border, #e5e7eb);
+  background: var(--border, var(--t-border, #e5e7eb));
   margin: 0 8px;
 }
 
@@ -108,8 +108,8 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--border, #e5e7eb);
-  color: var(--text-2, #6b7280);
+  background: var(--border, var(--t-border, #e5e7eb));
+  color: var(--text-2, var(--t-muted, #6b7280));
   font-size: 0.75rem;
   font-weight: 700;
   display: flex;
@@ -121,17 +121,17 @@
 
 .stepLabel {
   font-size: 0.8rem;
-  color: var(--text-2, #6b7280);
+  color: var(--text-2, var(--t-muted, #6b7280));
   white-space: nowrap;
 }
 
 .stepActive .stepNum {
-  background: var(--primary, #4f46e5);
-  color: #fff;
+  background: var(--primary, var(--t-primary, #4f46e5));
+  color: var(--t-on-primary, #fff);
 }
 
 .stepActive .stepLabel {
-  color: var(--text-1, #111827);
+  color: var(--text-1, var(--t-text, #111827));
   font-weight: 600;
 }
 
@@ -149,8 +149,8 @@
 }
 
 .mentorCard {
-  background: var(--surface, #f9fafb);
-  border: 1.5px solid var(--border, #e5e7eb);
+  background: var(--surface, var(--t-surface-muted, #f9fafb));
+  border: 1.5px solid var(--border, var(--t-border, #e5e7eb));
   border-radius: 14px;
   padding: 24px 20px;
   display: flex;
@@ -164,7 +164,7 @@
   font-size: 1rem;
   font-weight: 700;
   margin: 0;
-  color: var(--text-1, #111827);
+  color: var(--text-1, var(--t-text, #111827));
 }
 
 .mentorRoleBadge {
@@ -172,8 +172,8 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  background: color-mix(in srgb, var(--primary, #4f46e5) 10%, transparent);
-  color: var(--primary, #4f46e5);
+  background: color-mix(in srgb, var(--primary, var(--t-primary, #4f46e5)) 10%, transparent);
+  color: var(--primary, var(--t-primary, #4f46e5));
   border-radius: 99px;
   padding: 3px 10px;
 }
@@ -187,8 +187,8 @@
 }
 
 .typeCard {
-  background: var(--surface, #f9fafb);
-  border: 1.5px solid var(--border, #e5e7eb);
+  background: var(--surface, var(--t-surface-muted, #f9fafb));
+  border: 1.5px solid var(--border, var(--t-border, #e5e7eb));
   border-radius: 12px;
   padding: 16px;
   text-align: left;
@@ -197,8 +197,8 @@
 }
 
 .typeCard:hover {
-  border-color: var(--primary, #4f46e5);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary, #4f46e5) 12%, transparent);
+  border-color: var(--primary, var(--t-primary, #4f46e5));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary, var(--t-primary, #4f46e5)) 12%, transparent);
 }
 
 .typeName {
@@ -212,7 +212,7 @@
   flex-wrap: wrap;
   gap: 8px;
   font-size: 0.78rem;
-  color: var(--text-2, #6b7280);
+  color: var(--text-2, var(--t-muted, #6b7280));
   margin-bottom: 8px;
 }
 
@@ -233,7 +233,7 @@
 
 .typeDesc {
   font-size: 0.8rem;
-  color: var(--text-2, #6b7280);
+  color: var(--text-2, var(--t-muted, #6b7280));
   margin: 0;
   line-height: 1.5;
 }
@@ -247,7 +247,7 @@
   background: none;
   border: none;
   font-size: 0.8rem;
-  color: var(--text-2, #6b7280);
+  color: var(--text-2, var(--t-muted, #6b7280));
   cursor: pointer;
   padding: 0;
   margin-bottom: 16px;
@@ -255,7 +255,7 @@
 }
 
 .backBtn:hover {
-  color: var(--text-1, #111827);
+  color: var(--text-1, var(--t-text, #111827));
 }
 
 /* ── Slot picker ── */
@@ -269,9 +269,9 @@
 
 .dateTab {
   padding: 8px 14px;
-  border: 1.5px solid var(--border, #e5e7eb);
+  border: 1.5px solid var(--border, var(--t-border, #e5e7eb));
   border-radius: 8px;
-  background: var(--surface, #f9fafb);
+  background: var(--surface, var(--t-surface-muted, #f9fafb));
   font-size: 0.8rem;
   font-weight: 500;
   cursor: pointer;
@@ -279,13 +279,13 @@
 }
 
 .dateTab:hover {
-  border-color: var(--primary, #4f46e5);
+  border-color: var(--primary, var(--t-primary, #4f46e5));
 }
 
 .dateTabActive {
-  border-color: var(--primary, #4f46e5);
-  background: color-mix(in srgb, var(--primary, #4f46e5) 8%, transparent);
-  color: var(--primary, #4f46e5);
+  border-color: var(--primary, var(--t-primary, #4f46e5));
+  background: color-mix(in srgb, var(--primary, var(--t-primary, #4f46e5)) 8%, transparent);
+  color: var(--primary, var(--t-primary, #4f46e5));
   font-weight: 600;
 }
 
@@ -298,9 +298,9 @@
 
 .timeSlot {
   padding: 8px 16px;
-  border: 1.5px solid var(--border, #e5e7eb);
+  border: 1.5px solid var(--border, var(--t-border, #e5e7eb));
   border-radius: 8px;
-  background: var(--surface, #f9fafb);
+  background: var(--surface, var(--t-surface-muted, #f9fafb));
   font-size: 0.85rem;
   font-weight: 500;
   cursor: pointer;
@@ -310,13 +310,13 @@
 }
 
 .timeSlot:hover {
-  border-color: var(--primary, #4f46e5);
+  border-color: var(--primary, var(--t-primary, #4f46e5));
 }
 
 .timeSlotActive {
-  border-color: var(--primary, #4f46e5);
-  background: var(--primary, #4f46e5);
-  color: #fff;
+  border-color: var(--primary, var(--t-primary, #4f46e5));
+  background: var(--primary, var(--t-primary, #4f46e5));
+  color: var(--t-on-primary, #fff);
 }
 
 .slotActions {
@@ -326,8 +326,8 @@
 /* ── Confirm ── */
 
 .confirmCard {
-  background: var(--surface, #f9fafb);
-  border: 1px solid var(--border, #e5e7eb);
+  background: var(--surface, var(--t-surface-muted, #f9fafb));
+  border: 1px solid var(--border, var(--t-border, #e5e7eb));
   border-radius: 12px;
   padding: 16px 20px;
   margin-bottom: 20px;
@@ -339,7 +339,7 @@
   gap: 16px;
   padding: 8px 0;
   font-size: 0.875rem;
-  border-bottom: 1px solid var(--border, #e5e7eb);
+  border-bottom: 1px solid var(--border, var(--t-border, #e5e7eb));
 }
 
 .confirmRow:last-child {
@@ -347,7 +347,7 @@
 }
 
 .confirmLabel {
-  color: var(--text-2, #6b7280);
+  color: var(--text-2, var(--t-muted, #6b7280));
   font-weight: 500;
 }
 
@@ -368,27 +368,27 @@
   display: block;
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--text-2, #6b7280);
+  color: var(--text-2, var(--t-muted, #6b7280));
   margin-bottom: 6px;
 }
 
 .notesArea {
   width: 100%;
-  border: 1.5px solid var(--border, #e5e7eb);
+  border: 1.5px solid var(--border, var(--t-border, #e5e7eb));
   border-radius: 8px;
   padding: 10px 12px;
   font-size: 0.875rem;
   font-family: inherit;
   resize: vertical;
-  background: var(--surface, #f9fafb);
-  color: var(--text-1, #111827);
+  background: var(--surface, var(--t-surface-muted, #f9fafb));
+  color: var(--text-1, var(--t-text, #111827));
   transition: border-color 0.12s;
   box-sizing: border-box;
 }
 
 .notesArea:focus {
   outline: none;
-  border-color: var(--primary, #4f46e5);
+  border-color: var(--primary, var(--t-primary, #4f46e5));
 }
 
 .confirmActions {
@@ -401,8 +401,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: var(--primary, #4f46e5);
-  color: #fff;
+  background: var(--primary, var(--t-primary, #4f46e5));
+  color: var(--t-on-primary, #fff);
   border: none;
   border-radius: 8px;
   padding: 10px 20px;
@@ -423,7 +423,7 @@
 
 .loading {
   font-size: 0.875rem;
-  color: var(--text-2, #6b7280);
+  color: var(--text-2, var(--t-muted, #6b7280));
   margin: 0;
 }
 
@@ -439,8 +439,8 @@
   align-items: center;
   gap: 12px;
   padding: 48px 24px;
-  color: var(--text-2, #6b7280);
-  border: 1px dashed var(--border, #e5e7eb);
+  color: var(--text-2, var(--t-muted, #6b7280));
+  border: 1px dashed var(--border, var(--t-border, #e5e7eb));
   border-radius: 12px;
   text-align: center;
 }
@@ -458,7 +458,7 @@
   align-items: center;
   gap: 12px;
   padding: 48px 32px;
-  border: 1px solid var(--border, #e5e7eb);
+  border: 1px solid var(--border, var(--t-border, #e5e7eb));
   border-radius: 16px;
   text-align: center;
   max-width: 440px;
@@ -482,12 +482,12 @@
 
 .successTime {
   font-size: 0.875rem;
-  color: var(--text-2, #6b7280);
+  color: var(--text-2, var(--t-muted, #6b7280));
   margin: 0;
 }
 
 .successNote {
   font-size: 0.8rem;
-  color: var(--text-2, #6b7280);
+  color: var(--text-2, var(--t-muted, #6b7280));
   margin: 0;
 }
