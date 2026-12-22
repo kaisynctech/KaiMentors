@@ -7,6 +7,8 @@ import { useEffect, useRef } from "react";
  * the OANDA:XAUUSD price their mentor trades on. Nothing is sent to it
  * except the symbol, interval and time zone.
  */
+const CHART_HEIGHT = 480;
+
 export function TradingViewLiveChart({
   symbol,
   interval,
@@ -49,11 +51,20 @@ export function TradingViewLiveChart({
     return () => host.replaceChildren();
   }, [symbol, interval, timezone]);
 
+  // TradingView's script restyles its own container, so the size is held by
+  // an outer box it does not touch.
   return (
     <div
-      className="tradingview-widget-container"
-      ref={hostRef}
-      style={{ height: 480, width: "100%", borderRadius: "0.75rem", overflow: "hidden", border: "1px solid #dce1e4" }}
-    />
+      style={{
+        height: CHART_HEIGHT,
+        minHeight: CHART_HEIGHT,
+        width: "100%",
+        borderRadius: "0.75rem",
+        overflow: "hidden",
+        border: "1px solid #dce1e4",
+      }}
+    >
+      <div className="tradingview-widget-container" ref={hostRef} style={{ height: CHART_HEIGHT, width: "100%" }} />
+    </div>
   );
 }
