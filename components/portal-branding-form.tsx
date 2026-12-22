@@ -110,7 +110,7 @@ export function PortalBrandingForm({
 
   const platformPortalAddress = useMemo(() => {
     const platformOrigin =
-      process.env.NEXT_PUBLIC_SITE_URL ?? "https://kaimentors.vercel.app";
+      process.env.NEXT_PUBLIC_SITE_URL ?? "https://mentors.kaisyncgroup.com";
     const platformHost = platformOrigin.replace(/^https?:\/\//, "");
     return `${platformHost}/portal/${slug}`;
   }, [slug]);

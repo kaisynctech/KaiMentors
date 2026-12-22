@@ -60,7 +60,7 @@ const SUBSCRIPTION_COLUMNS =
   "id,trader_id,portal_id,student_user_id,student_application_id,plan_id,amount_cents,billing_interval,current_period_end";
 
 function siteUrl() {
-  return (process.env.NEXT_PUBLIC_SITE_URL ?? "https://kaimentors.vercel.app").replace(/\/$/, "");
+  return (process.env.NEXT_PUBLIC_SITE_URL ?? "https://mentors.kaisyncgroup.com").replace(/\/$/, "");
 }
 
 /** Everything an email about this subscription needs, from this academy only. */

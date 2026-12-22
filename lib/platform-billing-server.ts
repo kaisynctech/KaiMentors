@@ -313,7 +313,7 @@ async function notifyFailed(admin: SupabaseClient, traderId: string, attempt: nu
 }
 
 function siteUrl() {
-  return (process.env.NEXT_PUBLIC_SITE_URL ?? "https://kaimentors.vercel.app").replace(/\/$/, "");
+  return (process.env.NEXT_PUBLIC_SITE_URL ?? "https://mentors.kaisyncgroup.com").replace(/\/$/, "");
 }
 
 async function loadFacts(

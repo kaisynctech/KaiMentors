@@ -7,7 +7,7 @@ import styles from "./team-manager.module.css";
 const SITE_URL =
   typeof window !== "undefined"
     ? window.location.origin
-    : "https://kaimentors.vercel.app";
+    : "https://mentors.kaisyncgroup.com";
 
 interface Member {
   user_id: string;
