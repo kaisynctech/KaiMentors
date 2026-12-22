@@ -6,7 +6,8 @@ export const dynamic = "force-dynamic";
 
 /**
  * TradingView webhook receiver. TradingView posts the alert message as the body;
- * the "secret" inside it decides which academy the alert belongs to.
+ * the secret (in the message, or in the URL as ?secret=) decides which academy
+ * the alert belongs to.
  */
 export async function POST(request: Request) {
   const length = Number(request.headers.get("content-length") ?? "0");
@@ -14,7 +15,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "The alert message is too long." }, { status: 413 });
   }
   const raw = await request.text().catch(() => "");
-  const parsed = parseTradingViewAlert(raw);
+  const urlSecret = new URL(request.url).searchParams.get("secret");
+  const parsed = parseTradingViewAlert(raw, urlSecret);
   if (!parsed.ok) {
     return NextResponse.json({ ok: false, error: parsed.error }, { status: 400 });
   }

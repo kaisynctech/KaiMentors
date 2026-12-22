@@ -64,3 +64,14 @@ test("a signal sits on the candle it fired in", async () => {
   });
   assert.deepEqual(candles, [{ time: Date.parse("2026-12-22T08:00:00Z") / 1000, open: 3701.1, high: 3705, low: 3699.5, close: 3702.4 }]);
 });
+
+test("the secret can come from the webhook URL instead of the message", () => {
+  const body = JSON.stringify({ symbol: "XAUUSD", direction: "bullish", price: 3600.5, timeframe: "15" });
+  assert.equal(parseTradingViewAlert(body).ok, false);
+  const parsed = parseTradingViewAlert(body, "tv_abc");
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.alert.secret, "tv_abc");
+  assert.equal(parsed.alert.direction, "buy");
+  assert.equal(parseTradingViewAlert(JSON.stringify({ secret: "tv_abc", symbol: "XAUUSD", direction: "sell" }), "tv_abc").ok, true);
+  assert.equal(parseTradingViewAlert(JSON.stringify({ secret: "other", symbol: "XAUUSD", direction: "sell" }), "tv_abc").ok, false);
+});
