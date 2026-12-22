@@ -1,3 +1,4 @@
+import { AcademyThemeStyle } from "@/components/academy-theme-style";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AcademyUnavailable } from "@/components/academy-unavailable";
 import { isAcademySuspended } from "@/lib/entitlements";
@@ -51,23 +52,31 @@ export async function StudentShell({
   );
 
   return (
-    <StudentShellClient
-      academyName={academyName}
-      basePath={basePath}
-      displayName={displayName}
-      hasModuleAccess={hasModuleAccess}
-      logoUrl={logoUrl}
-      portalFeatures={portalFeatures}
-      portalSlug={portalSlug}
-      showCharts={
-        academyChartsEnabled(academy.studentPortalFeatures) &&
-        Boolean(academyChartConfig(academy.portalSlug ?? portalSlug))
-      }
-      primaryColor={primaryColor}
-      querySuffix={querySuffix}
-      traderId={traderId}
-    >
-      {academyActive ? children : <AcademyUnavailable academyName={academyName} />}
-    </StudentShellClient>
+    <>
+      {/* Students on the platform address see their academy's look too. */}
+      <AcademyThemeStyle traderId={traderId ?? academy.traderId ?? null} />
+      <StudentShellClient
+        academyName={academyName}
+        basePath={basePath}
+        displayName={displayName}
+        hasModuleAccess={hasModuleAccess}
+        logoUrl={logoUrl}
+        portalFeatures={portalFeatures}
+        portalSlug={portalSlug}
+        showCharts={
+          academyChartsEnabled(academy.studentPortalFeatures) &&
+          Boolean(academyChartConfig(academy.portalSlug ?? portalSlug))
+        }
+        primaryColor={primaryColor}
+        querySuffix={querySuffix}
+        traderId={traderId}
+      >
+        {academyActive ? (
+          children
+        ) : (
+          <AcademyUnavailable academyName={academyName} />
+        )}
+      </StudentShellClient>
+    </>
   );
 }

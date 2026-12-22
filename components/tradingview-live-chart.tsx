@@ -38,7 +38,8 @@ export function TradingViewLiveChart({
       symbol,
       interval,
       timezone,
-      theme: "light",
+      // Dark academies (see lib/academy-theme) get the dark chart.
+      theme: getComputedStyle(document.documentElement).colorScheme.includes("dark") ? "dark" : "light",
       style: "1",
       locale: "en",
       allow_symbol_change: false,

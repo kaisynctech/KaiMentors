@@ -39,3 +39,19 @@ export async function themedTraderForHost(host: string | null): Promise<string |
     { revalidate: 300 },
   )().catch(() => null);
 }
+
+/** The academy behind a /portal/<slug> address. Slugs are checked before any lookup. */
+export async function traderForPortalSlug(slug: string): Promise<string | null> {
+  const clean = slug.toLowerCase();
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(clean) || clean.length > 80) return null;
+  return unstable_cache(
+    async () => {
+      const admin = createAdminClient();
+      if (!admin) return null;
+      const { data } = await admin.from("portals").select("trader_id").eq("slug", clean).maybeSingle();
+      return (data?.trader_id as string | undefined) ?? null;
+    },
+    ["academy-portal", clean],
+    { revalidate: 300 },
+  )().catch(() => null);
+}
