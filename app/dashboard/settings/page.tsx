@@ -10,6 +10,7 @@ import { PortalBrandingForm }     from "@/components/portal-branding-form";
 import { StudentAccessSettings }  from "@/components/student-access-settings";
 import { PortalFeaturesSettings } from "@/components/portal-features-settings";
 import { MentorBillingPanel }     from "@/components/mentor-billing-panel";
+import { TradingViewSettings, type TradingViewAlertRow } from "@/components/tradingview-settings";
 import type { VerificationMethod } from "@/lib/database.types";
 import { getSubscriptionSummary, isSuperAdminUser } from "@/lib/entitlements";
 import { parsePortalAccessPolicy } from "@/lib/student-access";
@@ -23,8 +24,8 @@ import {
 
 export const dynamic = "force-dynamic";
 
-type SettingsTab = "account" | "team" | "brokers" | "branding" | "student-access" | "features" | "integration" | "payouts" | "billing" | "audit-logs";
-const VALID_TABS = new Set<string>(["account", "team", "brokers", "branding", "student-access", "features", "integration", "payouts", "billing", "audit-logs"]);
+type SettingsTab = "account" | "team" | "brokers" | "branding" | "student-access" | "features" | "integration" | "payouts" | "billing" | "tradingview" | "audit-logs";
+const VALID_TABS = new Set<string>(["account", "team", "brokers", "branding", "student-access", "features", "integration", "payouts", "billing", "tradingview", "audit-logs"]);
 
 export default async function WorkspaceSettingsPage({
   searchParams,
@@ -324,6 +325,59 @@ export default async function WorkspaceSettingsPage({
         ) : (
           <p style={{ color: "var(--text-muted)" }}>Subscription details are not available yet.</p>
         )}
+      </DashboardShell>
+    );
+  }
+
+  // ── TradingView tab ───────────────────────────────────────────────────────
+  if (tab === "tradingview") {
+    const [{ data: hook }, { data: alertRows }, requestHeaders] = await Promise.all([
+      supabase
+        .from("tradingview_webhooks")
+        .select("secret_hint,post_to_students,last_alert_at")
+        .eq("trader_id", traderId)
+        .maybeSingle(),
+      supabase
+        .from("tradingview_alerts")
+        .select("id,received_at,symbol,timeframe,direction,price,is_test,status")
+        .eq("trader_id", traderId)
+        .order("received_at", { ascending: false })
+        .limit(20),
+      headers(),
+    ]);
+    const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "kaimentors.vercel.app";
+    const alerts: TradingViewAlertRow[] = (alertRows ?? []).map((row) => ({
+      id: row.id as string,
+      receivedAt: row.received_at as string,
+      symbol: row.symbol as string,
+      timeframe: (row.timeframe as string | null) ?? null,
+      direction: row.direction as TradingViewAlertRow["direction"],
+      price: row.price === null ? null : Number(row.price),
+      isTest: Boolean(row.is_test),
+      status: row.status as string,
+    }));
+
+    return (
+      <DashboardShell
+        activePath="/dashboard/settings"
+        description="Manage workspace security, identity, and team members."
+        title="Settings"
+        userLabel={displayName}
+        traderId={traderId}
+        portalName={portal.portal_name}
+        portalSlug={portal.slug}
+      >
+        <SettingsTabs showIntegration={portal.slug === SHARESWORLDWIDE_SLUG} activeTab="tradingview" />
+        <TradingViewSettings
+          alerts={alerts}
+          canManage={workspace.role === "owner" || (await isSuperAdminUser())}
+          hasSecret={Boolean(hook)}
+          lastAlertAt={(hook?.last_alert_at as string | null) ?? null}
+          postToStudents={Boolean(hook?.post_to_students)}
+          secretHint={(hook?.secret_hint as string | null) ?? null}
+          timeZone="Africa/Johannesburg"
+          webhookUrl={`https://${host}/api/webhooks/tradingview`}
+        />
       </DashboardShell>
     );
   }

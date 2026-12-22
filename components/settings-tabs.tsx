@@ -12,6 +12,7 @@ const TABS = [
   { value: "features",   label: "Features"        },
   { value: "integration", label: "Integration"    },
   { value: "billing",    label: "Billing"         },
+  { value: "tradingview", label: "TradingView"    },
   { value: "audit-logs", label: "Audit Logs"      },
 ] as const;
 
