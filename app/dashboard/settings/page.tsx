@@ -345,7 +345,7 @@ export default async function WorkspaceSettingsPage({
         .limit(20),
       headers(),
     ]);
-    const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "kaimentors.vercel.app";
+    const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "mentors.kaisyncgroup.com";
     const alerts: TradingViewAlertRow[] = (alertRows ?? []).map((row) => ({
       id: row.id as string,
       receivedAt: row.received_at as string,
