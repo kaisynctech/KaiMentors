@@ -1940,3 +1940,33 @@ p { margin: 0; line-height: 1.6; }
 .ab-path::before{right:auto;width:calc(75% + 0px)}
 .cx-how::before{width:calc(66.6% + 0px)}
 @media (max-width:960px){.ab-path::before,.cx-how::before{width:1px}.ab-path li:last-child{background:var(--bg)}.cx-how li:last-child{background:var(--surface)}}
+
+/* Phone menu v2 (2026-12-22): a compact dropdown card under the header instead of a full-screen list.
+   The sheet itself is now only the dimmed backdrop; tapping it closes the menu. */
+.nx-sheet{background:rgba(3,3,10,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:84px 12px 16px;display:block}
+.nx-card{max-width:460px;margin:0 auto;padding:10px;border-radius:22px;background:rgba(14,13,28,.97);border:1px solid rgba(139,92,246,.35);
+  box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 40px rgba(109,40,217,.22);transform:translateY(-10px) scale(.98);opacity:0;transform-origin:top center;
+  transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s}
+.nx-sheet.open .nx-card{transform:none;opacity:1}
+.nx-sheet a.big{justify-content:flex-start;gap:12px;padding:9px 10px;border:0;border-radius:13px;font-size:1rem;font-weight:700;letter-spacing:0;transform:translateY(6px)}
+.nx-sheet a.big:hover{background:rgba(255,255,255,.04)}
+.nx-sheet a.big i{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,#2D1B8E,#00C4D8)}
+.nx-sheet a.big i svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nx-sheet a.big span{display:flex;flex-direction:column}
+.nx-sheet a.big b{font-size:.95rem;color:#F2F0FA}
+.nx-sheet a.big small{font-size:.75rem;font-weight:500;color:#A9A6C4;margin-top:1px}
+.nx-sheet a.big[aria-current="page"]{color:inherit;background:rgba(255,255,255,.06);-webkit-background-clip:border-box;background-clip:border-box}
+.nx-sheet a.big[aria-current="page"] b{color:#00C4D8}
+.nx-sheet .sub{gap:6px;margin:6px 0 0;padding:10px 6px;border-top:1px solid rgba(255,255,255,.07)}
+.nx-sheet .sub a{padding:7px 12px;font-size:.8rem}
+.nx-sheet .cta-row{margin:4px 6px 6px}
+.nx-sheet .cta-row a{padding:13px;border-radius:13px;font-size:.95rem}
+[data-theme="light"] .nx-sheet{background:rgba(240,241,251,.6)}
+[data-theme="light"] .nx-card{background:rgba(255,255,255,.98);border-color:rgba(13,13,43,.1);box-shadow:0 24px 60px rgba(13,13,43,.16)}
+[data-theme="light"] .nx-sheet a.big{background:none}
+[data-theme="light"] .nx-sheet a.big:hover,[data-theme="light"] .nx-sheet a.big[aria-current="page"]{background:rgba(13,13,43,.05)}
+[data-theme="light"] .nx-sheet a.big b{color:#0D0D2B}
+[data-theme="light"] .nx-sheet a.big[aria-current="page"] b{color:#0097B2}
+[data-theme="light"] .nx-sheet a.big small{color:#5A5A80}
+[data-theme="light"] .nx-sheet .sub{border-color:rgba(13,13,43,.08)}
+@media (prefers-reduced-motion:reduce){.nx-card{transition:none!important}}

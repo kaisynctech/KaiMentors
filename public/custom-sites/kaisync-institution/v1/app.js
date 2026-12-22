@@ -55,10 +55,12 @@
     burger.setAttribute('aria-label',o?'Close menu':'Open menu');
     document.body.style.overflow=o?'hidden':'';
     if(o)nx.classList.remove('is-hidden');
-    sheet.querySelectorAll('a.big').forEach(function(a,i){a.style.transitionDelay=o?(80+i*50)+'ms':'0ms'});
+    sheet.querySelectorAll('a.big').forEach(function(a,i){a.style.transitionDelay=o?(60+i*35)+'ms':'0ms'});
   }
   if(burger)burger.addEventListener('click',function(e){e.stopPropagation();setSheet(!sheet.classList.contains('open'))});
   if(sheet)sheet.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){setSheet(false)})});
+  /* tapping the dimmed area around the menu card closes it */
+  if(sheet)sheet.addEventListener('click',function(e){if(e.target===sheet)setSheet(false)});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeDropdowns();setSheet(false)}});
   window.addEventListener('resize',function(){if(window.innerWidth>1060)setSheet(false)});
 
