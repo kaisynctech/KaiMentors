@@ -15,6 +15,7 @@ import type { VerificationMethod } from "@/lib/database.types";
 import { getSubscriptionSummary, isSuperAdminUser } from "@/lib/entitlements";
 import { parsePortalAccessPolicy } from "@/lib/student-access";
 import { getMentorWorkspace }     from "@/lib/workspace";
+import { platformFeeLive }        from "@/lib/platform-billing";
 import { discordConfig, discordNotice, SHARESWORLDWIDE_SLUG } from "@/lib/discord";
 import { createAdminClient }      from "@/lib/supabase/admin";
 import {
@@ -300,6 +301,7 @@ export default async function WorkspaceSettingsPage({
   }
 
   if (tab === "billing") {
+    if (!platformFeeLive()) redirect("/dashboard/settings");
     const summary = await getSubscriptionSummary(traderId);
     const eftInstructions = process.env.KAIMENTORS_BILLING_EFT_INSTRUCTIONS?.trim() || null;
 

@@ -1,13 +1,16 @@
 import { NextResponse } from "next/server";
 import { isSuperAdminUser } from "@/lib/entitlements";
 import { initializeTransaction, paystackConfigured } from "@/lib/paystack";
-import { platformBillingState } from "@/lib/platform-billing";
+import { platformBillingState, platformFeeLive } from "@/lib/platform-billing";
 import { platformReference } from "@/lib/platform-billing-server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getMentorWorkspace } from "@/lib/workspace";
 
 /** Starts the card payment for this academy's KaiMentors monthly fee. */
 export async function POST(request: Request) {
+  if (!platformFeeLive()) {
+    return NextResponse.json({ error: "Card payments are not available right now." }, { status: 503 });
+  }
   const workspace = await getMentorWorkspace();
   if (!workspace) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
   if (workspace.role !== "owner" && !(await isSuperAdminUser())) {

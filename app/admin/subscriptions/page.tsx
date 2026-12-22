@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { requirePlatformAdmin } from "@/lib/admin-access";
-import { formatRandCents, platformBillingState } from "@/lib/platform-billing";
+import { formatRandCents, platformBillingState, platformFeeLive } from "@/lib/platform-billing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import styles from "../platform-tables.module.css";
 
@@ -92,6 +92,12 @@ export default async function AdminSubscriptionsPage() {
               Each academy pays its monthly fee by card on Settings → Billing. Overdue academies keep working for 7
               days, then the mentor dashboard locks (students keep access).
             </p>
+            {platformFeeLive() ? null : (
+              <p style={{ fontWeight: 700 }}>
+                Switched off for now: mentors don&apos;t see the fee, nothing is charged or emailed, and no academy locks
+                for not paying. It turns on when Paystack goes live.
+              </p>
+            )}
           </div>
         </div>
         <div className={styles.tableWrap}>

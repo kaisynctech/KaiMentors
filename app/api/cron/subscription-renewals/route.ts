@@ -4,6 +4,7 @@ import { chargeRoutingFor } from "@/lib/academy-payouts-server";
 import { chargeAuthorization, paystackConfigured, verifyTransaction } from "@/lib/paystack";
 import { applyPaystackTransaction, endLapsedSubscriptionAccess } from "@/lib/subscription-billing";
 import { notifyPaymentFailed, sendUpcomingReminders } from "@/lib/subscription-emails";
+import { platformFeeLive } from "@/lib/platform-billing";
 import { runPlatformRenewals, sendPlatformBillingEmails } from "@/lib/platform-billing-server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -147,14 +148,20 @@ export async function GET(request: Request) {
   });
 
   // KaiMentors' own monthly fee for each academy: renew saved cards, then email owners.
-  const platform = await runPlatformRenewals(admin, new Date()).catch((error) => {
-    console.warn("[platform-billing] renewals failed", error instanceof Error ? error.message : error);
-    return null;
-  });
-  const platformEmails = await sendPlatformBillingEmails(admin, new Date()).catch((error) => {
-    console.warn("[platform-billing] emails failed", error instanceof Error ? error.message : error);
-    return null;
-  });
+  // Skipped entirely until the fee is switched on: no charges, no emails.
+  const feeLive = platformFeeLive();
+  const platform = !feeLive
+    ? "off"
+    : await runPlatformRenewals(admin, new Date()).catch((error) => {
+        console.warn("[platform-billing] renewals failed", error instanceof Error ? error.message : error);
+        return null;
+      });
+  const platformEmails = !feeLive
+    ? "off"
+    : await sendPlatformBillingEmails(admin, new Date()).catch((error) => {
+        console.warn("[platform-billing] emails failed", error instanceof Error ? error.message : error);
+        return null;
+      });
 
   return NextResponse.json({ ...summary, accessEnded, ...reminders, platform, platformEmails });
 }

@@ -7,6 +7,7 @@ import {
   isAcademyActive,
   isSuperAdminUser,
 } from "@/lib/entitlements";
+import { platformFeeLive } from "@/lib/platform-billing";
 import { getMentorWorkspace } from "@/lib/workspace";
 import { portalTitle } from "@/lib/metadata";
 
@@ -31,6 +32,8 @@ export default async function DashboardLayout({
   ]);
 
   const isActive = superAdmin || active;
+  // Until the fee is live, mentors see no fee banner. A suspended academy still gets its notice.
+  const visibleSummary = platformFeeLive() || !isActive ? summary : null;
 
   return (
     <PortalFeaturesProvider
@@ -39,7 +42,7 @@ export default async function DashboardLayout({
       stored={workspace.studentPortalFeatures}
     >
       <Suspense fallback={<>{children}</>}>
-        <DashboardSubscriptionGate isActive={isActive} summary={summary}>
+        <DashboardSubscriptionGate isActive={isActive} summary={visibleSummary}>
           {children}
         </DashboardSubscriptionGate>
       </Suspense>
