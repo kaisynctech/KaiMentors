@@ -36,7 +36,10 @@ export function marketLabel(symbol: string): string {
   return FEATURED_MARKETS.find((item) => item.symbol === symbol)?.label ?? symbol;
 }
 
-export function priceSourceNote(symbol: string): string {
+export function priceSourceNote(symbol: string, source?: string | null): string {
+  if (symbol === "XAUUSD" && source === "oanda") {
+    return "Gold prices are OANDA spot (XAU/USD). Refresh to update the latest candle.";
+  }
   if (symbol === "XAUUSD") {
     return "Gold prices are COMEX futures from Yahoo, not the spot price on your broker. Refresh to update the latest candle.";
   }

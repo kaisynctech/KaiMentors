@@ -51,3 +51,41 @@ export function parseYahooGoldChart(payload: unknown): GoldCandle[] {
   }
   return candles;
 }
+
+/** OANDA's candle size and how many to ask for, per chart interval. */
+export function oandaGoldRequest(interval: GoldChartInterval) {
+  if (interval === "15") return { granularity: "M15", count: 480 };
+  if (interval === "60") return { granularity: "H1", count: 500 };
+  return { granularity: "D", count: 365 };
+}
+
+/** OANDA v20 /instruments/XAU_USD/candles (price=M), mid prices. */
+export function parseOandaCandles(payload: unknown): GoldCandle[] {
+  if (!payload || typeof payload !== "object") return [];
+  const rows = (payload as { candles?: unknown[] }).candles;
+  if (!Array.isArray(rows)) return [];
+  const candles: GoldCandle[] = [];
+  for (const row of rows) {
+    if (!row || typeof row !== "object") continue;
+    const item = row as { time?: unknown; mid?: Record<string, unknown> };
+    const time = typeof item.time === "string" ? Date.parse(item.time) : NaN;
+    const mid = item.mid ?? {};
+    const open = Number(mid.o);
+    const high = Number(mid.h);
+    const low = Number(mid.l);
+    const close = Number(mid.c);
+    if (![time, open, high, low, close].every(Number.isFinite)) continue;
+    candles.push({ time: Math.floor(time / 1000), open, high, low, close });
+  }
+  return candles;
+}
+
+/** Puts an alert on the candle it fired in: the last candle that opened at or before it. */
+export function candleTimeFor(candleTimes: number[], at: number): number | null {
+  let found: number | null = null;
+  for (const time of candleTimes) {
+    if (time <= at) found = time;
+    else break;
+  }
+  return found;
+}
