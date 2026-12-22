@@ -28,8 +28,12 @@ export const TRADINGVIEW_MAX_POSTS_PER_HOUR = 20;
 const DIRECTION_WORDS: Record<string, TradingViewDirection> = {
   buy: "buy",
   long: "buy",
+  bullish: "buy",
+  bull: "buy",
   sell: "sell",
   short: "sell",
+  bearish: "sell",
+  bear: "sell",
   close: "close",
   exit: "close",
   flat: "close",
@@ -52,8 +56,11 @@ function price(value: unknown): number | null | "invalid" {
 
 export type ParseResult = { ok: true; alert: TradingViewAlert } | { ok: false; error: string };
 
-/** Reads the raw request body TradingView sent. */
-export function parseTradingViewAlert(raw: string): ParseResult {
+/**
+ * Reads the raw request body TradingView sent. The secret can be in the body or,
+ * so it never has to sit in indicator code, in the webhook URL (`?secret=`).
+ */
+export function parseTradingViewAlert(raw: string, urlSecret?: string | null): ParseResult {
   if (!raw || raw.length > TRADINGVIEW_MAX_BODY_BYTES) {
     return { ok: false, error: "The alert message is empty or too long." };
   }
@@ -68,7 +75,12 @@ export function parseTradingViewAlert(raw: string): ParseResult {
   }
   const data = body as Record<string, unknown>;
 
-  const secret = text(data.secret, 200);
+  const bodySecret = text(data.secret, 200);
+  const linkSecret = text(urlSecret, 200);
+  if (bodySecret && linkSecret && bodySecret !== linkSecret) {
+    return { ok: false, error: "The secret in the URL and the message don't match." };
+  }
+  const secret = linkSecret ?? bodySecret;
   if (!secret) return { ok: false, error: "secret is missing." };
 
   const symbolText = text(data.symbol ?? data.ticker, 40);

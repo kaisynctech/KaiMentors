@@ -181,6 +181,13 @@ export function TradingViewSettings(props: Props) {
         </p>
         <pre style={code}>{alertTemplate({ secret: shownSecret, direction: "buy", indicator: "True Reversal" })}</pre>
         <CopyButton value={alertTemplate({ secret: shownSecret, direction: "buy", indicator: "True Reversal" })} label="Copy message" />
+        <p style={{ margin: 0, fontSize: "0.88rem", color: "var(--text-muted)" }}>
+          If the indicator builds its own message with alert() (&quot;Any alert() function call&quot;), keep the secret
+          out of the indicator code: put it in the webhook URL like this, and leave &quot;secret&quot; out of the message.
+          The message still needs to be JSON with &quot;symbol&quot; and &quot;direction&quot;.
+        </p>
+        <pre style={code}>{`${props.webhookUrl}?secret=${encodeURIComponent(shownSecret)}`}</pre>
+        <CopyButton value={`${props.webhookUrl}?secret=${encodeURIComponent(shownSecret)}`} label="Copy URL with secret" />
       </div>
 
       <div style={box}>
