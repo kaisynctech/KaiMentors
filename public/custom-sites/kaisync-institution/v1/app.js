@@ -784,8 +784,10 @@
 
   /* timeline: a short globe intro, then the KAISYNC sequence, then a longer globe phase on every repeat */
   var INTRO=2.2,COL=1.5,FLASH=.35,EXP=1.5,HOLD=3.4,RET=2.4,GAL=8,LOOP=COL+FLASH+EXP+HOLD+RET+GAL;
+  /* 2026-12-22: the globe just keeps rotating; the KAISYNC burst sequence is switched off. */
+  var GLOBE_ONLY=true;
   function phase(t){
-    if(REDUCED||t<INTRO)return{m:'gal',k:0};
+    if(GLOBE_ONLY||REDUCED||t<INTRO)return{m:'gal',k:0};
     var T=(t-INTRO)%LOOP;
     if(T<COL)return{m:'col',k:T/COL};T-=COL;
     if(T<FLASH)return{m:'flash',k:T/FLASH};T-=FLASH;
