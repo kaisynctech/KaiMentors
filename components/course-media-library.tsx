@@ -14,27 +14,50 @@ export function CourseMediaLibrary({ media }: { media: Media[] }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const { state, progress, eta, errorMessage, startUpload, retry } = useMediaUpload();
   const [message, setMessage] = useState("");
+  const [batch, setBatch] = useState<{ index: number; total: number; name: string } | null>(null);
 
   useEffect(() => {
-    if (state !== "ready") return;
+    if (state !== "ready" || batch) return;
     setMessage("Media uploaded and verified.");
     router.refresh();
-  }, [state, router]);
+  }, [state, router, batch]);
+
+  function mediaTypeOf(file: File): "video" | "pdf" | "image" {
+    return file.type.startsWith("video/") ? "video" : file.type === "application/pdf" ? "pdf" : "image";
+  }
 
   async function uploadMedia(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const file = fileRef.current?.files?.[0];
-    if (!file) return setMessage("Choose a video, PDF, or image.");
-    const mediaType = file.type.startsWith("video/") ? "video" : file.type === "application/pdf" ? "pdf" : "image";
+    const files = Array.from(fileRef.current?.files ?? []);
+    if (!files.length) return setMessage("Choose a video, PDF, or image.");
     const formData = new FormData(form);
     setMessage("");
-    await startUpload(
-      file,
-      mediaType,
-      String(formData.get("title") || file.name),
-      String(formData.get("replacesMediaId") || "") || null,
+    if (files.length === 1) {
+      const file = files[0];
+      await startUpload(
+        file,
+        mediaTypeOf(file),
+        String(formData.get("title") || file.name.replace(/\.[^.]+$/, "")),
+        String(formData.get("replacesMediaId") || "") || null,
+      );
+      return;
+    }
+    // Several files: one after another, each titled from its file name.
+    const failed: string[] = [];
+    for (const [index, file] of files.entries()) {
+      setBatch({ index: index + 1, total: files.length, name: file.name });
+      const id = await startUpload(file, mediaTypeOf(file), file.name.replace(/\.[^.]+$/, ""), null);
+      if (!id) failed.push(file.name);
+    }
+    setBatch(null);
+    form.reset();
+    setMessage(
+      failed.length
+        ? `${files.length - failed.length} of ${files.length} uploaded. Not uploaded: ${failed.join(", ")}. Select those again to retry.`
+        : `All ${files.length} files uploaded and verified.`,
     );
+    router.refresh();
   }
 
   async function archive(id: string) {
@@ -48,9 +71,10 @@ export function CourseMediaLibrary({ media }: { media: Media[] }) {
   return <div className={styles.page}>
     <form className={styles.uploadCard} onSubmit={uploadMedia}>
       <div><p className="eyebrow">Protected media</p><h2>Resumable upload</h2><p>Videos upload directly to protected storage and can resume if the connection drops. A 60-minute 1080p lesson fits in the 2 GB limit.</p></div>
-      <label>Asset title<input maxLength={180} name="title" required /></label>
+      <label>Asset title<input maxLength={180} name="title" placeholder="Optional. Several files are named after their file names." /></label>
       <label>Replace existing asset<select name="replacesMediaId"><option value="">No replacement</option>{media.filter(item=>item.processing_state==="ready").map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
-      <label className={styles.drop}><UploadCloud size={22}/><span>Select video, PDF, or image</span><span>{COURSE_MEDIA_RULES.video.hint}</span><input accept="video/mp4,video/webm,application/pdf,image/png,image/jpeg,image/webp" ref={fileRef} type="file" required /></label>
+      <label className={styles.drop}><UploadCloud size={22}/><span>Select videos, PDFs or images (you can pick several at once)</span><span>{COURSE_MEDIA_RULES.video.hint}</span><input accept="video/mp4,video/webm,application/pdf,image/png,image/jpeg,image/webp" multiple ref={fileRef} type="file" required /></label>
+      {batch ? <p className={styles.message}>Uploading {batch.index} of {batch.total}: {batch.name}</p> : null}
       {state === "uploading" ? <div className={styles.progress}><span style={{ width: `${progress}%` }}/><strong>{progress}%{eta ? ` · ${eta}` : ""}</strong></div> : null}
       {state === "error" ? (
         <button onClick={() => void retry()} type="button"><UploadCloud /> Resume upload</button>
