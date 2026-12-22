@@ -2,7 +2,7 @@ import "server-only";
 
 import { NextResponse } from "next/server";
 import type { FeatureEntitlementState, SubscriptionSummary } from "@/lib/billing-utils";
-import { platformBillingState } from "@/lib/platform-billing";
+import { platformBillingState, platformFeeLive } from "@/lib/platform-billing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getMentorWorkspace } from "@/lib/workspace";
@@ -33,6 +33,10 @@ export async function isAcademyActive(traderId: string): Promise<boolean> {
       .maybeSingle(),
   ]);
   if (!sub) return trader?.environment === "acceptance_test";
+  if (!platformFeeLive()) {
+    // Fee not switched on yet: only a staff suspension locks the dashboard.
+    return Boolean(sub.billing_exempt) || !(sub.status === "cancelled" || sub.status === "past_due");
+  }
 
   return platformBillingState({
     environment: trader?.environment ?? null,

@@ -73,3 +73,14 @@ test("students are never locked out by an unpaid KaiMentors fee", () => {
   assert.match(migration, /cf6c1fc0-fe69-41cd-bb38-ad06fa098dfc/); // KaiTrades free
   assert.match(migration, /interval '7 days'/);
 });
+
+test("the fee stays off until NEXT_PUBLIC_PLATFORM_FEE_LIVE is true", async () => {
+  const { platformFeeLive } = await import("../lib/platform-billing.ts");
+  const before = process.env.NEXT_PUBLIC_PLATFORM_FEE_LIVE;
+  delete process.env.NEXT_PUBLIC_PLATFORM_FEE_LIVE;
+  assert.equal(platformFeeLive(), false);
+  process.env.NEXT_PUBLIC_PLATFORM_FEE_LIVE = "true";
+  assert.equal(platformFeeLive(), true);
+  if (before === undefined) delete process.env.NEXT_PUBLIC_PLATFORM_FEE_LIVE;
+  else process.env.NEXT_PUBLIC_PLATFORM_FEE_LIVE = before;
+});

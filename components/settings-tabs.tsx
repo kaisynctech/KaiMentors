@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { platformFeeLive } from "@/lib/platform-billing";
 import styles from "./settings-tabs.module.css";
 
 const TABS = [
@@ -24,7 +25,11 @@ interface Props {
 }
 
 export function SettingsTabs({ activeTab, showIntegration = false }: Props) {
-  const tabs = TABS.filter((tab) => tab.value !== "integration" || showIntegration);
+  const tabs = TABS.filter(
+    (tab) =>
+      (tab.value !== "integration" || showIntegration) &&
+      (tab.value !== "billing" || platformFeeLive()),
+  );
   return (
     <div className={styles.tabs}>
       {tabs.map((t) => (

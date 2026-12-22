@@ -11,6 +11,15 @@ export const PLATFORM_BILLING_START = "2026-12-31T22:00:00.000Z";
 
 const DAY = 24 * 60 * 60 * 1000;
 
+/**
+ * The fee stays hidden from mentors, unbilled and unlocking until KaiMentors
+ * takes live card payments. Set NEXT_PUBLIC_PLATFORM_FEE_LIVE=true (and
+ * redeploy) to switch it on. Staff suspensions still apply either way.
+ */
+export function platformFeeLive(): boolean {
+  return process.env.NEXT_PUBLIC_PLATFORM_FEE_LIVE === "true";
+}
+
 export interface PlatformSubscriptionFacts {
   environment: string | null;
   status: string;
